@@ -29,7 +29,14 @@ export default defineConfig({
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
-  server: { port: 5173, strictPort: true },
+  server: {
+    port: 5173,
+    strictPort: true,
+    // Real API in dev (VITE_API_MOCK=off): forward /api to Django. changeOrigin stays false so Django
+    // sees the original Host (femina.localhost:5173), which is how it knows the shop (plan §6), and
+    // the browser's Origin matches it for the CSRF check.
+    proxy: { '/api': { target: 'http://localhost:8000', changeOrigin: false } },
+  },
   preview: { port: 4173, strictPort: true },
   build: { target: 'es2023', sourcemap: true },
 });

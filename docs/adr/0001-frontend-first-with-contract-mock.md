@@ -1,6 +1,7 @@
 # 0001 — Build the frontend first against a hand-written OpenAPI contract
 
-- **Status:** accepted
+- **Status:** accepted; **completed 2026-12-02**: `frontend/openapi.yaml` is now generated from
+  Django by `make schema` (drf-spectacular). The hand-written version is retired.
 - **Date:** 2026-12-02
 
 ## Context

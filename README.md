@@ -32,7 +32,8 @@ Needs Docker Desktop running and [uv](https://docs.astral.sh/uv/).
 make db-up              # PostgreSQL 16 in Docker on port 5433 (roles created on first start)
 make backend-install    # Python 3.13 + Django 5.2 LTS from backend/uv.lock
 make backend-check      # ruff, mypy --strict, pytest
-make backend-dev        # http://localhost:8000/api/v1/health
+make migrate && make seed   # tables + the Femina demo shop and owner
+make backend-dev        # Django on :8000; then `make dev-api` to use it from the app
 ```
 
 ## Everyday commands

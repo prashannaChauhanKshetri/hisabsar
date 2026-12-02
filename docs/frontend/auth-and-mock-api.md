@@ -5,10 +5,10 @@
 - **Owner login.** Email and password at `/login`. No 2FA for now (ADR 0011).
 - **Route guard.** Every page except `/login` needs a session. Logged-out visitors are sent to login
   and brought back to the page they asked for.
-- **Contract-first API.** `frontend/openapi.yaml` describes the four auth endpoints. Orval generates
-  typed hooks from it into `src/api/`.
-- **Mock API.** Until Django exists, MSW answers those endpoints in the browser (dev) and in Node
-  (tests), from `src/mocks/`.
+- **Generated API client.** `frontend/openapi.yaml` is generated from the Django code
+  (`make schema`). Orval turns it into typed hooks in `src/api/` (`make client`). Never edit either.
+- **Two ways to run in dev.** With the mock (MSW, default, no backend needed) or against the real
+  Django API (`make dev-api`). The mock behaves like the real server and is what unit tests use.
 
 ## Why
 
@@ -39,6 +39,24 @@ the dev-only mock startup in `main.tsx`, never from a static import, and CI fail
 credentials appear in the production build.
 
 Five wrong passwords lock sign-in. Clear the browser's session storage to reset the mock.
+
+### Against the real backend
+
+```bash
+make db-up && make migrate && make seed   # once: database, tables, demo shop and owner
+make backend-dev                          # terminal 1: Django on :8000
+make dev-api                              # terminal 2: Vite with the mock off (VITE_API_MOCK=off)
+make e2e-api                              # or: the browser suite against the real API
+```
+
+Vite forwards `/api` to Django and keeps the `femina.localhost` host, so Django resolves the shop,
+the session cookie and CSRF exactly as in production.
+
+### When the API changes
+
+`make schema && make client`. Typecheck then shows every place the frontend must follow. For
+example, a new error code fails to compile until both languages translate it. CI fails if the
+committed schema or client differ from what the code generates.
 
 ### Pieces
 
