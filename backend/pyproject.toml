@@ -47,6 +47,7 @@ select = [
     "DJ",            # Django rules (e.g. no null=True on strings, __str__ on models)
     "S",             # security (bandit)
     "RUF",
+    "DTZ",           # no naive datetimes: every date decision is made in Nepal time (ADR 0008)
 ]
 
 [tool.ruff.lint.per-file-ignores]

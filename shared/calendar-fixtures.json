@@ -1,0 +1,13 @@
+{
+  "about": "One list of instants with their Nepal date, BS date and fiscal year. Read by both frontend (Vitest: src/lib/calendar.test.ts) and backend (pytest: apps/core/tests/test_bsdate.py), so the two can never disagree on a day or a fiscal year (Phase 0b decision B6). Nepal is UTC+05:45; Nepal midnight is 18:15 UTC the day before.",
+  "cases": [
+    { "instant": "2026-12-01T04:57:00Z", "nepalDate": "2026-12-01", "bs": [2083, 8, 15], "fyCode": "8384", "fyLabel": "2083/84", "note": "plan's example bill, 10:42 Nepal time" },
+    { "instant": "2026-12-01T18:14:59Z", "nepalDate": "2026-12-01", "bs": [2083, 8, 15], "fyCode": "8384", "fyLabel": "2083/84", "note": "23:59:59 Nepal time" },
+    { "instant": "2026-12-01T18:15:00Z", "nepalDate": "2026-12-02", "bs": [2083, 8, 16], "fyCode": "8384", "fyLabel": "2083/84", "note": "Nepal midnight: already the next day" },
+    { "instant": "2026-07-16T18:14:00Z", "nepalDate": "2026-07-16", "bs": [2083, 3, 32], "fyCode": "8283", "fyLabel": "2082/83", "note": "last minute of Ashadh 2083: old fiscal year" },
+    { "instant": "2026-07-16T18:15:00Z", "nepalDate": "2026-07-17", "bs": [2083, 4, 1], "fyCode": "8384", "fyLabel": "2083/84", "note": "Shrawan 1, 2083: new fiscal year" },
+    { "instant": "2025-07-17T06:15:00Z", "nepalDate": "2025-07-17", "bs": [2082, 4, 1], "fyCode": "8283", "fyLabel": "2082/83", "note": "Shrawan 1, 2082" },
+    { "instant": "2024-04-13T06:15:00Z", "nepalDate": "2024-04-13", "bs": [2081, 1, 1], "fyCode": "8081", "fyLabel": "2080/81", "note": "New Year 2081: same fiscal year as before" },
+    { "instant": "2023-04-14T06:15:00Z", "nepalDate": "2023-04-14", "bs": [2080, 1, 1], "fyCode": "7980", "fyLabel": "2079/80", "note": "New Year 2080" }
+  ]
+}

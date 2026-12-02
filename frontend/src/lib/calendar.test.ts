@@ -1,5 +1,7 @@
 import { nepalTime, withDeviceTimeZone } from '@/test/time-zone';
 
+import sharedFixtures from '../../../shared/calendar-fixtures.json';
+
 import {
   adToBs,
   bsDateOf,
@@ -138,5 +140,16 @@ describe('formatting', () => {
         '2083 Mangsir 16 (2 Dec 2026)',
       );
     });
+  });
+});
+
+// The same cases the backend checks (shared/calendar-fixtures.json, Phase 0b decision B6).
+describe('shared calendar fixtures (frontend and backend must agree)', () => {
+  it.each(sharedFixtures.cases)('$instant → $nepalDate, BS $bs, FY $fyLabel ($note)', (c) => {
+    const instant = new Date(c.instant);
+    const [y, m, d] = c.nepalDate.split('-').map(Number);
+    expect(nepalDateOf(instant)).toEqual({ year: y, month: m, day: d });
+    expect(bsDateOf(instant)).toEqual({ year: c.bs[0], month: c.bs[1], day: c.bs[2] });
+    expect(fiscalYearOf(instant)).toMatchObject({ code: c.fyCode, label: c.fyLabel });
   });
 });

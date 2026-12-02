@@ -71,6 +71,8 @@ REST_FRAMEWORK = {
     # Deny by default. Every view declares its own permission (plan §10.1; tested).
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+    # Every error as problem+json with a stable code (apps/core/problems.py).
+    "EXCEPTION_HANDLER": "apps.core.problems.problem_exception_handler",
 }
 
 SPECTACULAR_SETTINGS = {
