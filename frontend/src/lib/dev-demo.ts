@@ -6,7 +6,6 @@
 export interface DemoLogin {
   email: string;
   password: string;
-  otp: string;
 }
 
 let demoLogin: DemoLogin | undefined;

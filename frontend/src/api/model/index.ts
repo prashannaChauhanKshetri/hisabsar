@@ -6,9 +6,6 @@
  */
 
 export * from './loginRequest';
-export * from './loginResponse';
-export * from './loginResponseNext';
-export * from './otpRequest';
 export * from './problem';
 export * from './problemCode';
 export * from './problemErrorsItem';

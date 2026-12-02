@@ -21,21 +21,18 @@ async function expectNoSeriousA11yIssues(page: Page) {
 }
 
 /** Demo owner from src/mocks/fixtures.ts (mock API, dev only). */
-const OWNER = { email: 'owner@femina.test', password: 'femina-demo-2083', otp: '123456' };
+const OWNER = { email: 'owner@femina.test', password: 'femina-demo-2083' };
 
 async function logIn(page: Page, path = '/') {
   await page.goto(path);
   await page.getByLabel(/^Email/).fill(OWNER.email);
   await page.getByLabel(/^Password/).fill(OWNER.password);
   await page.getByRole('button', { name: 'Sign in' }).click();
-  await page.getByRole('heading', { name: 'Enter your 2FA code' }).waitFor();
-  await page.keyboard.type(OWNER.otp);
-  await page.getByRole('button', { name: 'Verify' }).click();
   await page.waitForURL((url) => url.pathname !== '/login');
 }
 
 test.describe('login', () => {
-  test('password, then 2FA code, then back to the page asked for', async ({ page }) => {
+  test('email and password, then back to the page asked for', async ({ page }) => {
     await page.goto('/stock');
     await expect(page).toHaveURL(/\/login\?redirect=%2Fstock$/);
     await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
@@ -45,25 +42,14 @@ test.describe('login', () => {
     await page.getByLabel(/^Email/).fill(OWNER.email);
     await page.getByLabel(/^Password/).fill(OWNER.password);
     await page.getByRole('button', { name: 'Sign in' }).click();
-    await expect(page.getByRole('heading', { name: 'Enter your 2FA code' })).toBeVisible();
-    await page.keyboard.type('111111');
-    await page.getByRole('button', { name: 'Verify' }).click();
-    await expect(page.getByRole('alert')).toContainText('That code is not right');
-    await screenshot(page, 'login-2fa-error');
-    await expectNoSeriousA11yIssues(page);
-
-    await page.keyboard.type(OWNER.otp);
-    await page.getByRole('button', { name: 'Verify' }).click();
     await expect(page).toHaveURL(/\/stock$/);
     await expect(page.getByText('Femina', { exact: true })).toBeVisible();
   });
 
-  test('dev-only demo buttons fill the login without typing', async ({ page }) => {
+  test('dev-only demo button fills the login without typing', async ({ page }) => {
     await page.goto('/login');
     await page.getByRole('button', { name: 'Fill in the demo owner (dev only)' }).click();
     await page.getByRole('button', { name: 'Sign in' }).click();
-    await page.getByRole('button', { name: 'Fill in the demo code (dev only)' }).click();
-    await page.getByRole('button', { name: 'Verify' }).click();
     await expect(page.getByText('Femina', { exact: true })).toBeVisible();
   });
 
