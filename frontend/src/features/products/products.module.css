@@ -1,0 +1,9 @@
+/* Price and stock sit on the right of a product card; on a phone the card wraps and they start on
+   the left, under the name, instead of floating at an odd indent. */
+.side {
+  align-items: flex-start;
+
+  @mixin larger-than $mantine-breakpoint-sm {
+    align-items: flex-end;
+  }
+}

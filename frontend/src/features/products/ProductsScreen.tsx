@@ -1,0 +1,126 @@
+import { Button, Card, Group, Select, Skeleton, Stack, TextInput } from '@mantine/core';
+import { useDebouncedValue } from '@mantine/hooks';
+import { IconCloudOff, IconPlus, IconSearch, IconShirt } from '@tabler/icons-react';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import { useCategoriesList, useOptionsList } from '@/api/hisabsar';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { RouterButton } from '@/components/ui/RouterLinks';
+
+import { useProductPages } from './api';
+import { ProductCard } from './ProductCard';
+
+/** Products: search (name, code or a scanned barcode), filter by category, load more. */
+export function ProductsScreen() {
+  const { t } = useTranslation();
+  const [search, setSearch] = useState('');
+  const [debounced] = useDebouncedValue(search.trim(), 250);
+  const [category, setCategory] = useState<string | null>(null);
+  const categories = useCategoriesList();
+  const options = useOptionsList();
+  const pages = useProductPages({
+    ...(debounced ? { search: debounced } : {}),
+    ...(category ? { category } : {}),
+  });
+  const products = pages.data?.pages.flatMap((p) => p.results) ?? [];
+  const filtered = Boolean(debounced || category);
+  const categoryName = (id: string | null) => categories.data?.find((c) => c.id === id)?.name;
+
+  return (
+    <>
+      <PageHeader
+        title={t('products.title')}
+        actions={
+          <RouterButton to="/products/new" leftSection={<IconPlus size={18} stroke={1.75} />}>
+            {t('products.add')}
+          </RouterButton>
+        }
+      />
+      <Group mb="md" gap="sm" wrap="wrap">
+        <TextInput
+          flex="1 1 18rem"
+          leftSection={<IconSearch size={18} stroke={1.75} />}
+          placeholder={t('products.search')}
+          aria-label={t('products.search')}
+          value={search}
+          onChange={(e) => {
+            setSearch(e.currentTarget.value);
+          }}
+        />
+        <Select
+          w="14rem"
+          clearable
+          placeholder={t('products.allCategories')}
+          aria-label={t('products.category')}
+          data={(categories.data ?? []).map((c) => ({ value: c.id, label: c.name }))}
+          value={category}
+          onChange={setCategory}
+        />
+      </Group>
+
+      {pages.isPending ? (
+        <Stack gap="sm" aria-busy>
+          {[0, 1, 2].map((i) => (
+            <Skeleton key={i} h="5.5rem" radius="lg" />
+          ))}
+        </Stack>
+      ) : pages.isError ? (
+        <Card>
+          <EmptyState
+            icon={IconCloudOff}
+            title={t('routeError.title')}
+            description={t('routeError.body')}
+            action={
+              <Button variant="default" onClick={() => void pages.refetch()}>
+                {t('routeError.retry')}
+              </Button>
+            }
+          />
+        </Card>
+      ) : products.length === 0 ? (
+        <Card>
+          {filtered ? (
+            <EmptyState
+              icon={IconSearch}
+              title={t('products.noResultsTitle')}
+              description={t('products.noResultsBody')}
+            />
+          ) : (
+            <EmptyState
+              icon={IconShirt}
+              title={t('products.emptyTitle')}
+              description={t('products.emptyBody')}
+              action={<RouterButton to="/products/new">{t('products.add')}</RouterButton>}
+            />
+          )}
+        </Card>
+      ) : (
+        <Stack gap="sm">
+          <Stack component="ul" gap="sm" p={0} m={0} aria-label={t('products.title')}>
+            {products.map((p) => (
+              <ProductCard
+                key={p.id}
+                product={p}
+                categoryName={categoryName(p.categoryId)}
+                options={options.data ?? []}
+              />
+            ))}
+          </Stack>
+          {pages.hasNextPage && (
+            <Group justify="center" mt="sm">
+              <Button
+                variant="default"
+                loading={pages.isFetchingNextPage}
+                onClick={() => void pages.fetchNextPage()}
+              >
+                {t('products.loadMore')}
+              </Button>
+            </Group>
+          )}
+        </Stack>
+      )}
+    </>
+  );
+}
