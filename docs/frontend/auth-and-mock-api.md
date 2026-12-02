@@ -7,8 +7,9 @@
   and brought back to the page they asked for.
 - **Generated API client.** `frontend/openapi.yaml` is generated from the Django code
   (`make schema`). Orval turns it into typed hooks in `src/api/` (`make client`). Never edit either.
-- **Two ways to run in dev.** With the mock (MSW, default, no backend needed) or against the real
-  Django API (`make dev-api`). The mock behaves like the real server and is what unit tests use.
+- **Two ways to run in dev.** Against the real Django API (`make dev`, the default) or against the
+  mock (`make dev-mock`: MSW, login only, no backend needed). Unit tests use the mock; end-to-end
+  tests use the real API.
 
 ## Why
 
@@ -45,8 +46,8 @@ Five wrong passwords lock sign-in. Clear the browser's session storage to reset 
 ```bash
 make db-up && make migrate && make seed   # once: database, tables, demo shop and owner
 make backend-dev                          # terminal 1: Django on :8000
-make dev-api                              # terminal 2: Vite with the mock off (VITE_API_MOCK=off)
-make e2e-api                              # or: the browser suite against the real API
+make dev                                  # terminal 2: the app, against the real API
+make e2e                                  # or: the browser suite (5 devices) against it
 ```
 
 Vite forwards `/api` to Django and keeps the `femina.localhost` host, so Django resolves the shop,

@@ -16,9 +16,13 @@ Needs Node 24 LTS or newer and pnpm (see [ADR 0005](docs/adr/0005-node-24-lts-pn
 ```bash
 git clone https://github.com/prashannaChauhanKshetri/hisabsar.git && cd hisabsar
 npm i -g pnpm@12.25.1          # once per machine
-make install                    # frontend dependencies from the lock file
-make dev                        # then open http://femina.localhost:5173
+make install && make backend-install   # dependencies from the lock files
+make db-up && make migrate && make seed # database (Docker), tables, demo shop
+make backend-dev                        # terminal 1: Django API on :8000
+make dev                                # terminal 2: open http://femina.localhost:5173
 ```
+
+No backend at hand? `make dev-mock` runs the app against the mock API (login only).
 
 Sign in with the demo owner from the mock API: press **Fill in the demo owner (dev only)**, then
 **Sign in**. Or type `owner@femina.test` / `femina-demo-2083`. (No 2FA for now: ADR 0011.)
@@ -33,7 +37,7 @@ make db-up              # PostgreSQL 16 in Docker on port 5433 (roles created on
 make backend-install    # Python 3.13 + Django 5.2 LTS from backend/uv.lock
 make backend-check      # ruff, mypy --strict, pytest
 make migrate && make seed   # tables + the Femina demo shop and owner
-make backend-dev        # Django on :8000; then `make dev-api` to use it from the app
+make backend-dev        # Django on :8000; then `make dev` to use it from the app
 ```
 
 ## Everyday commands

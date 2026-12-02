@@ -10,7 +10,7 @@ OWNER_DB := postgres://hisabsar_owner:hisabsar_owner@localhost:5433/hisabsar
 
 .PHONY: help install dev test lint format typecheck e2e client storybook build check \
 	db-up db-down db-reset backend-install backend-dev migrate backend-test backend-lint \
-	backend-typecheck backend-check seed schema dev-api e2e-api
+	backend-typecheck backend-check seed schema dev-mock
 
 help: ## List targets
 	@grep -E '^[a-z0-9-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-18s %s\n", $$1, $$2}'
@@ -20,11 +20,11 @@ help: ## List targets
 install: ## Install frontend dependencies from the lock file
 	$(FE) install --frozen-lockfile
 
-dev: ## Vite dev server (open http://femina.localhost:5173)
+dev: ## App against the real API (run make backend-dev too) — http://femina.localhost:5173
 	$(FE) dev
 
-dev-api: ## Vite against the real Django API (run make backend-dev in another terminal)
-	$(FE) dev:api
+dev-mock: ## App against the mock API (MSW, login only): no backend needed
+	$(FE) dev:mock
 
 test: ## Unit and component tests (Vitest)
 	$(FE) test
@@ -40,7 +40,8 @@ format: ## Rewrite files with Prettier (frontend) and Ruff (backend)
 typecheck: ## tsc --noEmit over app, tests and config
 	$(FE) typecheck
 
-e2e: ## Playwright: desktop, laptop, tablet (touch), phone; light + dark
+e2e: ## Playwright against the real API on 5 devices (needs make db-up migrate seed)
+	cd backend && DATABASE_URL=$(OWNER_DB) uv run python manage.py axes_reset >/dev/null
 	$(FE) e2e
 
 schema: ## Export the API schema from Django to frontend/openapi.yaml (then run make client)
@@ -49,10 +50,6 @@ schema: ## Export the API schema from Django to frontend/openapi.yaml (then run 
 
 client: ## Regenerate src/api from frontend/openapi.yaml (Orval)
 	$(FE) client
-
-e2e-api: ## Playwright against the real Django API (desktop; needs make db-up && make seed)
-	cd backend && DATABASE_URL=$(OWNER_DB) uv run python manage.py axes_reset >/dev/null
-	cd frontend && E2E_API=real pnpm exec playwright test --project=desktop-light
 
 storybook: ## Component workbench on http://localhost:6006
 	$(FE) storybook
