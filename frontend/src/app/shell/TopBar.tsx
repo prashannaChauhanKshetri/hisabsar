@@ -65,7 +65,7 @@ export function TopBar({ shopName, leading, status }: TopBarProps) {
             {t('search.open')}
           </Text>
           {!touch && (
-            <Kbd size="xs" visibleFrom="md">
+            <Kbd size="xs" visibleFrom="md" className={classes.searchHint}>
               {isMac ? '⌘ K' : 'Ctrl K'}
             </Kbd>
           )}

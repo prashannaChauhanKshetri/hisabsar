@@ -60,8 +60,8 @@ From left to right:
 | --- | --- |
 | Shop name | |
 | Today's date | In the chosen calendar; rolls over at Nepal midnight |
-| Search | Opens Ctrl+K / ⌘K |
-| Sync badge | Online, Offline (calm, billing still works), N bills syncing, Sync failed; read out by screen readers. The outbox feeds it from Phase 1 |
+| Search | Wide search bar (20–32 rem by screen size); opens Ctrl+K / ⌘K |
+| Sync status | Icon only (owner's choice): green cloud online, crossed cloud offline, arrows while syncing, warning sign on failure. Full words in a tooltip and read out by screen readers. The outbox feeds it from Phase 1 |
 | EN/ने | Language switch |
 | Display settings | Quick theme, calendar BS/AD/both, digits, touch mode; "All settings" opens Settings |
 
