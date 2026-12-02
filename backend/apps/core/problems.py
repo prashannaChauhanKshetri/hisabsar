@@ -13,6 +13,21 @@ from rest_framework.views import exception_handler as drf_exception_handler
 
 PROBLEM_CONTENT_TYPE = "application/problem+json"
 
+# Every code the API can return. Published in the OpenAPI schema as the ProblemCode enum, so the
+# frontend must translate each one (its typed i18n keys fail to compile otherwise).
+PROBLEM_CODES = (
+    "validation_error",
+    "invalid_credentials",
+    "account_locked",
+    "not_authenticated",
+    "permission_denied",
+    "not_found",
+    "method_not_allowed",
+    "throttled",
+    "tenant_not_found",
+    "error",
+)
+
 
 class ProblemError(exceptions.APIException):
     """Raise from services for a business error with its own code, e.g. invalid_credentials."""
@@ -104,3 +119,20 @@ def problem_response(status_code: int, code: str, title: str) -> JsonResponse:
         "code": code,
     }
     return JsonResponse(body, status=status_code, content_type=PROBLEM_CONTENT_TYPE)
+
+
+def problem_drf_response(exc: ProblemError) -> Response:
+    """Return a business error *without* raising it.
+
+    Raising lets DRF's handler mark the request's transaction for rollback (ATOMIC_REQUESTS).
+    That is right for most errors, but wrong when the request has already written something that
+    must stay, such as django-axes' record of a failed login: rolled back, the lockout would never
+    trigger.
+    """
+    body = {
+        "type": f"https://hisabsar.com/problems/{exc.problem_code}",
+        "title": exc.title,
+        "status": exc.status_code,
+        "code": exc.problem_code,
+    }
+    return Response(body, status=exc.status_code, content_type=PROBLEM_CONTENT_TYPE)

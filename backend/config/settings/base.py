@@ -41,8 +41,12 @@ MIDDLEWARE = [
     "axes.middleware.AxesMiddleware",
 ]
 
-# django-axes first, so a locked-out account is refused before the password is even checked.
-AUTHENTICATION_BACKENDS = ["axes.backends.AxesBackend"]
+# django-axes first: it only refuses locked-out email + IP pairs (it never logs anyone in). Then
+# Django's ModelBackend checks the password. Without the second line no login can ever succeed.
+AUTHENTICATION_BACKENDS = [
+    "axes.backends.AxesStandaloneBackend",
+    "django.contrib.auth.backends.ModelBackend",
+]
 
 ROOT_URLCONF = "config.urls"
 WSGI_APPLICATION = "config.wsgi.application"
@@ -79,6 +83,7 @@ AXES_COOLOFF_TIME = timedelta(minutes=15)
 AXES_LOCKOUT_PARAMETERS = [["username", "ip_address"]]
 AXES_RESET_ON_SUCCESS = True
 AXES_LOCKOUT_CALLABLE = "apps.accounts.lockout.lockout_response"
+AXES_USERNAME_CALLABLE = "apps.accounts.lockout.axes_username"
 
 # Store UTC; "today", BS dates and fiscal years are worked out in Nepal time (ADR 0008).
 USE_TZ = True
@@ -98,12 +103,19 @@ REST_FRAMEWORK = {
     "EXCEPTION_HANDLER": "apps.core.problems.problem_exception_handler",
 }
 
+# `make schema` writes the OpenAPI document to frontend/openapi.yaml, and Orval generates the
+# frontend's typed hooks from it. Paths are relative to the /api/v1 server, as the frontend expects.
 SPECTACULAR_SETTINGS = {
     "TITLE": "Hisabsar API",
+    "DESCRIPTION": "Generated from the Django code (make schema). Do not edit by hand.",
     "VERSION": "0.1.0",
+    "OAS_VERSION": "3.1.0",
     "SERVE_INCLUDE_SCHEMA": False,
+    "SERVERS": [{"url": "/api/v1"}],
     "SCHEMA_PATH_PREFIX": "/api/v1",
+    "SCHEMA_PATH_PREFIX_TRIM": True,
     "COMPONENT_SPLIT_REQUEST": True,
+    "ENUM_NAME_OVERRIDES": {"ProblemCode": "apps.core.problems.PROBLEM_CODES"},
 }
 
 LOGGING = {
