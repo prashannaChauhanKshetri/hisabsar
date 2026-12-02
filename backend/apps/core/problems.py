@@ -1,0 +1,94 @@
+"""API errors as RFC 9457 problem details with a stable `code` (plan §9).
+
+The frontend never shows server text: it translates `code` (frontend/src/locales/*). So a code, once
+published, keeps its meaning forever. New situations get new codes.
+"""
+
+from typing import Any
+
+from rest_framework import exceptions, status
+from rest_framework.response import Response
+from rest_framework.views import exception_handler as drf_exception_handler
+
+PROBLEM_CONTENT_TYPE = "application/problem+json"
+
+
+class ProblemError(exceptions.APIException):
+    """Raise from services for a business error with its own code, e.g. invalid_credentials."""
+
+    def __init__(self, *, status_code: int, code: str, title: str) -> None:
+        super().__init__(detail=title, code=code)
+        self.status_code = status_code
+        self.problem_code = code
+        self.title = title
+
+
+def _code_for(exc: Exception) -> str:
+    if isinstance(exc, ProblemError):
+        return exc.problem_code
+    if isinstance(exc, exceptions.ValidationError):
+        return "validation_error"
+    if isinstance(exc, exceptions.NotAuthenticated | exceptions.AuthenticationFailed):
+        return "not_authenticated"
+    if isinstance(exc, exceptions.PermissionDenied):
+        return "permission_denied"
+    if isinstance(exc, exceptions.NotFound):
+        return "not_found"
+    if isinstance(exc, exceptions.MethodNotAllowed):
+        return "method_not_allowed"
+    if isinstance(exc, exceptions.Throttled):
+        return "throttled"
+    return "error"
+
+
+def _field_errors(detail: Any, prefix: str = "") -> list[dict[str, str]]:
+    """Flatten DRF's nested validation detail into [{field, code}] (codes, not messages)."""
+    if isinstance(detail, dict):
+        out: list[dict[str, str]] = []
+        for key, value in detail.items():
+            # DRF 3.18 reports errors in a list of items as {index: errors}: show them as [index].
+            if isinstance(key, int):
+                path = f"{prefix}[{key}]"
+            else:
+                path = f"{prefix}.{key}" if prefix else str(key)
+            out += _field_errors(value, path)
+        return out
+    if isinstance(detail, list):
+        out = []
+        for i, item in enumerate(detail):
+            nested = isinstance(item, dict | list)
+            out += _field_errors(item, f"{prefix}[{i}]" if nested else prefix)
+        return out
+    return [{"field": prefix or "non_field_errors", "code": getattr(detail, "code", "invalid")}]
+
+
+def problem_exception_handler(exc: Exception, context: dict[str, Any]) -> Response | None:
+    response = drf_exception_handler(exc, context)
+    if response is None:
+        return None  # not an API error: Django's 500 handling (and Sentry, Phase 0c) takes over
+
+    code = _code_for(exc)
+    if code == "not_authenticated":
+        # Session auth has no WWW-Authenticate challenge, so DRF answers 403. The contract (and the
+        # frontend's login guard) expects 401 for "not logged in".
+        response.status_code = status.HTTP_401_UNAUTHORIZED
+
+    title = exc.title if isinstance(exc, ProblemError) else _title_of(exc)
+    body: dict[str, Any] = {
+        "type": f"https://hisabsar.com/problems/{code}",
+        "title": title,
+        "status": response.status_code,
+        "code": code,
+    }
+    if isinstance(exc, exceptions.ValidationError):
+        body["errors"] = _field_errors(exc.detail)
+    response.data = body
+    response.content_type = PROBLEM_CONTENT_TYPE
+    return response
+
+
+def _title_of(exc: Exception) -> str:
+    if isinstance(exc, exceptions.ValidationError):
+        return "Invalid input"
+    detail = getattr(exc, "detail", None)
+    return str(detail) if isinstance(detail, str) else exc.__class__.__name__
