@@ -1,6 +1,7 @@
 # Phase 0a — Frontend foundations
 
-Status: **approved 2026-12-02** with D1–D6 as recommended, plus one scope change:
+Status: **built 2026-12-02** (steps 1–12 on `main`). Approved with D1–D6 as recommended, plus one
+scope change:
 **Owner role only for now** (ADR 0007). The mock API has one user, the owner, with 2FA. Cashier and
 Manager come later as extra permission sets; the UI checks permission codes, never role names.
 Scope: the frontend half of Phase 0 in `docs/HISABSAR_PLAN.md` §16. The backend, infra and deploy half
@@ -199,7 +200,17 @@ These are Femina's stock data format, udhaaro usage, stitching orders, label and
 online catalog prices, and the barcode format (Code 128 or EAN-13). I'll ask about them when Phase 1
 planning starts.
 
-## 9. Next: Phase 0b (backend) must also deliver diagrams
+## 9. What changed while building (all recorded in ADRs or commit messages)
+
+- Owner chose **whole rupees, no paisa**, shown as `NPR 1,25,000` (ADR 0009).
+- Owner chose **BS, AD or both** per device; all date maths in Nepal time (ADR 0008).
+- One `/login` route with two steps instead of `/login` + `/login/2fa`.
+- MSW handlers are hand-written against the generated types (ADR 0001 amended).
+- Storybook 10.6.9 instead of 11.0.0 (11 was one day old); Playwright 1.65.1; ESLint 10 with
+  `@eslint/compat` for jsx-a11y.
+- Several plan colours adjusted after measuring contrast (ADR 0006), including the Pay button hover.
+
+## 10. Next: Phase 0b (backend) must also deliver diagrams
 
 Requested by the owner (2026-12-02) for documenting and defending the project. Built alongside the
 backend, in `docs/diagrams/`, as Mermaid in Markdown so GitHub renders them and they are versioned with
