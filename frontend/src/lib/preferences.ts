@@ -4,13 +4,16 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
-import type { CalendarDisplay } from './calendar';
+import type { CalendarDisplay, Language } from './calendar';
 
 interface DevicePreferences {
+  /** UI language. English by default until the owner chooses otherwise. */
+  language: Language;
   /** BS, AD or both (ADR 0008). BS is the plan's default. */
   calendarDisplay: CalendarDisplay;
   /** Devanagari digits for money and dates, independent of UI language. */
   nepaliDigits: boolean;
+  setLanguage: (language: Language) => void;
   setCalendarDisplay: (display: CalendarDisplay) => void;
   setNepaliDigits: (on: boolean) => void;
 }
@@ -18,6 +21,10 @@ interface DevicePreferences {
 export const usePreferences = create<DevicePreferences>()(
   persist(
     (set) => ({
+      language: 'en',
+      setLanguage: (language) => {
+        set({ language });
+      },
       calendarDisplay: 'bs',
       nepaliDigits: false,
       setCalendarDisplay: (calendarDisplay) => {
