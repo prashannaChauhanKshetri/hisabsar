@@ -1,0 +1,98 @@
+# Sequence diagrams
+
+## What it shows
+The messages between the parts of the system, in time order:
+- **Built:** login, as it runs through every layer.
+- **Planned:** an offline sale followed by sync, and how bill numbers stay unique.
+
+## Why it matters
+- The login sequence shows where each security check happens: shop from the host, CSRF, lockout,
+  membership, row-level security.
+- The sync sequence shows why a bill is never lost or duplicated.
+
+## 1. Login (built)
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor U as Owner
+    participant B as Browser (React)
+    participant V as Vite proxy (dev) / Caddy (prod)
+    participant T as TenantMiddleware
+    participant X as django-axes
+    participant L as LoginView
+    participant S as accounts.services
+    participant DB as PostgreSQL
+
+    B->>V: GET /api/v1/auth/me (Host femina.hisabsar.com)
+    V->>T: forward, Host unchanged
+    T->>DB: SELECT tenant WHERE slug='femina'
+    T->>DB: BEGIN, set_config('app.tenant_id', id, true)
+    T->>T: MeView: no session for this shop
+    T-->>B: 401 not_authenticated + csrftoken cookie
+    U->>B: email, password
+    B->>V: POST /auth/login (X-CSRFToken)
+    V->>T: forward
+    T->>L: request (shop = Femina)
+    L->>L: check CSRF, validate input
+    L->>S: log_in(email, password)
+    S->>X: authenticate()
+    X->>DB: locked? (email + IP)
+    alt locked
+        X-->>B: 429 account_locked
+    else not locked
+        X->>DB: check password (Argon2id)
+        alt wrong password
+            X->>DB: count failure (kept: not rolled back)
+            L-->>B: 401 invalid_credentials
+        else correct
+            S->>DB: membership in Femina? (RLS: Femina rows only)
+            S->>DB: new session, audit 'login'
+            L-->>B: 200 Session {user, tenant, permissions}
+        end
+    end
+    T->>DB: COMMIT
+```
+
+## 2. Offline sale, then sync (planned, plan §8.1 and §8.4)
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor C as Cashier
+    participant P as POS (browser)
+    participant I as IndexedDB (catalog + outbox)
+    participant API as POST /sync/push
+    participant DB as PostgreSQL
+
+    C->>P: scan barcode
+    P->>I: find variant (no network)
+    C->>P: pay
+    P->>I: save bill: client_uuid, FEM-R1-8384-000125
+    P->>C: print bill (under 1 s)
+    Note over P,I: offline: the badge shows "1 bill syncing"
+    P->>API: push bill (Idempotency-Key = client_uuid)
+    API->>DB: key seen before?
+    alt new
+        API->>DB: one transaction: sale, lines, payments,<br/>stock movements, ledger entry
+        API-->>P: 201 + server ids
+    else duplicate (retry after a lost reply)
+        API-->>P: 200 + the stored answer
+    end
+    P->>I: delete from outbox
+```
+
+## 3. Bill numbers never collide (planned, plan §8.2)
+
+```mermaid
+sequenceDiagram
+    participant R1 as Register R1 (offline)
+    participant R2 as Register R2 (offline)
+    participant S as Server
+    R1->>R1: own counter: FEM-R1-8384-000124
+    R2->>R2: own counter: FEM-R2-8384-000057
+    R1->>S: push 000124
+    R2->>S: push 000057
+    S->>S: unique (register, fiscal year, seq): no clash between registers
+    Note over S: Shrawan 1: each register starts at 000001 for the new fiscal year
+```
