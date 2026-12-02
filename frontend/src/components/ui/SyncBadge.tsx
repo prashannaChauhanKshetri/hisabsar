@@ -1,4 +1,4 @@
-import { Badge } from '@mantine/core';
+import { Tooltip, VisuallyHidden } from '@mantine/core';
 import { useNetwork } from '@mantine/hooks';
 import {
   IconAlertTriangle,
@@ -22,8 +22,9 @@ const LOOK: Record<SyncStatus, { icon: Icon; color: SemanticToken }> = {
 };
 
 /**
- * Always-visible connection and sync state (plan §12.5 rule 3). Offline is shown calmly, not as an
- * error: billing keeps working offline. Changes are announced to screen readers (role="status").
+ * Connection and sync state as an icon only (owner's choice, to keep the top bar clean), always
+ * visible (plan §12.5 rule 3). The shape changes with the state, not just the colour. The full words
+ * are in a tooltip, and in hidden text that screen readers announce when it changes (role="status").
  */
 export function SyncBadge() {
   const { t } = useTranslation();
@@ -31,21 +32,14 @@ export function SyncBadge() {
   const { pending, failed } = useSyncState();
   const status = syncStatusOf(online, pending, failed);
   const { icon: StatusIcon, color } = LOOK[status];
+  const label = t(`sync.${status}`, { count: pending });
 
   return (
-    <div role="status" aria-live="polite">
-      <Badge
-        variant="outline"
-        radius="xl"
-        size="lg"
-        tt="none"
-        fw={500}
-        c={hs(color)}
-        className={classes.badge}
-        leftSection={<StatusIcon size={16} stroke={1.75} aria-hidden />}
-      >
-        <span className={classes.label}>{t(`sync.${status}`, { count: pending })}</span>
-      </Badge>
-    </div>
+    <Tooltip label={label}>
+      <span className={classes.icon} role="status" aria-live="polite" style={{ color: hs(color) }}>
+        <StatusIcon size={22} stroke={1.75} aria-hidden />
+        <VisuallyHidden>{label}</VisuallyHidden>
+      </span>
+    </Tooltip>
   );
 }

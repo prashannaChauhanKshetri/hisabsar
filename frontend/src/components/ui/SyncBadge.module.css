@@ -1,16 +1,8 @@
-.badge {
-  border-color: var(--hs-border);
-  background: var(--hs-surface);
-}
-
-/* Phones: icon only. The text stays in the DOM, hidden visually, so screen readers still read it. */
-@mixin smaller-than $mantine-breakpoint-sm {
-  .label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
+/* Same footprint as the other top-bar icon buttons, so the row stays evenly spaced. */
+.icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.125rem;
+  height: 2.125rem;
 }

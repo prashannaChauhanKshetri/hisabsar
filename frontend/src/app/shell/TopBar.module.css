@@ -14,8 +14,26 @@
   color: var(--hs-text-2);
 }
 
+/* Longer on bigger screens (owner's request): it is the main way to jump around, and later finds
+   products, bills and customers. The shortcut hint sits at the far right end. */
 @media (min-width: $mantine-breakpoint-md) {
   .search {
-    min-width: 14rem;
+    width: 20rem;
   }
+}
+
+@media (min-width: $mantine-breakpoint-lg) {
+  .search {
+    width: 26rem;
+  }
+}
+
+@media (min-width: $mantine-breakpoint-xl) {
+  .search {
+    width: 32rem;
+  }
+}
+
+.searchHint {
+  margin-inline-start: auto;
 }
