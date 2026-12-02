@@ -198,3 +198,20 @@ frontend/
 These are Femina's stock data format, udhaaro usage, stitching orders, label and receipt printer models,
 online catalog prices, and the barcode format (Code 128 or EAN-13). I'll ask about them when Phase 1
 planning starts.
+
+## 9. Next: Phase 0b (backend) must also deliver diagrams
+
+Requested by the owner (2026-12-02) for documenting and defending the project. Built alongside the
+backend, in `docs/diagrams/`, as Mermaid in Markdown so GitHub renders them and they are versioned with
+the code. Each diagram has a short "what it shows / why it matters" note.
+
+| Diagram | Covers |
+| --- | --- |
+| ER diagram | Every table, keys, and cardinality (1–1, 1–N, N–1, N–M), tenant scoping |
+| UML class diagram | Django models and service/selector modules |
+| Data flow diagrams | Level 0 (context) and level 1 (POS, sync, back office, reports) |
+| Use case diagram | Owner now; Cashier, Manager, Stock keeper, Accountant, Platform admin later |
+| Activity diagrams | Checkout, return/exchange, day close, offline sync, purchase posting |
+| Sequence diagrams | Login + 2FA, offline sale → sync push, bill numbering |
+| State diagrams | Bill (completed/cancelled/returned), cash session, stock count |
+| Component and deployment diagrams | Frontend/backend modules; Lightsail, Caddy, Postgres, R2 |

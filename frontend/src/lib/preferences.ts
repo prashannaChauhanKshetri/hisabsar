@@ -6,7 +6,12 @@ import { persist } from 'zustand/middleware';
 
 import type { CalendarDisplay, Language } from './calendar';
 
+/** `auto` = on for touch screens (pointer: coarse), off for mouse; `on`/`off` force it (plan §12.8). */
+export type TouchModeSetting = 'auto' | 'on' | 'off';
+
 interface DevicePreferences {
+  touchMode: TouchModeSetting;
+  setTouchMode: (touchMode: TouchModeSetting) => void;
   /** UI language. English by default until the owner chooses otherwise. */
   language: Language;
   /** BS, AD or both (ADR 0008). BS is the plan's default. */
@@ -21,6 +26,10 @@ interface DevicePreferences {
 export const usePreferences = create<DevicePreferences>()(
   persist(
     (set) => ({
+      touchMode: 'auto',
+      setTouchMode: (touchMode) => {
+        set({ touchMode });
+      },
       language: 'en',
       setLanguage: (language) => {
         set({ language });
