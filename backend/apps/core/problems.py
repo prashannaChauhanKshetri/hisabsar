@@ -6,6 +6,7 @@ published, keeps its meaning forever. New situations get new codes.
 
 from typing import Any
 
+from django.http import JsonResponse
 from rest_framework import exceptions, status
 from rest_framework.response import Response
 from rest_framework.views import exception_handler as drf_exception_handler
@@ -92,3 +93,14 @@ def _title_of(exc: Exception) -> str:
         return "Invalid input"
     detail = getattr(exc, "detail", None)
     return str(detail) if isinstance(detail, str) else exc.__class__.__name__
+
+
+def problem_response(status_code: int, code: str, title: str) -> JsonResponse:
+    """A problem+json response for code outside DRF views (e.g. middleware)."""
+    body = {
+        "type": f"https://hisabsar.com/problems/{code}",
+        "title": title,
+        "status": status_code,
+        "code": code,
+    }
+    return JsonResponse(body, status=status_code, content_type=PROBLEM_CONTENT_TYPE)

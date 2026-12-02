@@ -18,10 +18,5 @@ CREATE DATABASE hisabsar OWNER hisabsar_owner;
 CREATE EXTENSION IF NOT EXISTS citext;
 CREATE EXTENSION IF NOT EXISTS pg_trgm;
 
--- The app role may read and write rows in tables the owner creates later (migrations), but never
--- change the schema. Append-only tables additionally lose UPDATE/DELETE in their own migrations.
-GRANT USAGE ON SCHEMA public TO hisabsar_app;
-ALTER DEFAULT PRIVILEGES FOR ROLE hisabsar_owner IN SCHEMA public
-  GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO hisabsar_app;
-ALTER DEFAULT PRIVILEGES FOR ROLE hisabsar_owner IN SCHEMA public
-  GRANT USAGE, SELECT ON SEQUENCES TO hisabsar_app;
+-- Table privileges for hisabsar_app are granted by the first migration
+-- (backend/apps/core/migrations/0001_app_role_privileges.py), so every database gets them.

@@ -36,6 +36,8 @@ package = false
 [tool.ruff]
 line-length = 100
 target-version = "py313"
+# Migrations are generated (or plain SQL with constant names); reviewed, not linted.
+extend-exclude = ["*/migrations/*"]
 
 [tool.ruff.lint]
 select = [
