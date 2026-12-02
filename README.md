@@ -24,6 +24,17 @@ Sign in with the demo owner from the mock API: press **Fill in the demo owner (d
 **Sign in**. Or type `owner@femina.test` / `femina-demo-2083`. (No 2FA for now: ADR 0011.)
 Use Chrome or Firefox: Safari does not resolve `*.localhost` subdomains.
 
+### Backend (Phase 0b, in progress)
+
+Needs Docker Desktop running and [uv](https://docs.astral.sh/uv/).
+
+```bash
+make db-up              # PostgreSQL 16 in Docker on port 5433 (roles created on first start)
+make backend-install    # Python 3.13 + Django 5.2 LTS from backend/uv.lock
+make backend-check      # ruff, mypy --strict, pytest
+make backend-dev        # http://localhost:8000/api/v1/health
+```
+
 ## Everyday commands
 
 | Command | Does |
