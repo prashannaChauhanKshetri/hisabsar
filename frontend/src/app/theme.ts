@@ -136,6 +136,8 @@ export const cssVariablesResolver: CSSVariablesResolver = () => {
       '--mantine-color-text': semanticTokens.light.text,
       '--mantine-color-dimmed': semanticTokens.light.text3,
       '--mantine-color-default-border': semanticTokens.light.border,
+      // Links: Mantine defaults to brand-5, which is 2.94:1 on white (ADR 0006).
+      '--mantine-color-anchor': semanticTokens.light.primaryText,
     },
     dark: {
       ...toVars('dark'),
@@ -144,6 +146,7 @@ export const cssVariablesResolver: CSSVariablesResolver = () => {
       '--mantine-color-dimmed': semanticTokens.dark.text3,
       '--mantine-color-default': semanticTokens.dark.surface,
       '--mantine-color-default-border': semanticTokens.dark.border,
+      '--mantine-color-anchor': semanticTokens.dark.primaryText,
     },
   };
 };

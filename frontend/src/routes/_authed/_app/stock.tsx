@@ -2,6 +2,6 @@ import { createFileRoute } from '@tanstack/react-router';
 
 import { ModulePlaceholder } from '@/app/shell/ModulePlaceholder';
 
-export const Route = createFileRoute('/_app/stock')({
+export const Route = createFileRoute('/_authed/_app/stock')({
   component: () => <ModulePlaceholder module="stock" />,
 });

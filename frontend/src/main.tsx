@@ -10,17 +10,31 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import { Providers } from './app/providers';
+import { createQueryClient } from './app/query-client';
 import { createAppRouter } from './app/router';
 
-const router = createAppRouter();
+/**
+ * Until the Django API exists, dev uses the contract mock (ADR 0001). The dynamic import inside the
+ * DEV check means MSW and the fixtures are left out of production builds entirely.
+ */
+async function startMockApi(): Promise<void> {
+  if (!import.meta.env.DEV) return;
+  const { worker } = await import('./mocks/browser');
+  await worker.start({ onUnhandledFrame: 'bypass', quiet: true });
+}
+
+const queryClient = createQueryClient();
+const router = createAppRouter(queryClient);
 
 const root = document.getElementById('root');
 if (!root) throw new Error('index.html is missing <div id="root">');
 
-createRoot(root).render(
-  <StrictMode>
-    <Providers>
-      <RouterProvider router={router} />
-    </Providers>
-  </StrictMode>,
-);
+void startMockApi().then(() => {
+  createRoot(root).render(
+    <StrictMode>
+      <Providers queryClient={queryClient}>
+        <RouterProvider router={router} />
+      </Providers>
+    </StrictMode>,
+  );
+});

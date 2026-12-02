@@ -81,6 +81,14 @@ export default tseslint.config(
     },
   },
 
+  // TanStack route files export `Route` next to their component; that is the router's design.
+  // autoCodeSplitting (vite.config.ts) moves each route component into its own module, which is
+  // what fast refresh needs, so this rule does not apply here.
+  {
+    files: ['src/routes/**/*.tsx'],
+    rules: { 'react-refresh/only-export-components': 'off' },
+  },
+
   // Feature and route code: no raw colours or px (theme tokens only).
   {
     files: ['src/features/**/*.{ts,tsx}', 'src/routes/**/*.{ts,tsx}'],

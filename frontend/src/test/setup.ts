@@ -2,11 +2,23 @@
 import '@testing-library/jest-dom/vitest';
 
 import { cleanup } from '@testing-library/react';
-import { afterEach } from 'vitest';
+import { afterAll, afterEach, beforeAll } from 'vitest';
 
+import { resetMockAuth } from '@/mocks/handlers';
+import { server } from '@/mocks/node';
+
+// The mock API answers every request; anything it does not know about fails the test.
+beforeAll(() => {
+  server.listen({ onUnhandledFrame: 'error' });
+});
 afterEach(() => {
   cleanup();
+  server.resetHandlers();
+  resetMockAuth();
   localStorage.clear();
+});
+afterAll(() => {
+  server.close();
 });
 
 // jsdom lacks these browser APIs; Mantine (and our touch-mode detection) call them on mount.

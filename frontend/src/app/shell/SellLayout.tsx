@@ -4,10 +4,11 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { SyncBadge } from '@/components/ui/SyncBadge';
-import { tenantSlugFromHost } from '@/lib/tenant';
+import { useSession } from '@/features/auth/session';
 
 import { RouterActionIcon } from './RouterLinks';
 import { TopBar } from './TopBar';
+import { UserMenu } from './UserMenu';
 
 /**
  * Full-screen layout for the Sell (POS) route: no sidebar, slim top bar, every pixel for the cart and
@@ -15,7 +16,7 @@ import { TopBar } from './TopBar';
  */
 export function SellLayout({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
-  const shopName = tenantSlugFromHost(window.location.hostname) ?? '';
+  const shopName = useSession().tenant.name;
 
   return (
     <AppShell header={{ height: 48 }} padding="md">
@@ -23,6 +24,7 @@ export function SellLayout({ children }: { children: ReactNode }) {
         <TopBar
           shopName={shopName}
           status={<SyncBadge />}
+          account={<UserMenu />}
           leading={
             <Tooltip label={t('nav.backHome')}>
               <RouterActionIcon

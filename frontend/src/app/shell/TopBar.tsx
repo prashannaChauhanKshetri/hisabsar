@@ -29,15 +29,17 @@ function useNow(): Date {
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.userAgent);
 
 interface TopBarProps {
-  /** Shop name; the register code is added once devices are paired (Phase 0b). */
+  /** Shop name from the session; the register code is added once devices are paired (Phase 0b). */
   shopName: string;
   /** Extra controls on the left, e.g. the Sell screen's back button. */
   leading?: ReactNode;
   /** Status controls before the settings, e.g. the sync badge. */
   status?: ReactNode;
+  /** Last item: the user menu. */
+  account?: ReactNode;
 }
 
-export function TopBar({ shopName, leading, status }: TopBarProps) {
+export function TopBar({ shopName, leading, status, account }: TopBarProps) {
   const { t } = useTranslation();
   const touch = useTouchMode();
   const now = useNow();
@@ -73,6 +75,7 @@ export function TopBar({ shopName, leading, status }: TopBarProps) {
         {status}
         <LanguageToggle />
         <DisplayMenu />
+        {account}
       </Group>
     </Group>
   );

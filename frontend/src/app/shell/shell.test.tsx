@@ -4,14 +4,20 @@ import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
 
 import '@/app/i18n';
 import { Providers } from '@/app/providers';
+import { createQueryClient } from '@/app/query-client';
 import { createAppRouter } from '@/app/router';
+import { getAuthMeQueryKey } from '@/api/hisabsar';
 import { usePreferences } from '@/lib/preferences';
+import { OWNER_SESSION } from '@/mocks/fixtures';
 
+/** Renders the real app at `path`, logged in as the demo owner. */
 async function renderAt(path: string) {
-  const router = createAppRouter(createMemoryHistory({ initialEntries: [path] }));
+  const queryClient = createQueryClient();
+  queryClient.setQueryData(getAuthMeQueryKey(), OWNER_SESSION);
+  const router = createAppRouter(queryClient, createMemoryHistory({ initialEntries: [path] }));
   await act(() => router.load());
   render(
-    <Providers env="test">
+    <Providers env="test" queryClient={queryClient}>
       <RouterProvider router={router} />
     </Providers>,
   );

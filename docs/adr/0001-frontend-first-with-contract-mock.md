@@ -12,8 +12,11 @@ breaks the "generated, never edited" rule.
 ## Decision
 - `frontend/openapi.yaml` is written by hand, **contract-first**, and contains only the endpoints the
   frontend needs right now (Phase 0: four auth endpoints).
-- `make client` runs Orval on it and generates both the TanStack Query hooks (`src/api/`) and the
-  MSW mock handlers. Fixture data that makes the mocks realistic lives in `src/mocks/`.
+- `make client` runs Orval on it and generates the typed TanStack Query hooks and schema types
+  (`src/api/`).
+- The MSW mock handlers (`src/mocks/handlers.ts`) are **hand-written** against those generated types.
+  Orval can generate MSW handlers, but they return random data. A login mock must *behave*: count
+  failures, lock out, require 2FA, reject unknown shops. *(Amended 2026-12-02 when built.)*
 - When Django lands (Phase 0b), drf-spectacular must produce a schema that is compatible with this file;
   from then on `make schema` overwrites it and the hand-written version is retired.
 
