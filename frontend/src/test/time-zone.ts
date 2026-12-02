@@ -6,12 +6,12 @@ const env = (globalThis as unknown as { process: { env: Record<string, string | 
   .process.env;
 
 export function withDeviceTimeZone(timeZone: string, body: () => void): void {
-  const previous = env['TZ'];
-  env['TZ'] = timeZone;
+  const previous = env.TZ;
+  env.TZ = timeZone;
   try {
     body();
   } finally {
-    env['TZ'] = previous;
+    env.TZ = previous;
   }
 }
 

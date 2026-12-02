@@ -56,7 +56,7 @@ export function nepalDateOf(instant: Date): CalendarDate {
   const parts = Object.fromEntries(
     nepalDateParts.formatToParts(instant).map((p) => [p.type, p.value] as const),
   );
-  return { year: Number(parts['year']), month: Number(parts['month']), day: Number(parts['day']) };
+  return { year: Number(parts.year), month: Number(parts.month), day: Number(parts.day) };
 }
 
 /** AD calendar date → BS calendar date. */

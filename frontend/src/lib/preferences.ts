@@ -10,6 +10,8 @@ import type { CalendarDisplay, Language } from './calendar';
 export type TouchModeSetting = 'auto' | 'on' | 'off';
 
 interface DevicePreferences {
+  sidebarCollapsed: boolean;
+  setSidebarCollapsed: (collapsed: boolean) => void;
   touchMode: TouchModeSetting;
   setTouchMode: (touchMode: TouchModeSetting) => void;
   /** UI language. English by default until the owner chooses otherwise. */
@@ -26,6 +28,10 @@ interface DevicePreferences {
 export const usePreferences = create<DevicePreferences>()(
   persist(
     (set) => ({
+      sidebarCollapsed: false,
+      setSidebarCollapsed: (sidebarCollapsed) => {
+        set({ sidebarCollapsed });
+      },
       touchMode: 'auto',
       setTouchMode: (touchMode) => {
         set({ touchMode });

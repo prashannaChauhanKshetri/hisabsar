@@ -52,7 +52,10 @@ export default tseslint.config(
     rules: {
       ...jsxA11yLegacy.flatConfigs.recommended.rules,
       ...reactHooks.configs.recommended.rules,
-      'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
+      'react-refresh/only-export-components': [
+        'warn',
+        { allowConstantExport: true, extraHOCs: ['createLink'] },
+      ],
       'hisabsar/feature-boundaries': 'error',
       '@typescript-eslint/no-explicit-any': 'error',
       '@typescript-eslint/consistent-type-imports': 'error',
