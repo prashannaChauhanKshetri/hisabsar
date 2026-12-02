@@ -88,3 +88,70 @@ jobs:
             frontend/playwright-report/
             frontend/tests/e2e/screenshots/
           retention-days: 14
+
+  backend:
+    name: Backend
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      # Same PostgreSQL as dev and production: row-level security needs the real thing.
+      postgres:
+        image: postgres:16.16-alpine3.24
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres-ci-only
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 2s --health-timeout 3s
+          --health-retries 30
+    env:
+      # Tests connect as the owner role and switch to hisabsar_app (SET ROLE) to prove RLS holds.
+      DATABASE_URL: postgres://hisabsar_owner:hisabsar_owner@localhost:5433/hisabsar
+      DJANGO_SETTINGS_MODULE: config.settings.test
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+
+      - name: Install (lock file must be up to date)
+        run: uv sync --frozen
+
+      - name: Lint and formatting
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+
+      - name: Typecheck (mypy --strict)
+        run: uv run mypy .
+
+      - name: Database roles (same script as local dev)
+        env:
+          PGPASSWORD: postgres-ci-only
+        run: psql -h localhost -p 5433 -U postgres -v ON_ERROR_STOP=1 -f ../infra/postgres/init/01-roles-and-database.sql
+
+      - name: No model change without a migration
+        run: uv run python manage.py makemigrations --check --dry-run
+
+      - name: Tests with coverage gate (85%)
+        run: uv run pytest -p no:logging --cov --cov-report=term --cov-fail-under=85
+
+      - name: API schema is up to date (frontend/openapi.yaml)
+        # The frontend's typed client is generated from this file; a stale copy means drift.
+        run: |
+          uv run python manage.py spectacular --validate --fail-on-warn --file ../frontend/openapi.yaml
+          git diff --exit-code -- ../frontend/openapi.yaml
+
+      - name: Known vulnerabilities in dependencies
+        run: |
+          uv export --frozen --no-hashes --format requirements-txt > "$RUNNER_TEMP/requirements.txt"
+          # The export already pins every transitive dependency, so pip-audit need not resolve any.
+          uvx pip-audit==2.10.1 --requirement "$RUNNER_TEMP/requirements.txt" --disable-pip --no-deps
