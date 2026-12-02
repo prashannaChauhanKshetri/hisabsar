@@ -55,7 +55,9 @@ test.describe('login', () => {
 
   test('wrong password shows a clear error', async ({ page }) => {
     await page.goto('/login');
-    await page.getByLabel(/^Email/).fill(OWNER.email);
+    // A made-up email per device profile: wrong passwords for the owner itself, from parallel
+    // runs on one machine, would add up to the real 5-failure lockout (django-axes).
+    await page.getByLabel(/^Email/).fill(`nobody-${test.info().project.name}@femina.test`);
     await page.getByLabel(/^Password/).fill('not-the-password');
     await page.getByRole('button', { name: 'Sign in' }).click();
     await expect(page.getByRole('alert')).toContainText('Email or password is wrong.');

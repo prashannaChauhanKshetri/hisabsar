@@ -73,22 +73,6 @@ jobs:
       - name: Storybook builds
         run: pnpm build-storybook
 
-      - name: Install Playwright browser
-        run: pnpm exec playwright install --with-deps chromium
-
-      - name: End-to-end (laptop, tablet touch, phone; light and dark)
-        run: pnpm e2e
-
-      - name: Upload Playwright report and screenshots
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: playwright-${{ github.run_id }}
-          path: |
-            frontend/playwright-report/
-            frontend/tests/e2e/screenshots/
-          retention-days: 14
-
   backend:
     name: Backend
     runs-on: ubuntu-24.04
@@ -155,3 +139,73 @@ jobs:
           uv export --frozen --no-hashes --format requirements-txt > "$RUNNER_TEMP/requirements.txt"
           # The export already pins every transitive dependency, so pip-audit need not resolve any.
           uvx pip-audit==2.10.1 --requirement "$RUNNER_TEMP/requirements.txt" --disable-pip --no-deps
+
+  e2e:
+    name: End-to-end (real API)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16.16-alpine3.24
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres-ci-only
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 2s --health-timeout 3s
+          --health-retries 30
+    env:
+      DJANGO_SETTINGS_MODULE: config.settings.dev
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: frontend/package.json
+          cache: true
+          cache_dependency_path: frontend/pnpm-lock.yaml
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      - name: Install backend and frontend
+        run: |
+          (cd backend && uv sync --frozen)
+          (cd frontend && pnpm install --frozen-lockfile)
+
+      - name: "Database: roles, tables, demo shop"
+        env:
+          PGPASSWORD: postgres-ci-only
+        run: |
+          psql -h localhost -p 5433 -U postgres -v ON_ERROR_STOP=1 -f infra/postgres/init/01-roles-and-database.sql
+          cd backend
+          DATABASE_URL=postgres://hisabsar_owner:hisabsar_owner@localhost:5433/hisabsar uv run python manage.py migrate --noinput
+          DATABASE_URL=postgres://hisabsar_owner:hisabsar_owner@localhost:5433/hisabsar uv run python manage.py seed_demo
+
+      - name: Install Playwright browser
+        working-directory: frontend
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Playwright on laptop, tablet (touch) and phone, light and dark
+        working-directory: frontend
+        run: pnpm e2e
+
+      - name: Upload Playwright report and screenshots
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-${{ github.run_id }}
+          path: |
+            frontend/playwright-report/
+            frontend/tests/e2e/screenshots/
+          retention-days: 14

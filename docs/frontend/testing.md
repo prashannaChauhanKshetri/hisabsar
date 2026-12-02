@@ -6,7 +6,7 @@
 | --- | --- | --- | --- |
 | Unit and component | Vitest + Testing Library + jsdom | `src/**/*.test.ts(x)` | `make test` |
 | Lint rules | ESLint `RuleTester` | `eslint/*.test.js` | `make test` |
-| End to end | Playwright + axe-core | `tests/e2e/*.spec.ts` | `make e2e` |
+| End to end | Playwright + axe-core, **against the real Django API** | `tests/e2e/*.spec.ts` | `make e2e` (needs `make db-up migrate seed`) |
 | Types | `tsc` | everything | `make typecheck` |
 | Components | Storybook 10 + a11y addon | `src/components/**/*.stories.tsx` | `make storybook` |
 
