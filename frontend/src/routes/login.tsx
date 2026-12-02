@@ -4,6 +4,7 @@ import { LanguageToggle } from '@/app/shell/LanguageToggle';
 import { LoginScreen } from '@/features/auth/LoginScreen';
 import { safeRedirect } from '@/features/auth/safe-redirect';
 import { sessionQueryOptions } from '@/features/auth/session';
+import { getDemoLogin } from '@/lib/dev-demo';
 
 interface LoginSearch {
   redirect?: string;
@@ -24,9 +25,11 @@ export const Route = createFileRoute('/login')({
 function LoginRoute() {
   const router = useRouter();
   const { redirect: target } = Route.useSearch();
+  const demo = getDemoLogin(); // dev only; undefined in production
   return (
     <LoginScreen
       corner={<LanguageToggle />}
+      {...(demo ? { demo } : {})}
       onLoggedIn={() => {
         void router.navigate({ href: safeRedirect(target), replace: true });
       }}

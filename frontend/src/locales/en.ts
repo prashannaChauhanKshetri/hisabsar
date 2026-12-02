@@ -70,6 +70,8 @@ export const en = {
     otpLabel: '6-digit code',
     verify: 'Verify',
     back: 'Use a different account',
+    demoFill: 'Fill in the demo owner (dev only)',
+    demoFillCode: 'Fill in the demo code (dev only)',
     errors: {
       validation_error: 'Check the highlighted fields.',
       invalid_credentials: 'Email or password is wrong.',

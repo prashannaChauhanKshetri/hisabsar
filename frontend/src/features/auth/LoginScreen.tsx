@@ -29,6 +29,8 @@ interface LoginScreenProps {
   onLoggedIn: () => void;
   /** Slot for page-level controls such as the language switch. */
   corner?: ReactNode;
+  /** Dev only: demo credentials behind "Fill in" buttons, so manual checks never fail on typos. */
+  demo?: { email: string; password: string; otp: string };
 }
 
 /** Translatable message for any login error, from its stable problem code. */
@@ -43,7 +45,7 @@ function useErrorMessage(error: unknown): string | null {
  * Two steps on one screen: email + password, then the 6-digit TOTP code (owners always have 2FA,
  * plan §10.2). One URL, so the 2FA step can never be opened without a pending login.
  */
-export function LoginScreen({ onLoggedIn, corner }: LoginScreenProps) {
+export function LoginScreen({ onLoggedIn, corner, demo }: LoginScreenProps) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [step, setStep] = useState<'password' | 'otp'>('password');
@@ -151,6 +153,18 @@ export function LoginScreen({ onLoggedIn, corner }: LoginScreenProps) {
                   <Button type="submit" fullWidth loading={login.isPending}>
                     {t('auth.signIn')}
                   </Button>
+                  {demo && (
+                    // Fills only; you still press Sign in (nothing auto-submits, plan §12.5 rule 7).
+                    <Button
+                      variant="default"
+                      fullWidth
+                      onClick={() => {
+                        form.setValues({ email: demo.email, password: demo.password });
+                      }}
+                    >
+                      {t('auth.demoFill')}
+                    </Button>
+                  )}
                 </Stack>
               </form>
             ) : (
@@ -180,6 +194,17 @@ export function LoginScreen({ onLoggedIn, corner }: LoginScreenProps) {
                   >
                     {t('auth.verify')}
                   </Button>
+                  {demo && (
+                    <Button
+                      variant="default"
+                      fullWidth
+                      onClick={() => {
+                        setOtp(demo.otp);
+                      }}
+                    >
+                      {t('auth.demoFillCode')}
+                    </Button>
+                  )}
                   <Anchor component="button" type="button" onClick={startOver} size="sm">
                     {t('auth.back')}
                   </Anchor>
