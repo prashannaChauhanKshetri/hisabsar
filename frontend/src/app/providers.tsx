@@ -3,6 +3,7 @@ import {
   MantineProvider,
   mergeThemeOverrides,
 } from '@mantine/core';
+import { Notifications } from '@mantine/notifications';
 import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 
@@ -38,6 +39,8 @@ export function Providers({ children, env = 'default', queryClient }: ProvidersP
         defaultColorScheme="auto"
         env={env}
       >
+        {/* Toasts after saves (plan §12.5 rule 3), bottom-right, out of the cart's way. */}
+        <Notifications position="bottom-right" autoClose={3000} />
         {children}
       </MantineProvider>
     </QueryClientProvider>
