@@ -520,6 +520,10 @@ left alignment, readable line length, maximum 2–3 typefaces, consistency, enou
 
 ### 12.2 Colour system (tokens, light and dark)
 
+> **Superseded by ADR 0010:** the palette is now teal, gold, cream, sage and maroon, sampled from the
+> owner's reference designs. The 60-30-10 rule and the contrast rules below still apply, with gold in
+> place of orange.
+
 Use the 60-30-10 rule: **60% warm neutrals (cream / ink), 30% slate and steel blue, 10% orange.**
 Orange is the hero: the one colour that marks the main action at the centre of attention —
 the **Pay** button, the active navigation item, the selected tab, the focus ring, the key KPI.

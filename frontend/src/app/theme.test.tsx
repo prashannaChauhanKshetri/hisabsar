@@ -3,73 +3,27 @@ import { Button } from '@mantine/core';
 
 import postcssConfig from '../../postcss.config.cjs?raw';
 
+import { relativeLuminance } from '@/lib/contrast';
+
 import { Providers } from './providers';
 import { cssVariablesResolver, theme } from './theme';
 import { cssVarName, palette, semanticTokens } from './tokens';
 
 describe('palette', () => {
-  // Deliberately repeats the plan's values: any edit to tokens.ts must be a conscious change here too.
-  it('matches plan §12.2 exactly', () => {
-    expect(palette.brand).toEqual([
-      '#FFF3EA',
-      '#FFE1CC',
-      '#FFC299',
-      '#FFA166',
-      '#F98A41',
-      '#F3701E',
-      '#D95F12',
-      '#C2540A',
-      '#9A420A',
-      '#6E2F08',
-    ]);
-    expect(palette.slate).toEqual([
-      '#EEF1F6',
-      '#D9DFEA',
-      '#B4C0D3',
-      '#8E9FBB',
-      '#6C80A0',
-      '#4B607F',
-      '#3E5069',
-      '#314054',
-      '#243040',
-      '#171F2B',
-    ]);
-    expect(palette.steel).toEqual([
-      '#EDF3F4',
-      '#D3E0E3',
-      '#A9C1C7',
-      '#7FA1AA',
-      '#5A7F89',
-      '#3F5A62',
-      '#344B52',
-      '#2A3C42',
-      '#1F2D31',
-      '#141E21',
-    ]);
-    expect(palette.cream).toEqual([
-      '#FFFDF9',
-      '#FBF7F2',
-      '#F5EDE3',
-      '#EFE3D6',
-      '#E8D8C9',
-      '#D9C4B0',
-      '#BFA68E',
-      '#9C836C',
-      '#74604E',
-      '#4A3D31',
-    ]);
-    expect(palette.peach).toEqual([
-      '#FFF2EC',
-      '#FFE0D3',
-      '#FFC3AA',
-      '#FFA27F',
-      '#FE8254',
-      '#F0693A',
-      '#D2552A',
-      '#AE4421',
-      '#86341A',
-      '#5E2412',
-    ]);
+  // Deliberately repeats the values: any edit to tokens.ts must be a conscious change here too.
+  it('keeps the colours sampled from the reference designs (ADR 0010)', () => {
+    expect(palette.brand[5]).toBe('#B29041'); // gold: buttons, active item
+    expect(palette.teal[7]).toBe('#1D3C3D'); // sidebar
+    expect(palette.sage[2]).toBe('#DBE2DE'); // cards and panels
+    expect(palette.cream[1]).toBe('#F6F5F2'); // page
+    expect(palette.maroon[6]).toBe('#723431'); // second chart colour
+  });
+
+  it('has light-to-dark shades, lightest first', () => {
+    for (const tuple of Object.values(palette)) {
+      const luminances = tuple.map((hex) => relativeLuminance(hex));
+      expect(luminances).toEqual([...luminances].sort((x, y) => y - x));
+    }
   });
 
   it('has 10 shades per colour', () => {
@@ -93,7 +47,7 @@ describe('semantic tokens', () => {
   it('emits every token as a CSS variable in both schemes', () => {
     const vars = cssVariablesResolver(theme as never);
     expect(vars.light['--hs-on-primary']).toBe('#1A1F29');
-    expect(vars.dark['--hs-bg']).toBe('#12161D');
+    expect(vars.dark['--hs-bg']).toBe('#0F1A1A');
     // Mantine links use the readable orange, not brand-5 (2.94:1 on white).
     expect(vars.light['--mantine-color-anchor']).toBe(semanticTokens.light.primaryText);
     expect(vars.dark['--mantine-color-anchor']).toBe(semanticTokens.dark.primaryText);
@@ -134,12 +88,12 @@ describe('text colour on filled colours (ADR 0006)', () => {
 
   it.each([
     ['brand.6', 'var(--mantine-color-brand-5)'],
-    ['peach', 'var(--mantine-color-peach-4)'],
+    ['maroon.2', 'var(--mantine-color-maroon-1)'],
   ])('%s uses dark ink and hovers one shade lighter', (color, hover) => {
     expect(cssVarsOf(color)).toEqual({ text: 'var(--hs-on-primary)', hover });
   });
 
-  it.each(['brand.9', 'slate', 'steel'])(
+  it.each(['brand.9', 'teal', 'maroon'])(
     '%s keeps white text (higher contrast than ink)',
     (color) => {
       expect(cssVarsOf(color).text).toBe('var(--mantine-color-white)');

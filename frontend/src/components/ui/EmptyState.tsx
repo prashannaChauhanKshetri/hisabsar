@@ -18,7 +18,7 @@ export function EmptyState({ icon: IconComponent, title, description, action }: 
   return (
     // 36rem ≈ 70 characters, the plan's maximum line length (§12.3).
     <Stack align="center" gap="sm" py="xl" px="md" ta="center" maw="36rem" mx="auto">
-      <ThemeIcon size="xl" radius="xl" variant="light" color="slate" aria-hidden>
+      <ThemeIcon size="xl" radius="xl" variant="light" color="teal" aria-hidden>
         <IconComponent stroke={1.75} />
       </ThemeIcon>
       <Title order={4}>{title}</Title>

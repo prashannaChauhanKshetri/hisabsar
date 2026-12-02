@@ -110,7 +110,11 @@ export const theme = createTheme({
     // 34 px icon buttons on desktop (Mantine's 28 px default is too small for a counter screen).
     // Never pass `size` to an ActionIcon in app code: it would override touch mode's 48 px.
     ActionIcon: { defaultProps: { size: 'lg' } },
-    Card: { defaultProps: { radius: 'lg', withBorder: true } },
+    // Reference card layout: sage fill on the cream page, rounded, no border, roomy padding.
+    Card: {
+      defaultProps: { radius: 'lg', padding: 'lg' },
+      styles: { root: { background: 'var(--hs-surface-2)' } },
+    },
     Paper: { defaultProps: { radius: 'lg' } },
     Modal: { defaultProps: { radius: 'xl' } },
     Drawer: { defaultProps: { radius: 'xl' } },
@@ -135,7 +139,8 @@ export const cssVariablesResolver: CSSVariablesResolver = () => {
       '--mantine-color-body': semanticTokens.light.bg,
       '--mantine-color-text': semanticTokens.light.text,
       '--mantine-color-dimmed': semanticTokens.light.text3,
-      '--mantine-color-default-border': semanticTokens.light.border,
+      // Mantine draws input and default-button outlines with this: needs 3:1 (WCAG 1.4.11).
+      '--mantine-color-default-border': semanticTokens.light.controlBorder,
       // Links: Mantine defaults to brand-5, which is 2.94:1 on white (ADR 0006).
       '--mantine-color-anchor': semanticTokens.light.primaryText,
     },
@@ -145,7 +150,7 @@ export const cssVariablesResolver: CSSVariablesResolver = () => {
       '--mantine-color-text': semanticTokens.dark.text,
       '--mantine-color-dimmed': semanticTokens.dark.text3,
       '--mantine-color-default': semanticTokens.dark.surface,
-      '--mantine-color-default-border': semanticTokens.dark.border,
+      '--mantine-color-default-border': semanticTokens.dark.controlBorder,
       '--mantine-color-anchor': semanticTokens.dark.primaryText,
     },
   };

@@ -26,11 +26,15 @@ const pairs: Pair[] = [
   ['onPrimary', 'primaryHover', WCAG_AA.text],
   // Focus ring must stand out from every surface it can sit on.
   ...SURFACES.map((bg): Pair => ['focusRing', bg, WCAG_AA.ui]),
-  // Sidebar: labels and the orange active marker.
+  // Input and control outlines must be visible against the page and inputs (WCAG 1.4.11).
+  ...(['bg', 'surface'] as const).map((bg): Pair => ['controlBorder', bg, WCAG_AA.ui]),
+  // Sidebar: labels on the teal, on the raised profile card, and the gold active pill.
   ['sidebarText', 'sidebarBg', WCAG_AA.text],
   ['sidebarText2', 'sidebarBg', WCAG_AA.text],
-  ['sidebarText', 'sidebarActiveBg', WCAG_AA.text],
-  ['sidebarActiveAccent', 'sidebarActiveBg', WCAG_AA.ui],
+  ['sidebarText', 'sidebarRaised', WCAG_AA.text],
+  ['sidebarText2', 'sidebarRaised', WCAG_AA.text],
+  ['sidebarActiveText', 'sidebarActiveBg', WCAG_AA.text],
+  ['sidebarActiveBg', 'sidebarBg', WCAG_AA.ui],
 ];
 
 describe.each(['light', 'dark'] as const)('%s scheme contrast', (scheme) => {

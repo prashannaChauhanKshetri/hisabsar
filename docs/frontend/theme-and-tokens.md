@@ -4,7 +4,8 @@
 
 All colours, type sizes, spacing, radii and breakpoints are defined in two files:
 
-- `frontend/src/app/tokens.ts`: the five colour tuples (`brand`, `slate`, `steel`, `cream`, `peach`)
+- `frontend/src/app/tokens.ts`: the five colour tuples (`brand` gold, `teal`, `sage`, `cream`, `maroon`;
+  sampled from the owner's references, ADR 0010)
   and the semantic tokens (`bg`, `surface`, `text`, `primary`, `dangerText`…) for light and dark.
 - `frontend/src/app/theme.ts`: the Mantine theme. It holds the type scale, spacing, radii and
   breakpoints, turns the semantic tokens into `--hs-*` CSS variables, and decides the text colour on
@@ -17,8 +18,8 @@ All colours, type sizes, spacing, radii and breakpoints are defined in two files
   hex and px in feature code for this reason.
 - **Accessibility is tested, not hoped for.** Every token pair the UI uses has a WCAG contrast test.
   Several plan values were adjusted after measuring (ADR 0006).
-- **Orange means "act here".** The 60-30-10 rule keeps orange for the primary action, the active nav
-  item, the focus ring and the hero KPI. If everything is orange, nothing is.
+- **Gold means "act here".** The 60-30-10 rule keeps gold for the primary action, the active nav
+  item, selected tiles, toggles that are on and the hero KPI. If everything is gold, nothing is.
 
 ## How
 
@@ -38,16 +39,19 @@ In CSS modules: `color: var(--hs-text-3); background: var(--hs-surface-2);`
 | Token | Use for |
 | --- | --- |
 | `--hs-bg` | App background |
-| `--hs-surface`, `--hs-surface-2` | Cards and panels; inputs, table headers, cart |
-| `--hs-border` | 1 px borders |
+| `--hs-surface` | Inputs, menus, modals (white) |
+| `--hs-surface-2` | Cards, panels, cart, table headers (sage) |
+| `--hs-border` | Decorative dividers |
+| `--hs-control-border` | Input and control outlines (3:1 against the page) |
 | `--hs-text`, `--hs-text-2`, `--hs-text-3` | Body text; secondary text; hints and captions |
-| `--hs-primary`, `--hs-primary-hover`, `--hs-on-primary` | Orange fills and the dark ink text on them |
-| `--hs-primary-text` | Orange used as text or links |
+| `--hs-primary`, `--hs-primary-hover`, `--hs-on-primary` | Gold fills and the dark ink text on them |
+| `--hs-primary-soft` | Light gold: toggles that are off, soft accents |
+| `--hs-primary-text` | Gold used as text or links (brand-8; plain gold is too light to read) |
 | `--hs-focus-ring` | Keyboard focus outline (set globally; you never apply it by hand) |
 | `--hs-info` | Neutral information |
 | `--hs-success`, `--hs-warning`, `--hs-danger` | Fills, icons and borders for status |
 | `--hs-success-text`, `--hs-warning-text`, `--hs-danger-text` | Status colour used as **text** |
-| `--hs-sidebar-*` | Sidebar background, labels, active item |
+| `--hs-sidebar-*` | Teal sidebar, raised profile card, labels, gold active pill |
 
 ### Scales (plan §12.3–12.4, §12.9)
 
@@ -78,11 +82,11 @@ because the production CSP blocks inline scripts.
 
 ## Questions
 
-**Why is the Pay button's text dark, not white?** White on our orange is 2.94:1 and fails WCAG AA. Dark
-ink is 5.62:1. The theme picks the higher-contrast text colour for every filled colour automatically.
+**Why is the Pay button's text dark, not white?** White on our gold is 3.02:1 and fails WCAG AA. Dark
+ink is 5.47:1. The theme picks the higher-contrast text colour for every filled colour automatically.
 
 **Why does the Pay button get lighter on hover?** Its text is dark, so a darker hover lowers contrast
-(4.40:1 on brand-6, a fail). A lighter hover raises it.
+on a darker gold). A lighter hover raises it.
 
 **I need a new colour. What do I do?** Add a semantic token in `tokens.ts` for both schemes, add its
 pairs to `theme.contrast.test.ts`, and make sure they pass. Never use a palette shade straight from a
