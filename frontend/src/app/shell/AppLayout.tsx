@@ -3,6 +3,7 @@ import { useMediaQuery } from '@mantine/hooks';
 import type { ReactNode } from 'react';
 
 import { usePreferences } from '@/lib/preferences';
+import { SyncBadge } from '@/components/ui/SyncBadge';
 import { tenantSlugFromHost } from '@/lib/tenant';
 
 import { AppSpotlight } from './AppSpotlight';
@@ -40,7 +41,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
       padding="md"
     >
       <AppShell.Header>
-        <TopBar shopName={shopName} />
+        <TopBar shopName={shopName} status={<SyncBadge />} />
       </AppShell.Header>
       <Sidebar />
       <AppShell.Main>{children}</AppShell.Main>
