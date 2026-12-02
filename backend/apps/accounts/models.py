@@ -1,12 +1,17 @@
-"""People who log in. Global (not per shop): one person can belong to several shops through
-memberships (added with roles in the next step)."""
+"""People, roles and memberships. A User is global (one person can work for several shops); a
+Membership gives that person one Role in one shop."""
 
 from typing import Any, ClassVar
 
 from django.contrib.auth.base_user import AbstractBaseUser, BaseUserManager
+from django.contrib.postgres.fields import ArrayField
+from django.core.exceptions import ValidationError
 from django.db import models
 
 from apps.core.models import BaseModel
+from apps.tenancy.models import TenantModel
+
+from . import permission_codes
 
 
 class UserManager(BaseUserManager["User"]):
@@ -36,3 +41,42 @@ class User(BaseModel, AbstractBaseUser):
 
     def __str__(self) -> str:
         return self.email
+
+
+class Role(TenantModel):
+    """A named set of permission codes, per shop (plan §10.1). Only "Owner" exists for now."""
+
+    name = models.CharField(max_length=60)
+    is_system = models.BooleanField(default=False, help_text="Created by Hisabsar; not deletable")
+    permissions = ArrayField(models.CharField(max_length=40), default=list, blank=True)
+
+    class Meta:
+        constraints: ClassVar = [
+            models.UniqueConstraint(fields=["tenant", "name"], name="role_name_unique_per_tenant")
+        ]
+
+    def clean(self) -> None:
+        unknown = sorted(set(self.permissions) - set(permission_codes.ALL))
+        if unknown:
+            raise ValidationError(
+                {"permissions": f"Unknown permission codes: {', '.join(unknown)}"}
+            )
+
+    def __str__(self) -> str:
+        return self.name
+
+
+class Membership(TenantModel):
+    """A person's access to one shop, with one role. No membership in this shop → cannot log in."""
+
+    user = models.ForeignKey(User, on_delete=models.PROTECT, related_name="memberships")
+    role = models.ForeignKey(Role, on_delete=models.PROTECT, related_name="memberships")
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        constraints: ClassVar = [
+            models.UniqueConstraint(fields=["tenant", "user"], name="one_membership_per_shop")
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.user} in {self.tenant}"
