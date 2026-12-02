@@ -26,6 +26,7 @@ INSTALLED_APPS = [
     "apps.tenancy",
     "apps.audit",
     "apps.catalog",
+    "apps.inventory",
 ]
 
 AUTH_USER_MODEL = "accounts.User"

@@ -27,6 +27,7 @@ PROBLEM_CODES = (
     "tenant_not_found",
     "product_code_taken",
     "variant_exists",
+    "no_outlet",
     "error",
 )
 

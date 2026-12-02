@@ -6,6 +6,8 @@ from django.db import IntegrityError, transaction
 
 from apps.accounts.models import User
 from apps.core.problems import ProblemError
+from apps.inventory.models import StockMovement
+from apps.inventory.services import default_outlet, record_movement
 from apps.tenancy.models import Tenant
 
 from .models import BarcodeSequence, Category, PriceChange, Product, Variant
@@ -22,7 +24,7 @@ class VariantInput:
     colour: str = ""
     price_npr: int = 0
     cost_npr: int | None = None
-    opening_qty: int = 0  # recorded as an OPENING stock movement (milestone 1A.2)
+    opening_qty: int = 0  # recorded as an OPENING stock movement
 
 
 @dataclass(frozen=True)
@@ -98,7 +100,7 @@ def _create_variants(
     *, tenant: Tenant, user: User | None, product: Product, variants: list[VariantInput]
 ) -> list[Variant]:
     barcodes = next_barcodes(tenant, len(variants))
-    return Variant.objects.bulk_create(
+    created = Variant.objects.bulk_create(
         [
             Variant(
                 tenant=tenant,
@@ -113,6 +115,22 @@ def _create_variants(
             for v, barcode in zip(variants, barcodes, strict=True)
         ]
     )
+    # Opening stock typed into the grid becomes OPENING movements (P7: no import, notebook today).
+    with_stock = [(v, item) for v, item in zip(created, variants, strict=True) if item.opening_qty]
+    if with_stock:
+        outlet = default_outlet(tenant)
+        for variant, item in with_stock:
+            record_movement(
+                tenant=tenant,
+                user=user,
+                outlet=outlet,
+                variant=variant,
+                qty_delta=item.opening_qty,
+                kind=StockMovement.Kind.OPENING,
+                source=product,
+                unit_cost_npr=item.cost_npr,
+            )
+    return created
 
 
 @transaction.atomic
