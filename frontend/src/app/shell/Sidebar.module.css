@@ -1,0 +1,60 @@
+/* Sidebar (plan §12.6): steel blue with cream text in light mode, near-black in dark mode.
+   Active item = orange bar + orange icon on a darker background (ADR 0006: 3.84:1). */
+
+.root {
+  background: var(--hs-sidebar-bg);
+  color: var(--hs-sidebar-text);
+  border-inline-end: 0;
+}
+
+.brand {
+  color: var(--hs-sidebar-text);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.link {
+  position: relative;
+  border-radius: var(--mantine-radius-md);
+  color: var(--hs-sidebar-text);
+}
+
+.link:hover {
+  background: color-mix(in srgb, var(--hs-sidebar-text) 8%, transparent);
+}
+
+.link[data-status='active'] {
+  background: var(--hs-sidebar-active-bg);
+  font-weight: 600;
+}
+
+.link[data-status='active']::before {
+  content: '';
+  position: absolute;
+  inset-block: var(--mantine-spacing-sm);
+  inset-inline-start: 0;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--hs-sidebar-active-accent);
+}
+
+.section {
+  color: var(--hs-sidebar-text-2);
+}
+
+.link[data-status='active'] .section {
+  color: var(--hs-sidebar-active-accent);
+}
+
+.collapsed {
+  justify-content: center;
+}
+
+.toggle {
+  color: var(--hs-sidebar-text-2);
+}
+
+.toggle:hover {
+  color: var(--hs-sidebar-text);
+  background: color-mix(in srgb, var(--hs-sidebar-text) 8%, transparent);
+}

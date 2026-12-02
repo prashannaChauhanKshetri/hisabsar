@@ -1,0 +1,94 @@
+# Routing and the app shell
+
+## What
+
+- **Routes** (`frontend/src/routes/`): one file per URL, TanStack Router file-based routing. The route
+  tree `src/routeTree.gen.ts` is generated from these files and committed.
+- **Shell** (`frontend/src/app/shell/`): the layouts every page sits in. These are the sidebar, top
+  bar, phone tab bar, Ctrl+K palette, display settings, language switch and module placeholders.
+- **Navigation list** (`frontend/src/app/navigation.ts`): the 13 modules in sidebar order. The sidebar,
+  phone tabs and Ctrl+K palette all read it.
+
+## Why
+
+- **File routes with typed links.** `<RouterNavLink to="/bills">` is checked by TypeScript. A link to a
+  route that does not exist is a compile error, not a 404 in front of a customer.
+- **Code splitting per route.** Each page is its own chunk, so the Sell screen does not download
+  back-office code. Budget: POS route JS under 250 KB gzipped (plan §12.14). It is about 186 KB today.
+- **Sell is outside the back-office layout.** The POS runs full-screen with a slim top bar (48 px), so a
+  13-inch laptop has room for cart and catalog side by side (plan §12.6).
+- **Real links, not buttons.** Router-aware Mantine components render an `<a>` (`RouterLinks.tsx`), so
+  middle-click, "open in new tab" and screen-reader link lists work.
+
+## How
+
+### Routes
+
+| URL | File | Layout |
+| --- | --- | --- |
+| `/` (Home, owner dashboard) | `routes/_app/index.tsx` | AppLayout |
+| `/bills`, `/products`, … `/settings` | `routes/_app/<module>.tsx` | AppLayout |
+| `/sell` | `routes/sell.tsx` | SellLayout (full-screen) |
+| anything else | `notFoundComponent` in `routes/__root.tsx` | — |
+
+`_app` is a *pathless* layout route: it wraps pages in the shell without adding to the URL. The login
+check goes in its `beforeLoad` (step 10).
+
+### Building a module for real
+
+Replace the placeholder in its route file:
+
+```tsx
+// routes/_app/bills.tsx
+export const Route = createFileRoute('/_app/bills')({
+  component: BillsScreen, // from src/features/bills
+});
+```
+
+### Layout by screen size
+
+| Width | Navigation |
+| --- | --- |
+| ≥ 768 px (tablet portrait and up) | Sidebar, collapsible to icons (remembered per device) |
+| < 768 px (phones) | Bottom tabs: Home, Sell, Stock, Bills, More (a bottom sheet with the rest) |
+
+### Top bar
+
+From left to right:
+
+| Item | Notes |
+| --- | --- |
+| Shop name | |
+| Today's date | In the chosen calendar; rolls over at Nepal midnight |
+| Search | Opens Ctrl+K / ⌘K |
+| Sync badge | Step 9 |
+| EN/ने | Language switch |
+| Display settings | Theme, calendar BS/AD/both, digits, touch mode |
+
+All four display settings are per device.
+
+### Keyboard
+
+| Keys | Action |
+| --- | --- |
+| Ctrl+K / ⌘K | Command palette: jump to any module |
+| Esc | Close the open dialog, menu or palette |
+
+F2, F4, F6, F8 and the other POS keys (plan §12.5) arrive with the Sell screen.
+
+## Questions
+
+**Why is Home in the sidebar when the plan's sidebar list starts at Sell?** The plan's phone tab bar
+starts with Home (the owner dashboard), and the owner lands there after login. The sidebar includes it
+so both navigations match.
+
+**Why are theme, touch, calendar and digits in one menu instead of separate top-bar buttons?** Five
+separate controls do not fit next to search and the sync badge on a 1366 px laptop. Language stays
+separate because staff switch it most. This is easy to split out again if wanted.
+
+**Why does the shop name show the subdomain (`femina`)?** There is no login yet. Once `/auth/me`
+exists (step 10) it shows the shop's real name. The subdomain is never sent to the API: the server
+reads the tenant from the Host header itself (plan §6).
+
+**What does a module that is not built yet show?** An honest placeholder naming the build phase that
+delivers it, never fake data.

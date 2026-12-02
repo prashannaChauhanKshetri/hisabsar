@@ -28,10 +28,11 @@ i18next. Versions and the reasons for them are in ADRs 0002–0005.
 
 | Folder | Holds | May import |
 | --- | --- | --- |
-| `app/` | Providers, theme, router setup, i18n setup, touch mode | everything below |
+| `app/` | Providers, theme and tokens, router, i18n, touch mode, navigation list | everything below |
+| `app/shell/` | Layouts: sidebar, top bar, phone tabs, Ctrl+K palette, placeholders | `components/ui`, `lib`, `app` |
 | `routes/` | One file per URL (TanStack Router file routes). Thin: picks a layout and a feature screen | `features`, `components/ui`, `lib` |
 | `features/<domain>/` | Screens, feature hooks, feature state (Zustand), feature tests | its **own** folder, `components/ui`, `lib`, `api` |
-| `components/ui/` | Design-system components (AppShell, MoneyText, SyncBadge…) with stories | `lib` |
+| `components/ui/` | Design-system components (MoneyText, DateText, EmptyState, SyncBadge…) with stories | `lib`, `app/tokens` |
 | `lib/` | Pure helpers (money, calendar, digits, contrast) and the per-device preferences store | other `lib` files only |
 | `api/` | **Generated** by Orval. Never edited | — |
 | `mocks/` | MSW setup and fixture data for the mock API | `api` |

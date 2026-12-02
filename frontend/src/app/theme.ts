@@ -107,6 +107,9 @@ export const theme = createTheme({
   respectReducedMotion: true,
 
   components: {
+    // 34 px icon buttons on desktop (Mantine's 28 px default is too small for a counter screen).
+    // Never pass `size` to an ActionIcon in app code: it would override touch mode's 48 px.
+    ActionIcon: { defaultProps: { size: 'lg' } },
     Card: { defaultProps: { radius: 'lg', withBorder: true } },
     Paper: { defaultProps: { radius: 'lg' } },
     Modal: { defaultProps: { radius: 'xl' } },
