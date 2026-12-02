@@ -63,6 +63,13 @@ jobs:
       - name: Build
         run: pnpm build
 
+      - name: No demo data in the production build
+        # The mock API and its demo login are dev-only. A static import of src/mocks would ship them.
+        run: |
+          if grep -rlE 'femina-demo-2083|owner@femina\.test' dist; then
+            echo "::error::Demo credentials found in the production build"; exit 1
+          fi
+
       - name: Storybook builds
         run: pnpm build-storybook
 

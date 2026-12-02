@@ -58,6 +58,15 @@ test.describe('login', () => {
     await expect(page.getByText('Femina', { exact: true })).toBeVisible();
   });
 
+  test('dev-only demo buttons fill the login without typing', async ({ page }) => {
+    await page.goto('/login');
+    await page.getByRole('button', { name: 'Fill in the demo owner (dev only)' }).click();
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await page.getByRole('button', { name: 'Fill in the demo code (dev only)' }).click();
+    await page.getByRole('button', { name: 'Verify' }).click();
+    await expect(page.getByText('Femina', { exact: true })).toBeVisible();
+  });
+
   test('wrong password shows a clear error', async ({ page }) => {
     await page.goto('/login');
     await page.getByLabel(/^Email/).fill(OWNER.email);

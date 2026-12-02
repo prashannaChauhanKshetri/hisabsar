@@ -74,6 +74,8 @@ export const ne: Messages<typeof en> = {
     otpLabel: '६ अंकको कोड',
     verify: 'पुष्टि गर्नुहोस्',
     back: 'अर्को खाता प्रयोग गर्नुहोस्',
+    demoFill: 'डेमो मालिकको विवरण भर्नुहोस् (dev मात्र)',
+    demoFillCode: 'डेमो कोड भर्नुहोस् (dev मात्र)',
     errors: {
       validation_error: 'चिन्ह लगाइएका ठाउँ जाँच्नुहोस्।',
       invalid_credentials: 'इमेल वा पासवर्ड मिलेन।',

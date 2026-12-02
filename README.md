@@ -20,7 +20,9 @@ make install                    # frontend dependencies from the lock file
 make dev                        # then open http://femina.localhost:5173
 ```
 
-Sign in with the demo owner from the mock API: `owner@femina.test` / `femina-demo-2083`, 2FA code `123456`.
+Sign in with the demo owner from the mock API: press **Fill in the demo owner (dev only)**, then
+Sign in, then **Fill in the demo code**, then Verify. Or type `owner@femina.test` / `femina-demo-2083`,
+2FA code `123456`.
 Use Chrome or Firefox: Safari does not resolve `*.localhost` subdomains.
 
 ## Everyday commands

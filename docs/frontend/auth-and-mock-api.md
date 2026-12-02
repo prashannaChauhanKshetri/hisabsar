@@ -34,6 +34,12 @@
 | Password | `femina-demo-2083` |
 | 2FA code | `123456` |
 
+In dev, the login screen also shows **Fill in the demo owner** and **Fill in the demo code** buttons.
+They fill the fields (you still press Sign in and Verify), so a manual check never fails on a
+password-manager autofill, a pasted look-alike dash or a non-English keyboard layout. They come from
+the dev-only mock startup in `main.tsx`, never from a static import, and CI fails if the demo
+credentials appear in the production build.
+
 Five wrong passwords lock sign-in. Clear the browser's session storage to reset the mock.
 
 ### Pieces

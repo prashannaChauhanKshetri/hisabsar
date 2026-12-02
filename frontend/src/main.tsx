@@ -12,6 +12,7 @@ import { createRoot } from 'react-dom/client';
 import { Providers } from './app/providers';
 import { createQueryClient } from './app/query-client';
 import { createAppRouter } from './app/router';
+import { setDemoLogin } from './lib/dev-demo';
 
 /**
  * Until the Django API exists, dev uses the contract mock (ADR 0001). The dynamic import inside the
@@ -19,8 +20,12 @@ import { createAppRouter } from './app/router';
  */
 async function startMockApi(): Promise<void> {
   if (!import.meta.env.DEV) return;
-  const { worker } = await import('./mocks/browser');
+  const [{ worker }, { DEMO_OWNER }] = await Promise.all([
+    import('./mocks/browser'),
+    import('./mocks/fixtures'),
+  ]);
   await worker.start({ onUnhandledFrame: 'bypass', quiet: true });
+  setDemoLogin(DEMO_OWNER);
 }
 
 const queryClient = createQueryClient();
