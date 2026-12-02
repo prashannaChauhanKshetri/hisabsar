@@ -1,0 +1,142 @@
+import { nepalTime, withDeviceTimeZone } from '@/test/time-zone';
+
+import {
+  adToBs,
+  bsDateOf,
+  bsToAd,
+  fiscalYearOf,
+  formatAd,
+  formatBs,
+  formatDate,
+  monthOf,
+  nepalDateOf,
+} from './calendar';
+
+const date = (year: number, month: number, day: number) => ({ year, month, day });
+
+describe('BS ↔ AD conversion', () => {
+  // New Year (Baisakh 1) and fiscal-year start (Shrawan 1) for recent years, plus the plan's own
+  // example (2083 Mangsir 15 = 1 Dec 2026). Q8 in docs/questions.md tracks checking the full month
+  // table against the government calendar.
+  it.each([
+    [date(2080, 1, 1), date(2023, 4, 14)],
+    [date(2081, 1, 1), date(2024, 4, 13)],
+    [date(2082, 1, 1), date(2025, 4, 14)],
+    [date(2081, 4, 1), date(2024, 7, 16)],
+    [date(2082, 4, 1), date(2025, 7, 17)],
+    [date(2083, 8, 15), date(2026, 12, 1)],
+  ])('BS %o = AD %o', (bs, ad) => {
+    expect(bsToAd(bs)).toEqual(ad);
+    expect(adToBs(ad)).toEqual(bs);
+  });
+
+  it('round-trips every day from AD 2023 to 2029', () => {
+    for (let i = 0; i < 6 * 366; i++) {
+      const d = new Date(Date.UTC(2023, 0, 1 + i));
+      const ad = date(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
+      expect(bsToAd(adToBs(ad))).toEqual(ad);
+    }
+  });
+
+  it('rejects BS days that do not exist instead of rolling into the next month', () => {
+    expect(() => bsToAd(date(2083, 8, 33))).toThrow(RangeError);
+  });
+});
+
+describe('Nepal time decides the day (ADR 0008)', () => {
+  const justBeforeMidnight = new Date('2026-12-01T18:14:59Z'); // 23:59:59 on 1 Dec in Nepal
+  const midnight = new Date('2026-12-01T18:15:00Z'); //          00:00:00 on 2 Dec in Nepal
+
+  it.each(['UTC', 'America/Los_Angeles', 'Pacific/Kiritimati', 'Asia/Kathmandu'])(
+    'device in %s gets the Nepal day',
+    (zone) => {
+      withDeviceTimeZone(zone, () => {
+        expect(nepalDateOf(justBeforeMidnight)).toEqual(date(2026, 12, 1));
+        expect(nepalDateOf(midnight)).toEqual(date(2026, 12, 2));
+        expect(bsDateOf(justBeforeMidnight)).toEqual(date(2083, 8, 15));
+        expect(bsDateOf(midnight)).toEqual(date(2083, 8, 16));
+      });
+    },
+  );
+});
+
+describe('fiscalYearOf (Shrawan 1 to end of Ashadh)', () => {
+  it('last day of Ashadh is still the old fiscal year', () => {
+    const fy = fiscalYearOf(nepalTime(2026, 7, 16, 23, 59));
+    expect(fy).toMatchObject({ startYearBs: 2082, label: '2082/83', code: '8283' });
+    expect(fy.first).toEqual(date(2025, 7, 17));
+    expect(fy.last).toEqual(date(2026, 7, 16));
+  });
+
+  it('Shrawan 1 starts the new fiscal year', () => {
+    expect(fiscalYearOf(nepalTime(2026, 7, 17, 0, 0)).code).toBe('8384');
+  });
+
+  it("puts the plan's example bill date (1 Dec 2026) in FY 2083/84, not 2082/83", () => {
+    expect(fiscalYearOf(nepalTime(2026, 12, 1, 10, 42)).label).toBe('2083/84');
+  });
+
+  it('crosses the BS new year without changing fiscal year', () => {
+    expect(fiscalYearOf(nepalTime(2027, 4, 13)).code).toBe(
+      fiscalYearOf(nepalTime(2027, 4, 15)).code,
+    );
+  });
+});
+
+describe('monthOf', () => {
+  it('BS: Mangsir 2083 runs 17 Nov – 15 Dec 2026', () => {
+    expect(monthOf(nepalTime(2026, 12, 1), 'bs')).toEqual({
+      first: date(2026, 11, 17),
+      last: date(2026, 12, 15),
+    });
+  });
+
+  it('BS: Chaitra wraps to Baisakh of the next year', () => {
+    const { last } = monthOf(nepalTime(2027, 4, 1), 'bs'); // Chaitra 2083
+    expect(adToBs(last)).toMatchObject({ year: 2083, month: 12 });
+    expect(adToBs({ ...last, day: last.day + 1 })).toEqual(date(2084, 1, 1));
+  });
+
+  it('AD: uses the Nepal date, so 00:30 on 1 Dec in Nepal is already December', () => {
+    expect(monthOf(nepalTime(2026, 12, 1, 0, 30), 'ad')).toEqual({
+      first: date(2026, 12, 1),
+      last: date(2026, 12, 31),
+    });
+  });
+
+  it('AD: leap February has 29 days', () => {
+    expect(monthOf(nepalTime(2028, 2, 10), 'ad').last).toEqual(date(2028, 2, 29));
+  });
+});
+
+describe('formatting', () => {
+  const instant = nepalTime(2026, 12, 1, 10, 42);
+
+  it('BS in English and Nepali, with either digits', () => {
+    expect(formatBs(instant, { language: 'en' })).toBe('2083 Mangsir 15');
+    expect(formatBs(instant, { language: 'ne' })).toBe('2083 मंसिर 15');
+    expect(formatBs(instant, { language: 'ne', nepaliDigits: true })).toBe('२०८३ मंसिर १५');
+  });
+
+  it('AD in English and Nepali, with either digits', () => {
+    expect(formatAd(instant, { language: 'en' })).toBe('1 Dec 2026');
+    expect(formatAd(instant, { language: 'ne' })).toBe('2026 डिसेम्बर 1');
+    expect(formatAd(instant, { language: 'en', nepaliDigits: true })).toBe('१ Dec २०२६');
+  });
+
+  it.each([
+    ['bs', '2083 Mangsir 15'],
+    ['ad', '1 Dec 2026'],
+    ['both', '2083 Mangsir 15 (1 Dec 2026)'],
+  ] as const)('display %s → %s', (display, expected) => {
+    expect(formatDate(instant, display, { language: 'en' })).toBe(expected);
+  });
+
+  it('formats the Nepal date even on a device in another zone', () => {
+    withDeviceTimeZone('America/Los_Angeles', () => {
+      expect(formatDate(nepalTime(2026, 12, 2, 0, 5), 'both', { language: 'en' })).toBe(
+        '2083 Mangsir 16 (2 Dec 2026)',
+      );
+    });
+  });
+});

@@ -41,7 +41,7 @@ Use Chrome or Firefox: Safari does not resolve `*.localhost` subdomains.
 
 ## Ground rules (short version)
 
-- Money is an integer number of **paisa**, never a float.
+- Money is an integer number of whole **rupees (NPR)**, never a float, never paisa.
 - Financial records are append-only; mistakes are fixed with reversing entries.
 - The shop (tenant) comes only from the subdomain, never from a request body.
 - Business rules live in backend services, not in React components.

@@ -10,8 +10,9 @@ export default mergeConfig(
       globals: true,
       setupFiles: ['./src/test/setup.ts'],
       include: ['src/**/*.test.{ts,tsx}', 'eslint/**/*.test.js'],
-      // Nepal time for every test, so "today" and BS day boundaries never depend on the CI machine.
-      env: { TZ: 'Asia/Kathmandu' },
+      // Deliberately NOT Nepal time: app code must compute Nepal dates itself (ADR 0008). Running tests
+      // in UTC means a forgotten time-zone conversion fails here instead of on a customer's device.
+      env: { TZ: 'UTC' },
       css: false,
       coverage: {
         provider: 'v8',

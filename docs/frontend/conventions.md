@@ -15,8 +15,8 @@ possible, rather than living in one developer's head.
 
 - Components and their files: `PascalCase.tsx` (`MoneyText.tsx`). Hooks: `use-kebab.ts` exporting
   `useCamel`. Helpers: `kebab-case.ts`.
-- Money variables end in `Paisa` (`totalPaisa`) and are always integers. A name without `Paisa` that
-  holds money is a bug.
+- Money variables end in `Npr` (`totalNpr`) and are always integers of whole rupees (ADR 0009). A name
+  without `Npr` that holds money is a bug.
 - Dates crossing an API boundary are ISO 8601 UTC strings. In code they are `Date` or a typed BS date
   object, never a formatted string.
 - Business words come from `docs/glossary.md`: `bill` (not invoice/receipt), `udhaaro`, `register`.
@@ -27,7 +27,7 @@ Comments explain **why**, not what. The code already says what it does.
 
 - **Write a comment** for: a business rule ("bill numbers reset on Shrawan 1"), a non-obvious constraint
   ("white on orange is 2.9:1, so text is dark ink"), a workaround with its reason and exit condition, a
-  unit (`// paisa`), or a security boundary ("tenant comes from the host only").
+  unit (`// NPR`, `// basis points`), or a security boundary ("tenant comes from the host only").
 - **Link the source of the rule:** plan section (`plan §8.2`), ADR number, or an external spec.
 - **Don't** narrate the code (`// increment i`), leave commented-out code, or write TODOs without an
   owner and a reason.

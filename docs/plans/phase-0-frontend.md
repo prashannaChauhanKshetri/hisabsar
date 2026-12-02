@@ -98,8 +98,8 @@ English/Nepali text renders in one line. A `.hs-num` class / `NumberText` sets
 needs it.
 
 **5. `feat/lib-money-bsdate`** — `src/lib/money.ts`:
-- `formatNpr(paisa)` → `Rs 1,25,000` (lakh grouping via `Intl.NumberFormat('en-IN')`, paisa shown only
-  when not zero, optional Nepali digits)
+- `formatNpr(npr)` → `NPR 1,25,000` (whole rupees, ADR 0009; lakh grouping via `Intl.NumberFormat('en-IN')`,
+  optional Nepali digits)
 - rejects non-integers and non-safe integers
 
 `src/lib/bs-date.ts`:
