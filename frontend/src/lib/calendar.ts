@@ -1,0 +1,191 @@
+// Dates in Bikram Sambat (BS) and Gregorian (AD), always computed in Nepal time (ADR 0008).
+//
+// Two rules make every device agree on "which day is it":
+//   1. An instant (a JS Date / ISO timestamp) is first turned into the *Nepal* calendar date with Intl,
+//      never with the device's own time zone. Nepal midnight is 18:15 UTC the day before.
+//   2. Only that Nepal date is converted to BS.
+
+import NepaliDate from 'nepali-date-converter';
+
+import { toNepaliDigits } from './digits';
+
+export const NEPAL_TIME_ZONE = 'Asia/Kathmandu';
+
+/** Which calendar(s) dates are shown in. A per-device setting; `bs` by default. */
+export type CalendarDisplay = 'bs' | 'ad' | 'both';
+export type Calendar = 'bs' | 'ad';
+export type Language = 'en' | 'ne';
+
+/** A day with no time attached. `month` is 1–12 in both calendars (Baisakh = 1, January = 1). */
+export interface CalendarDate {
+  readonly year: number;
+  readonly month: number;
+  readonly day: number;
+}
+
+/** BS month numbers used in fiscal-year logic. */
+const SHRAWAN = 4;
+
+const BS_MONTHS: Record<Language, readonly string[]> = {
+  en: [
+    'Baisakh',
+    'Jestha',
+    'Ashadh',
+    'Shrawan',
+    'Bhadra',
+    'Ashwin',
+    'Kartik',
+    'Mangsir',
+    'Poush',
+    'Magh',
+    'Falgun',
+    'Chaitra',
+  ],
+  ne: ['बैशाख', 'जेठ', 'असार', 'साउन', 'भदौ', 'असोज', 'कात्तिक', 'मंसिर', 'पुस', 'माघ', 'फागुन', 'चैत'],
+};
+
+const nepalDateParts = new Intl.DateTimeFormat('en-CA', {
+  timeZone: NEPAL_TIME_ZONE,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
+/** The AD calendar date in Nepal at this instant, whatever the device's time zone. */
+export function nepalDateOf(instant: Date): CalendarDate {
+  const parts = Object.fromEntries(
+    nepalDateParts.formatToParts(instant).map((p) => [p.type, p.value] as const),
+  );
+  return { year: Number(parts['year']), month: Number(parts['month']), day: Number(parts['day']) };
+}
+
+/** AD calendar date → BS calendar date. */
+export function adToBs(ad: CalendarDate): CalendarDate {
+  // The library reads the Date's *local* fields (getFullYear, getMonth, getDate). Building the Date
+  // from local fields makes those reads return exactly `ad`, on any device. Noon, not midnight, so a
+  // daylight-saving jump at midnight in the device's zone cannot move it to another day.
+  const bs = new NepaliDate(new Date(ad.year, ad.month - 1, ad.day, 12));
+  return { year: bs.getYear(), month: bs.getMonth() + 1, day: bs.getDate() };
+}
+
+/** BS calendar date → AD calendar date. Throws RangeError for days that do not exist (e.g. day 33). */
+export function bsToAd(bs: CalendarDate): CalendarDate {
+  // The library silently rolls invalid days into the next month; converting back catches that.
+  const { year, month, date } = new NepaliDate(bs.year, bs.month - 1, bs.day).getAD();
+  const ad = { year, month: month + 1, day: date };
+  const back = adToBs(ad);
+  if (back.year !== bs.year || back.month !== bs.month || back.day !== bs.day) {
+    throw new RangeError(
+      `${String(bs.year)}-${String(bs.month)}-${String(bs.day)} is not a BS date`,
+    );
+  }
+  return ad;
+}
+
+/** The BS date in Nepal at this instant. */
+export function bsDateOf(instant: Date): CalendarDate {
+  return adToBs(nepalDateOf(instant));
+}
+
+function addDays(ad: CalendarDate, days: number): CalendarDate {
+  const d = new Date(Date.UTC(ad.year, ad.month - 1, ad.day + days));
+  return { year: d.getUTCFullYear(), month: d.getUTCMonth() + 1, day: d.getUTCDate() };
+}
+
+export interface Period {
+  /** First and last day, inclusive, as AD calendar dates in Nepal (the form the API takes). */
+  readonly first: CalendarDate;
+  readonly last: CalendarDate;
+}
+
+/** The month containing `instant`, in the given calendar: Mangsir 1–30 for BS, 1–31 Dec for AD. */
+export function monthOf(instant: Date, calendar: Calendar): Period {
+  if (calendar === 'ad') {
+    const { year, month } = nepalDateOf(instant);
+    const first = { year, month, day: 1 };
+    return { first, last: addDays({ year, month: month + 1, day: 1 }, -1) };
+  }
+  const { year, month } = bsDateOf(instant);
+  const next =
+    month === 12 ? { year: year + 1, month: 1, day: 1 } : { year, month: month + 1, day: 1 };
+  return { first: bsToAd({ year, month, day: 1 }), last: addDays(bsToAd(next), -1) };
+}
+
+export interface FiscalYear extends Period {
+  /** BS year the fiscal year starts in: 2083 for FY 2083/84. */
+  readonly startYearBs: number;
+  /** `2083/84` — for people. */
+  readonly label: string;
+  /** `8384` — for bill numbers, e.g. FEM-R1-8384-000124 (plan §8.2). */
+  readonly code: string;
+}
+
+/**
+ * Nepal's fiscal year containing `instant`: Shrawan 1 to the last day of Ashadh (BS). Always the BS
+ * fiscal year, even when dates are displayed in AD, because bill numbering depends on it.
+ */
+export function fiscalYearOf(instant: Date): FiscalYear {
+  const bs = bsDateOf(instant);
+  const start = bs.month >= SHRAWAN ? bs.year : bs.year - 1;
+  const yy = (y: number) => String(y % 100).padStart(2, '0');
+  return {
+    startYearBs: start,
+    label: `${String(start)}/${yy(start + 1)}`,
+    code: `${yy(start)}${yy(start + 1)}`,
+    first: bsToAd({ year: start, month: SHRAWAN, day: 1 }),
+    last: addDays(bsToAd({ year: start + 1, month: SHRAWAN, day: 1 }), -1),
+  };
+}
+
+export interface DateFormatOptions {
+  /** Month names in this language. */
+  language: Language;
+  /** Devanagari digits. A device setting, independent of language (ADR 0008). */
+  nepaliDigits?: boolean;
+}
+
+/** `2083 Mangsir 15` / `२०८३ मंसिर १५` */
+export function formatBs(
+  instant: Date,
+  { language, nepaliDigits = false }: DateFormatOptions,
+): string {
+  const { year, month, day } = bsDateOf(instant);
+  const text = `${String(year)} ${BS_MONTHS[language][month - 1] ?? ''} ${String(day)}`;
+  return nepaliDigits ? toNepaliDigits(text) : text;
+}
+
+const adFormatters = {
+  en: new Intl.DateTimeFormat('en-GB', {
+    timeZone: NEPAL_TIME_ZONE,
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  }),
+  ne: new Intl.DateTimeFormat('ne-NP', {
+    timeZone: NEPAL_TIME_ZONE,
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    numberingSystem: 'latn',
+  }),
+} as const;
+
+/** `1 Dec 2026` / `2026 डिसेम्बर 1` (Nepal date, whatever the device zone). */
+export function formatAd(
+  instant: Date,
+  { language, nepaliDigits = false }: DateFormatOptions,
+): string {
+  const text = adFormatters[language].format(instant);
+  return nepaliDigits ? toNepaliDigits(text) : text;
+}
+
+/** Formats per the display setting; `both` gives `2083 Mangsir 15 (1 Dec 2026)`. */
+export function formatDate(
+  instant: Date,
+  display: CalendarDisplay,
+  options: DateFormatOptions,
+): string {
+  if (display === 'ad') return formatAd(instant, options);
+  if (display === 'bs') return formatBs(instant, options);
+  return `${formatBs(instant, options)} (${formatAd(instant, options)})`;
+}

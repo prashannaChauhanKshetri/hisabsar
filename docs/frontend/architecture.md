@@ -32,7 +32,7 @@ i18next. Versions and the reasons for them are in ADRs 0002–0005.
 | `routes/` | One file per URL (TanStack Router file routes). Thin: picks a layout and a feature screen | `features`, `components/ui`, `lib` |
 | `features/<domain>/` | Screens, feature hooks, feature state (Zustand), feature tests | its **own** folder, `components/ui`, `lib`, `api` |
 | `components/ui/` | Design-system components (AppShell, MoneyText, SyncBadge…) with stories | `lib` |
-| `lib/` | Pure helpers: money, calendar (BS/AD), tenant, contrast | nothing app-specific |
+| `lib/` | Pure helpers (money, calendar, digits, contrast) and the per-device preferences store | other `lib` files only |
 | `api/` | **Generated** by Orval. Never edited | — |
 | `mocks/` | MSW setup and fixture data for the mock API | `api` |
 | `locales/` | `en` and `ne` translation files | — |

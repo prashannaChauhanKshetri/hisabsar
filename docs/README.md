@@ -13,7 +13,7 @@ Every guide here follows the same four headings, so you always know where to loo
 | --- | --- |
 | [`../README.md`](../README.md) | What is Hisabsar? How do I run it in 5 commands? |
 | [`HISABSAR_PLAN.md`](HISABSAR_PLAN.md) | What are we building, for whom, and in what order? (the product spec) |
-| [`glossary.md`](glossary.md) | What do Bill, Udhaaro, Day close, Register, BS, FY and Paisa mean here? |
+| [`glossary.md`](glossary.md) | What do Bill, Udhaaro, Day close, Register, BS, FY and NPR mean here? |
 | [`questions.md`](questions.md) | Which business questions are still open, and who must answer them? |
 
 ## Plans and decisions
@@ -29,6 +29,8 @@ Every guide here follows the same four headings, so you always know where to loo
 | [`adr/0005-node-24-lts-pnpm.md`](adr/0005-node-24-lts-pnpm.md) | Which Node and pnpm, and how do I install them? |
 | [`adr/0006-orange-contrast-rules.md`](adr/0006-orange-contrast-rules.md) | Why is text on orange always dark, and why is the sidebar's active item a different shade? |
 | [`adr/0007-owner-role-first.md`](adr/0007-owner-role-first.md) | Why is only the Owner role built so far, and how do other roles get added? |
+| [`adr/0008-bs-and-ad-calendars.md`](adr/0008-bs-and-ad-calendars.md) | How do BS, AD and "both" work, and why is every date computed in Nepal time? |
+| [`adr/0009-money-in-whole-rupees.md`](adr/0009-money-in-whole-rupees.md) | Why whole rupees instead of paisa, and how is VAT rounded? |
 
 ## Frontend guides
 
@@ -37,7 +39,7 @@ Every guide here follows the same four headings, so you always know where to loo
 | [`frontend/architecture.md`](frontend/architecture.md) | Where does code go? What may import what? How does data flow from API to screen? |
 | [`frontend/conventions.md`](frontend/conventions.md) | How do I name things, write comments, commit and open a branch? |
 | [`frontend/theme-and-tokens.md`](frontend/theme-and-tokens.md) | How do colours, fonts, spacing and dark mode work? Why no raw hex? |
-| [`frontend/money-and-dates.md`](frontend/money-and-dates.md) | Why are amounts integers in paisa? How are BS dates and fiscal years computed? |
+| [`frontend/money-and-dates.md`](frontend/money-and-dates.md) | Why are amounts whole rupees? How are BS and AD dates, Nepal time and fiscal years computed? |
 | [`frontend/i18n.md`](frontend/i18n.md) | How do I add a string in English and Nepali? |
 | [`frontend/touch-mode-and-responsive.md`](frontend/touch-mode-and-responsive.md) | What changes in touch mode and on phones? |
 | [`frontend/routing-and-shell.md`](frontend/routing-and-shell.md) | How are pages, the sidebar, the top bar and shortcuts wired? |

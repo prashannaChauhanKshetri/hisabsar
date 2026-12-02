@@ -223,7 +223,7 @@ CREATE POLICY tenant_isolation ON sales_sale
 
 ### 7.1 Global rules
 - **UUIDv7 primary keys** (`uuid_utils.uuid7()`): time-ordered, safe to create on the client offline.
-- **Money = integer paisa** (`BigIntegerField`), never float. Helper `Money` type in `core`.
+- **Money = integer rupees (NPR)** (`BigIntegerField`), never float, never paisa (ADR 0009). Fields end in `_npr`.
 - **Every table:** `id`, `tenant_id` (tenant tables), `created_at`, `updated_at`, `created_by_id`.
   `updated_at` drives sync cursors (index `(tenant_id, updated_at, id)`).
 - **Financial data is append-only:** sales, payments, stock movements, ledger entries and cash
@@ -252,14 +252,14 @@ CREATE POLICY tenant_isolation ON sales_sale
   vat_rate_bp (default 1300), is_active, show_online
 - `attribute`: id, tenant, name (Size, Colour), kind; `attribute_value`: id, attribute, value, hex (colours), sort_order
 - `variant`: id, tenant, product, sku, **barcode** (unique per tenant), size_value, colour_value,
-  price_paisa, cost_paisa, low_stock_level, is_active. Unique `(tenant, product, size_value, colour_value)`.
+  price_npr, cost_npr, low_stock_level, is_active. Unique `(tenant, product, size_value, colour_value)`.
 - `product_image`: id, tenant, product, colour_value (nullable), storage_key, width, height, sort_order
 - `price_change`: id, tenant, variant, old_price, new_price, changed_by, reason
 
 **inventory**
 - `stock_movement` (append-only): id, tenant, outlet, variant, qty_delta (int), kind
   (OPENING, PURCHASE, SALE, RETURN, ADJUSTMENT, COUNT_CORRECTION, CANCEL_REVERSAL),
-  source_type, source_id, unit_cost_paisa, reason, user, occurred_at
+  source_type, source_id, unit_cost_npr, reason, user, occurred_at
 - `stock_level`: tenant, outlet, variant, on_hand (int), updated_at — unique `(outlet, variant)`;
   updated in the same transaction as each movement with `SELECT … FOR UPDATE`
 - `stock_count`: id, tenant, outlet, status (OPEN, POSTED), started_by, posted_at;
@@ -270,38 +270,38 @@ CREATE POLICY tenant_isolation ON sales_sale
 - `sale`: id, tenant, outlet, register, cash_session, **client_uuid** (unique per tenant),
   bill_no (unique per tenant), fiscal_year_bs, seq, kind (SALE, RETURN, EXCHANGE),
   status (COMPLETED, CANCELLED), customer (nullable), original_sale (nullable),
-  subtotal_paisa, discount_paisa, vat_paisa, total_paisa, cashier, approved_by (nullable),
+  subtotal_npr, discount_npr, vat_npr, total_npr, cashier, approved_by (nullable),
   cancel_reason, billed_at, synced_at, print_count
   — CHECK: SALE totals ≥ 0; RETURN totals ≤ 0
 - `sale_line`: id, sale, variant, product_name_snapshot, size_snapshot, colour_snapshot,
-  qty (negative on returns), unit_price_paisa, discount_paisa, vat_rate_bp, line_total_paisa,
+  qty (negative on returns), unit_price_npr, discount_npr, vat_rate_bp, line_total_npr,
   original_line (nullable, for returns)
 - `sale_hold`: id, tenant, register, payload (jsonb cart), created_by, expires_at
 
 **payments**
-- `payment`: id, tenant, sale, method (CASH, QR_STATIC, QR_DYNAMIC, CREDIT), amount_paisa,
-  tendered_paisa, change_paisa, reference (QR txn last 4 / PRN), status (PAID, PENDING, FAILED)
-- `qr_payment` (phase 4): id, tenant, prn (unique), amount_paisa, status, raw_response (jsonb), sale (nullable)
+- `payment`: id, tenant, sale, method (CASH, QR_STATIC, QR_DYNAMIC, CREDIT), amount_npr,
+  tendered_npr, change_npr, reference (QR txn last 4 / PRN), status (PAID, PENDING, FAILED)
+- `qr_payment` (phase 4): id, tenant, prn (unique), amount_npr, status, raw_response (jsonb), sale (nullable)
 
 **purchasing**
 - `supplier`: id, tenant, name, phone, pan_vat_no, address, is_active
 - `purchase`: id, tenant, outlet, supplier, ref_no, purchased_at, subtotal, discount, total,
-  paid_paisa, status (DRAFT, POSTED)
-- `purchase_line`: purchase, variant, qty, unit_cost_paisa, line_total_paisa
+  paid_npr, status (DRAFT, POSTED)
+- `purchase_line`: purchase, variant, qty, unit_cost_npr, line_total_npr
 
 **parties**
-- `customer`: id, tenant, name, phone (unique per tenant), address, notes, credit_limit_paisa, is_active
+- `customer`: id, tenant, name, phone (unique per tenant), address, notes, credit_limit_npr, is_active
 - `party_ledger_entry` (append-only): id, tenant, party_type (CUSTOMER, SUPPLIER), customer / supplier,
   entry_type (SALE_CREDIT, PAYMENT_RECEIVED, PURCHASE_CREDIT, PAYMENT_MADE, OPENING, ADJUSTMENT),
-  debit_paisa, credit_paisa, source_type, source_id, occurred_at, note
+  debit_npr, credit_npr, source_type, source_id, occurred_at, note
   — balance is computed with a window function in selectors (no stored running balance)
 
 **cashbook**
-- `cash_session`: id, tenant, register, opened_by, opening_float_paisa, opened_at, closed_by,
-  closed_at, expected_cash_paisa, counted_cash_paisa, denominations (jsonb), qr_system_total,
-  qr_merchant_total, variance_paisa, variance_reason, status
-- `cash_movement`: id, tenant, session, kind (CASH_IN, CASH_OUT, EXPENSE), amount_paisa, reason
-- `expense`: id, tenant, category, amount_paisa, paid_from (CASH, BANK), note, occurred_at
+- `cash_session`: id, tenant, register, opened_by, opening_float_npr, opened_at, closed_by,
+  closed_at, expected_cash_npr, counted_cash_npr, denominations (jsonb), qr_system_total,
+  qr_merchant_total, variance_npr, variance_reason, status
+- `cash_movement`: id, tenant, session, kind (CASH_IN, CASH_OUT, EXPENSE), amount_npr, reason
+- `expense`: id, tenant, category, amount_npr, paid_from (CASH, BANK), note, occurred_at
 - `daily_closing`: id, tenant, outlet, date_bs, totals (jsonb), closed_by
 
 **labels** — `label_preset`: id, tenant, name, width_mm, height_mm, fields (jsonb), barcode_type, columns
@@ -382,7 +382,7 @@ Orval (`make client`). CI fails if the committed schema is out of date.
 - Errors: RFC 9457 `application/problem+json` → `{type, title, status, detail, code, errors[]}` with
   stable `code` values the UI translates.
 - Cursor pagination (`?cursor=&limit=`, max 200); filters (`?search=`, `?updated_since=`); ordering.
-- Money as integer paisa; timestamps ISO 8601 UTC, plus `bs_date` on documents.
+- Money as integer rupees (NPR, ADR 0009); timestamps ISO 8601 UTC, plus `bs_date` on documents.
 - Rate limits: login 5/min per IP and account; public catalog 60/min per IP; others 600/min per user.
 - The server **recomputes all totals** from lines and rejects mismatches.
 
@@ -418,8 +418,8 @@ Idempotency-Key: 0193b0a2-7c1e-7d42-9a51-6f0c2e4b9d10
   "bill_no": "FEM-R1-8283-000124",
   "billed_at": "2026-12-01T10:42:00Z",
   "customer_id": null,
-  "lines": [{ "variant_id": "…", "qty": 1, "unit_price_paisa": 350000, "discount_paisa": 20000 }],
-  "payments": [{ "method": "QR_STATIC", "amount_paisa": 330000, "reference": "4821" }],
+  "lines": [{ "variant_id": "…", "qty": 1, "unit_price_npr": 3500, "discount_npr": 200 }],
+  "payments": [{ "method": "QR_STATIC", "amount_npr": 3300, "reference": "4821" }],
   "approvals": []
 }
 ```
@@ -477,7 +477,7 @@ Idempotency-Key: 0193b0a2-7c1e-7d42-9a51-6f0c2e4b9d10
   They validate, lock (`select_for_update`), write, emit audit entries and enqueue jobs.
 - Selectors return querysets or dataclasses; use `select_related`/`prefetch_related`; endpoints have
   query-count tests (`django_assert_max_num_queries`).
-- Money helpers: `paisa(Decimal)`, `format_npr(paisa)`; VAT by basis points; rounding half-up to paisa.
+- Money helpers: `format_npr(npr)`; VAT by basis points; rounding half-up to the whole rupee, per line (ADR 0009).
 - BS dates: `core.bsdate` with `to_bs(date)`, `fiscal_year_bs(date)`; tested across year boundaries.
 - Idempotency: decorator `@idempotent` stores key + response; repeat returns the stored response.
 - Jobs (Procrastinate): image resize to WebP (thumb 300 px, large 1200 px), report exports, label PDFs,
@@ -574,7 +574,7 @@ Chart palette (in order): brand-5, slate-5, steel-4, peach-4, cream-6, `#2F9E6B`
 - Scale (px / line-height): 12/16 caption · 14/20 body-sm (tables) · 16/24 body · 18/26 h5 · 20/28 h4 ·
   24/32 h3 · 32/40 h2 · 40/48 KPI. Weights 400, 500, 600, 700 only.
 - Left-align everything except numbers in tables (right-aligned, tabular). Max line length about 70 characters.
-- Money format: `Rs 1,25,000` (lakh grouping), paisa hidden when zero, option for Nepali digits.
+- Money format: `NPR 1,25,000` (lakh grouping, whole rupees), option for Nepali digits (ADR 0009).
 - Dates: BS by default (`2083 Mangsir 15`), AD in a tooltip.
 
 ### 12.4 Shape, spacing, elevation

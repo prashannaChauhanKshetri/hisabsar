@@ -13,7 +13,7 @@ The Nepali column is the UI wording and **needs sign-off by a native speaker** b
 | Tenant | — (not shown in UI) | One shop business on Hisabsar, identified by its subdomain (`femina.hisabsar.com`). |
 | BS | वि.सं. | Bikram Sambat, the Nepali calendar. Default date format in the UI: `2083 Mangsir 15`. |
 | FY | आर्थिक वर्ष | Nepali fiscal year, Shrawan 1 to Ashadh end. Written `8283` in bill numbers for 2082/83. |
-| Paisa | पैसा | 1/100 of a rupee. Every amount in code and API is an integer number of paisa. |
+| NPR | NPR | Nepali rupees. Every amount in code, API and database is an integer number of whole rupees; no paisa (ADR 0009). Shown as `NPR 1,25,000`. |
 | Variant | — | One sellable item: product × size × colour. Has its own barcode, price and stock. |
 | Hold | होल्ड | A cart parked to serve another customer, recalled later. |
 | Owner | मालिक | The role that holds every permission. The only role built so far (ADR 0007). |

@@ -57,17 +57,17 @@ export default tseslint.config(
       '@typescript-eslint/no-explicit-any': 'error',
       '@typescript-eslint/consistent-type-imports': 'error',
       '@typescript-eslint/restrict-template-expressions': ['error', { allowNumber: true }],
-      // Money must never pass through parseFloat: amounts are integer paisa (docs/frontend/money-and-dates.md).
+      // Money must never pass through parseFloat: amounts are whole rupees (ADR 0009).
       'no-restricted-globals': [
         'error',
-        { name: 'parseFloat', message: 'Money is integer paisa. Use lib/money.' },
+        { name: 'parseFloat', message: 'Money is whole rupees (integer NPR). Use lib/money.' },
       ],
       'no-restricted-properties': [
         'error',
         {
           object: 'Number',
           property: 'parseFloat',
-          message: 'Money is integer paisa. Use lib/money.',
+          message: 'Money is whole rupees (integer NPR). Use lib/money.',
         },
         {
           object: 'Number',
