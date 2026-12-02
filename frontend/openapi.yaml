@@ -1,130 +1,220 @@
-# Hisabsar API contract — HAND-WRITTEN until the Django backend exists (ADR 0001).
-# Phase 0b: drf-spectacular must produce a schema compatible with this file; from then on
-# `make schema` overwrites it. Keep it small and exact: every field here is a promise to the backend.
-#
-# Conventions (plan §9): tenant comes from the Host header only, never from a body or query;
-# errors are RFC 9457 problem+json with a stable `code`; money is whole rupees (ADR 0009).
 openapi: 3.1.0
 info:
   title: Hisabsar API
   version: 0.1.0
-servers:
-  - url: /api/v1
-tags:
-  - name: auth
-    description: Login with email + password (no 2FA for now, ADR 0011); session cookie + CSRF
-
+  description: Generated from the Django code (make schema). Do not edit by hand.
 paths:
   /auth/login:
     post:
       operationId: authLogin
-      tags: [auth]
       summary: Log in to this shop with email and password. Sets the session cookie.
+      tags:
+      - auth
       requestBody:
-        required: true
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/LoginRequest' }
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - {}
       responses:
         '200':
-          description: Logged in.
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Session' }
-        '400': { $ref: '#/components/responses/Problem' }
-        '401': { $ref: '#/components/responses/Problem' }
-        '404': { $ref: '#/components/responses/Problem' }
-        '429': { $ref: '#/components/responses/Problem' }
-
-  /auth/me:
-    get:
-      operationId: authMe
-      tags: [auth]
-      summary: The logged-in user, their shop and their permission codes.
-      responses:
-        '200':
-          description: Logged in.
+              schema:
+                $ref: '#/components/schemas/Session'
+          description: ''
+        '400':
           content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Session' }
-        '401': { $ref: '#/components/responses/Problem' }
-        '404': { $ref: '#/components/responses/Problem' }
-
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '429':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
   /auth/logout:
     post:
       operationId: authLogout
-      tags: [auth]
       summary: End the session on this device.
+      tags:
+      - auth
+      security:
+      - cookieAuth: []
+      - {}
       responses:
         '204':
           description: Logged out (also when already logged out).
-
+  /auth/me:
+    get:
+      operationId: authMe
+      summary: The logged-in user, their shop and their permission codes.
+      tags:
+      - auth
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+          description: ''
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
 components:
-  responses:
-    Problem:
-      description: An error, as RFC 9457 problem details.
-      content:
-        application/problem+json:
-          schema: { $ref: '#/components/schemas/Problem' }
-
   schemas:
     LoginRequest:
       type: object
-      required: [email, password]
       properties:
-        email: { type: string, format: email, maxLength: 254 }
-        password: { type: string, minLength: 1, maxLength: 256 }
-
-    Session:
-      type: object
-      required: [user, tenant, permissions]
-      properties:
-        user: { $ref: '#/components/schemas/User' }
-        tenant: { $ref: '#/components/schemas/Tenant' }
-        permissions:
-          type: array
-          description: Permission codes (plan §10.1). The UI checks these, never role names (ADR 0007).
-          items: { type: string }
-
-    User:
-      type: object
-      required: [id, fullName, email]
-      properties:
-        id: { type: string, format: uuid }
-        fullName: { type: string }
-        email: { type: string, format: email }
-
-    Tenant:
-      type: object
-      required: [slug, name]
-      properties:
-        slug: { type: string }
-        name: { type: string }
-
-    ProblemCode:
-      type: string
-      description: Stable error codes the UI translates. Never change a code's meaning.
-      enum:
-        - validation_error
-        - invalid_credentials
-        - account_locked
-        - not_authenticated
-        - tenant_not_found
-
+        email:
+          type: string
+          format: email
+          minLength: 1
+          maxLength: 254
+        password:
+          type: string
+          minLength: 1
+          maxLength: 256
+      required:
+      - email
+      - password
     Problem:
       type: object
-      required: [type, title, status, code]
+      description: RFC 9457 problem details with a stable `code` the frontend translates.
       properties:
-        type: { type: string }
-        title: { type: string }
-        status: { type: integer }
-        detail: { type: string }
-        code: { $ref: '#/components/schemas/ProblemCode' }
+        type:
+          type: string
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        code:
+          $ref: '#/components/schemas/ProblemCode'
         errors:
           type: array
           items:
-            type: object
-            required: [field, code]
-            properties:
-              field: { type: string }
-              code: { type: string }
+            $ref: '#/components/schemas/ProblemErrorItem'
+      required:
+      - code
+      - status
+      - title
+      - type
+    ProblemCode:
+      enum:
+      - validation_error
+      - invalid_credentials
+      - account_locked
+      - not_authenticated
+      - permission_denied
+      - not_found
+      - method_not_allowed
+      - throttled
+      - tenant_not_found
+      - error
+      type: string
+      description: |-
+        * `validation_error` - validation_error
+        * `invalid_credentials` - invalid_credentials
+        * `account_locked` - account_locked
+        * `not_authenticated` - not_authenticated
+        * `permission_denied` - permission_denied
+        * `not_found` - not_found
+        * `method_not_allowed` - method_not_allowed
+        * `throttled` - throttled
+        * `tenant_not_found` - tenant_not_found
+        * `error` - error
+    ProblemErrorItem:
+      type: object
+      properties:
+        field:
+          type: string
+        code:
+          type: string
+      required:
+      - code
+      - field
+    Session:
+      type: object
+      description: Who is logged in, to which shop, and what they may do (the UI checks
+        codes, ADR 0007).
+      properties:
+        user:
+          $ref: '#/components/schemas/User'
+        tenant:
+          $ref: '#/components/schemas/Tenant'
+        permissions:
+          type: array
+          items:
+            type: string
+      required:
+      - permissions
+      - tenant
+      - user
+    Tenant:
+      type: object
+      properties:
+        slug:
+          type: string
+        name:
+          type: string
+      required:
+      - name
+      - slug
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        fullName:
+          type: string
+        email:
+          type: string
+          format: email
+      required:
+      - email
+      - fullName
+      - id
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: sessionid
+servers:
+- url: /api/v1

@@ -15,17 +15,18 @@ import { createAppRouter } from './app/router';
 import { setDemoLogin } from './lib/dev-demo';
 
 /**
- * Until the Django API exists, dev uses the contract mock (ADR 0001). The dynamic import inside the
- * DEV check means MSW and the fixtures are left out of production builds entirely.
+ * Dev only (dynamic imports inside the DEV check, so none of this is in production builds):
+ * - the demo login for the "Fill in" button (the same owner `make seed` creates in Django);
+ * - the mock API (MSW), unless VITE_API_MOCK=off, which uses the real Django API through the Vite
+ *   proxy instead (`make dev-api`, with `make backend-dev` running).
  */
-async function startMockApi(): Promise<void> {
+async function startDevTools(): Promise<void> {
   if (!import.meta.env.DEV) return;
-  const [{ worker }, { DEMO_OWNER }] = await Promise.all([
-    import('./mocks/browser'),
-    import('./mocks/fixtures'),
-  ]);
-  await worker.start({ onUnhandledFrame: 'bypass', quiet: true });
+  const { DEMO_OWNER } = await import('./mocks/fixtures');
   setDemoLogin(DEMO_OWNER);
+  if (import.meta.env.VITE_API_MOCK === 'off') return;
+  const { worker } = await import('./mocks/browser');
+  await worker.start({ onUnhandledFrame: 'bypass', quiet: true });
 }
 
 const queryClient = createQueryClient();
@@ -34,7 +35,7 @@ const router = createAppRouter(queryClient);
 const root = document.getElementById('root');
 if (!root) throw new Error('index.html is missing <div id="root">');
 
-void startMockApi().then(() => {
+void startDevTools().then(() => {
   createRoot(root).render(
     <StrictMode>
       <Providers queryClient={queryClient}>

@@ -10,7 +10,7 @@ OWNER_DB := postgres://hisabsar_owner:hisabsar_owner@localhost:5433/hisabsar
 
 .PHONY: help install dev test lint format typecheck e2e client storybook build check \
 	db-up db-down db-reset backend-install backend-dev migrate backend-test backend-lint \
-	backend-typecheck backend-check seed
+	backend-typecheck backend-check seed schema dev-api e2e-api
 
 help: ## List targets
 	@grep -E '^[a-z0-9-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-18s %s\n", $$1, $$2}'
@@ -22,6 +22,9 @@ install: ## Install frontend dependencies from the lock file
 
 dev: ## Vite dev server (open http://femina.localhost:5173)
 	$(FE) dev
+
+dev-api: ## Vite against the real Django API (run make backend-dev in another terminal)
+	$(FE) dev:api
 
 test: ## Unit and component tests (Vitest)
 	$(FE) test
@@ -40,8 +43,16 @@ typecheck: ## tsc --noEmit over app, tests and config
 e2e: ## Playwright: desktop, laptop, tablet (touch), phone; light + dark
 	$(FE) e2e
 
+schema: ## Export the API schema from Django to frontend/openapi.yaml (then run make client)
+	cd backend && DJANGO_SETTINGS_MODULE=config.settings.test uv run python manage.py spectacular \
+		--validate --fail-on-warn --file ../frontend/openapi.yaml
+
 client: ## Regenerate src/api from frontend/openapi.yaml (Orval)
 	$(FE) client
+
+e2e-api: ## Playwright against the real Django API (desktop; needs make db-up && make seed)
+	cd backend && DATABASE_URL=$(OWNER_DB) uv run python manage.py axes_reset >/dev/null
+	cd frontend && E2E_API=real pnpm exec playwright test --project=desktop-light
 
 storybook: ## Component workbench on http://localhost:6006
 	$(FE) storybook
