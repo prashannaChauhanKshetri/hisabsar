@@ -112,7 +112,7 @@ export default tseslint.config(
 
   // Node-side files: configs, the local ESLint plugin, Playwright tests.
   {
-    files: ['*.{js,cjs,ts}', 'eslint/**/*.js', 'tests/**/*.ts', '.storybook/**/*.ts'],
+    files: ['*.{js,cjs,ts}', 'eslint/**/*.js', 'tests/**/*.ts', '.storybook/**/*.{ts,tsx}'],
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
     languageOptions: { globals: globals.node },
   },
