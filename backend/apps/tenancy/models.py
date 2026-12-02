@@ -37,7 +37,10 @@ class Tenant(BaseModel):
 class TenantScopedManager(models.Manager[Any]):
     """Every query names its shop: `Outlet.objects.for_tenant(tenant)`. There is no unscoped
     `.all()` by accident; code that really needs every shop (platform admin, jobs) says so with
-    `.all_tenants()`. Row-level security in PostgreSQL enforces the same rule underneath."""
+    `.all_tenants()`. Row-level security in PostgreSQL enforces the same rule underneath.
+
+    Trap: `get_or_create` / `update_or_create` do not copy the `for_tenant()` filter into a new row.
+    Always pass `tenant=` to them as well (RLS rejects the row otherwise)."""
 
     def for_tenant(self, tenant: "Tenant") -> models.QuerySet[Any]:
         return super().get_queryset().filter(tenant=tenant)

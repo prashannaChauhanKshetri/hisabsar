@@ -1,6 +1,7 @@
 """Settings shared by every environment. Secrets and hosts come from environment variables only
 (plan §10.2: no secrets in git). See .env.example at the repo root for the variables."""
 
+from datetime import timedelta
 from pathlib import Path
 
 import environ
@@ -20,8 +21,10 @@ INSTALLED_APPS = [
     "rest_framework",
     "drf_spectacular",
     "apps.core",
+    "axes",
     "apps.accounts",
     "apps.tenancy",
+    "apps.audit",
 ]
 
 AUTH_USER_MODEL = "accounts.User"
@@ -32,9 +35,14 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
-    # Last: everything below runs inside one transaction scoped to the request's shop.
+    # Everything below runs inside one transaction scoped to the request's shop.
     "apps.tenancy.middleware.TenantMiddleware",
+    # Last (django-axes requirement): turns a locked-out login into our 429 problem response.
+    "axes.middleware.AxesMiddleware",
 ]
+
+# django-axes first, so a locked-out account is refused before the password is even checked.
+AUTHENTICATION_BACKENDS = ["axes.backends.AxesBackend"]
 
 ROOT_URLCONF = "config.urls"
 WSGI_APPLICATION = "config.wsgi.application"
@@ -62,6 +70,15 @@ SESSION_COOKIE_AGE = 12 * 60 * 60
 SESSION_SAVE_EVERY_REQUEST = True
 # The SPA reads `csrftoken` and sends it as X-CSRFToken (frontend/src/lib/api-client.ts).
 CSRF_COOKIE_HTTPONLY = False
+
+# Login lockout (plan §10.2): 5 failures for the same email from the same IP lock that pair for
+# 15 minutes. Per email + IP, so someone elsewhere cannot lock the owner out. A success resets the
+# count. (Axes' own defaults are 3 failures and a permanent lock.)
+AXES_FAILURE_LIMIT = 5
+AXES_COOLOFF_TIME = timedelta(minutes=15)
+AXES_LOCKOUT_PARAMETERS = [["username", "ip_address"]]
+AXES_RESET_ON_SUCCESS = True
+AXES_LOCKOUT_CALLABLE = "apps.accounts.lockout.lockout_response"
 
 # Store UTC; "today", BS dates and fiscal years are worked out in Nepal time (ADR 0008).
 USE_TZ = True
