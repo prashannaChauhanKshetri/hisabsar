@@ -1,7 +1,3 @@
-minimumReleaseAgeExclude:
-  - '@playwright/test@1.65.2'
-  - playwright-core@1.65.2
-  - playwright@1.65.2
 # pnpm settings for the frontend package (pnpm 10+ reads settings from this file).
 
 peerDependencyRules:
@@ -10,3 +6,10 @@ peerDependencyRules:
     # wrap the plugin with @eslint/compat's fixupPluginRules (see eslint.config.js), which restores the
     # context APIs ESLint 10 removed. Remove this rule when jsx-a11y declares ESLint 10 support.
     eslint-plugin-jsx-a11y>eslint: '10'
+
+# Dependencies may ask to run build scripts or ship AI-assistant "skills". Denied unless needed.
+permissions:
+  '@tanstack/react-router':
+    skills: false
+  '@tanstack/router-plugin':
+    skills: false
