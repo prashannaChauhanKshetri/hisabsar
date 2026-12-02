@@ -61,6 +61,15 @@ In CSS modules: `color: var(--hs-text-3); background: var(--hs-surface-2);`
 
 Money and other numbers use the `.hs-num` class for tabular figures, so columns line up.
 
+### Fonts
+
+Inter (UI) and Mukta (Nepali) are bundled with the app (`src/app/fonts.ts`), not fetched from Google
+Fonts: the counter must work offline, and the CSP allows only our own origin. The stack is
+`'Inter Variable', Mukta, system-ui`. Inter has no Devanagari glyphs, so the browser draws Nepali in
+Mukta automatically, and mixed lines like `Rs 1,250 — कुर्ता` just work. Mukta's Devanagari files
+download only when Nepali text appears on screen. The optional display font for KPIs (plan §12.3) is
+not added until the dashboard needs it.
+
 ### Colour scheme
 
 Light / Dark / System, stored per device under `hs-color-scheme`. `public/color-scheme.js` applies it

@@ -1,5 +1,6 @@
 // Mantine's CSS goes into the `mantine` cascade layer so our own CSS overrides it cleanly.
 import '@mantine/core/styles.layer.css';
+import './app/fonts';
 import './app/global.css';
 
 import { StrictMode } from 'react';
