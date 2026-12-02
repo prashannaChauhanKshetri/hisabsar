@@ -1,6 +1,6 @@
 # Phase 0b — Backend foundations
 
-Status: **approved 2026-12-02**: B1, B2, B4–B7 as recommended. **B3 changed by the owner: no
+Status: **built 2026-12-02** (steps 0–7 on `main`). Approved: B1, B2, B4–B7 as recommended. **B3 changed by the owner: no
 authenticator (2FA) for now**; login is email + password (ADR 0011).
 
 Builds the backend half of Phase 0 in `docs/HISABSAR_PLAN.md` §16. The server work (Lightsail, Caddy,

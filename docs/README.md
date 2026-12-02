@@ -36,6 +36,12 @@ Every guide here follows the same four headings, so you always know where to loo
 | [`plans/phase-0-backend.md`](plans/phase-0-backend.md) | What is built in Phase 0b (Django, RLS, login API, diagrams)? |
 | [`plans/design-refresh.md`](plans/design-refresh.md) | How is the reference design applied (palette, shell, settings, checkout)? |
 
+## Backend guide
+
+| File | Answers |
+| --- | --- |
+| [`backend/README.md`](backend/README.md) | How is the API organised? How are shops kept apart? How do I add a model or an endpoint? |
+
 ## Diagrams (for understanding and defending the design)
 
 | File | Answers |
