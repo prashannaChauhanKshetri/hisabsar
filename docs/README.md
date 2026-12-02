@@ -36,6 +36,20 @@ Every guide here follows the same four headings, so you always know where to loo
 | [`plans/phase-0-backend.md`](plans/phase-0-backend.md) | What is built in Phase 0b (Django, RLS, login API, diagrams)? |
 | [`plans/design-refresh.md`](plans/design-refresh.md) | How is the reference design applied (palette, shell, settings, checkout)? |
 
+## Diagrams (for understanding and defending the design)
+
+| File | Answers |
+| --- | --- |
+| [`diagrams/README.md`](diagrams/README.md) | Which diagrams exist and what each shows (built vs planned) |
+| [`diagrams/er.md`](diagrams/er.md) | What tables exist and how they relate (1–1, 1–N, N–M)? |
+| [`diagrams/class.md`](diagrams/class.md) | How are models, services and permissions structured? |
+| [`diagrams/dfd.md`](diagrams/dfd.md) | How does data flow between counter, server and storage? |
+| [`diagrams/use-cases.md`](diagrams/use-cases.md) | Who can do what? |
+| [`diagrams/activity.md`](diagrams/activity.md) | What are the steps of login, checkout, return, day close, sync? |
+| [`diagrams/sequence.md`](diagrams/sequence.md) | What messages pass between the layers during login and sync? |
+| [`diagrams/state.md`](diagrams/state.md) | What states can a bill, shift, stock count or purchase be in? |
+| [`diagrams/architecture.md`](diagrams/architecture.md) | How is the code organised, and how is it deployed? |
+
 ## Frontend guides
 
 | File | Answers |
