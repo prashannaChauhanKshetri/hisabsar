@@ -1,0 +1,83 @@
+# Pull requests and pushes to main: everything a change must pass before merge (plan §14, step 1).
+# Actions are pinned to full commit SHAs (tag in the comment): a moved or hijacked tag cannot change
+# what runs here. Update them deliberately, e.g. with Dependabot.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: frontend/package.json # pnpm version from "packageManager"
+          cache: true
+          cache_dependency_path: frontend/pnpm-lock.yaml
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc # Node 24 LTS (ADR 0005)
+          package-manager-cache: false # pnpm/action-setup caches the store
+
+      - name: Install (lock file must be up to date)
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint and formatting
+        run: |
+          pnpm lint
+          pnpm format:check
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Unit and component tests, with coverage gate (70% on features + lib)
+        run: pnpm coverage
+
+      - name: Generated code is up to date
+        # src/api comes from openapi.yaml (Orval); the route tree from src/routes (router plugin).
+        # Hand edits or a forgotten regeneration fail here.
+        run: |
+          pnpm client
+          git diff --exit-code -- src/api src/routeTree.gen.ts
+
+      - name: Build
+        run: pnpm build
+
+      - name: Storybook builds
+        run: pnpm build-storybook
+
+      - name: Install Playwright browser
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: End-to-end (laptop, tablet touch, phone; light and dark)
+        run: pnpm e2e
+
+      - name: Upload Playwright report and screenshots
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-${{ github.run_id }}
+          path: |
+            frontend/playwright-report/
+            frontend/tests/e2e/screenshots/
+          retention-days: 14
