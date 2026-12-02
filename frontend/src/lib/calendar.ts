@@ -154,28 +154,39 @@ export function formatBs(
   return nepaliDigits ? toNepaliDigits(text) : text;
 }
 
-const adFormatters = {
-  en: new Intl.DateTimeFormat('en-GB', {
-    timeZone: NEPAL_TIME_ZONE,
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  }),
-  ne: new Intl.DateTimeFormat('ne-NP', {
-    timeZone: NEPAL_TIME_ZONE,
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-    numberingSystem: 'latn',
-  }),
-} as const;
+// Own month names instead of Intl's locale data: browsers ship different ICU data, and some (e.g.
+// Chromium headless) have no Nepali, silently falling back to "December 2, 2026". The *date* still
+// comes from Intl with the Nepal time zone, which every browser supports.
+const AD_MONTHS: Record<Language, readonly string[]> = {
+  en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+  ne: [
+    'जनवरी',
+    'फेब्रुअरी',
+    'मार्च',
+    'अप्रिल',
+    'मे',
+    'जुन',
+    'जुलाई',
+    'अगस्ट',
+    'सेप्टेम्बर',
+    'अक्टोबर',
+    'नोभेम्बर',
+    'डिसेम्बर',
+  ],
+};
 
 /** `1 Dec 2026` / `2026 डिसेम्बर 1` (Nepal date, whatever the device zone). */
 export function formatAd(
   instant: Date,
   { language, nepaliDigits = false }: DateFormatOptions,
 ): string {
-  const text = adFormatters[language].format(instant);
+  const { year, month, day } = nepalDateOf(instant);
+  const name = AD_MONTHS[language][month - 1] ?? '';
+  // English day-first (unambiguous, en-GB style); Nepali year-first, matching BS dates.
+  const text =
+    language === 'en'
+      ? `${String(day)} ${name} ${String(year)}`
+      : `${String(year)} ${name} ${String(day)}`;
   return nepaliDigits ? toNepaliDigits(text) : text;
 }
 

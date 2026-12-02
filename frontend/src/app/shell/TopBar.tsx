@@ -56,6 +56,7 @@ export function TopBar({ shopName, leading, status }: TopBarProps) {
         <UnstyledButton
           className={classes.search}
           mih={touch ? TOUCH_TARGET : 36}
+          miw={touch ? TOUCH_TARGET : 36}
           onClick={spotlight.open}
           aria-label={t('search.open')}
         >

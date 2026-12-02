@@ -26,6 +26,8 @@ export function AppSpotlight() {
       }))}
       nothingFound={t('search.nothingFound')}
       highlightQuery
+      // Plain dim overlay: the design rules forbid blur/glass effects (plan §12.4).
+      overlayProps={{ blur: 0, backgroundOpacity: 0.45 }}
       searchProps={{
         leftSection: <IconSearch size={18} stroke={1.75} aria-hidden />,
         placeholder: t('search.placeholder'),
