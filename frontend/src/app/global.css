@@ -1,0 +1,37 @@
+/*
+ * Global styles. Mantine's CSS is loaded into the `mantine` cascade layer (styles.layer.css),
+ * so these unlayered rules win without specificity tricks.
+ */
+
+/* Focus ring: always visible, 2 px, 2 px offset (plan §12.11). Light mode uses brand-6 because
+   brand-5 on cream is 2.75:1, under the 3:1 minimum for UI (ADR 0006). */
+.mantine-focus-auto:focus-visible,
+.mantine-focus-always:focus {
+  outline: 2px solid var(--hs-focus-ring);
+  outline-offset: 2px;
+}
+
+/* Money and numbers: tabular figures so columns of amounts line up (plan §12.3). */
+.hs-num {
+  font-feature-settings:
+    'tnum' 1,
+    'cv11' 1;
+  font-variant-numeric: tabular-nums;
+}
+
+body {
+  background: var(--hs-bg);
+  color: var(--hs-text);
+  text-rendering: optimizeLegibility;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
