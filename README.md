@@ -1,0 +1,48 @@
+# Hisabsar (हिसाबसार)
+
+A point-of-sale and shop-accounts app for small shops in Nepal: counter billing that keeps working
+offline, stock, udhaaro (customer credit), day close and owner reports, in English and Nepali with
+Bikram Sambat dates.
+
+First shop: **Femina**, a women's clothing shop in Nepalgunj.
+
+> Status: Phase 0a, the frontend foundations. The app shell and owner login run against a mock API.
+> The Django backend comes next (Phase 0b).
+
+## Run it
+
+Needs Node 24 LTS or newer and pnpm (see [ADR 0005](docs/adr/0005-node-24-lts-pnpm.md)).
+
+```bash
+git clone https://github.com/prashannaChauhanKshetri/hisabsar.git && cd hisabsar
+npm i -g pnpm@12.25.1          # once per machine
+make install                    # frontend dependencies from the lock file
+make dev                        # then open http://femina.localhost:5173
+```
+
+Sign in with the demo owner from the mock API: `owner@femina.test` / `femina-demo-2083`, 2FA code `123456`.
+Use Chrome or Firefox: Safari does not resolve `*.localhost` subdomains.
+
+## Everyday commands
+
+| Command | Does |
+| --- | --- |
+| `make dev` | Dev server with the mock API |
+| `make check` | Lint, typecheck and unit tests (what CI runs first) |
+| `make e2e` | Playwright on laptop, tablet (touch) and phone, light and dark, with screenshots |
+| `make storybook` | Component workbench |
+| `make client` | Regenerate the API client from `frontend/openapi.yaml` |
+
+## Where to read next
+
+- [`docs/README.md`](docs/README.md): every document, each answering *what*, *why* and *how*.
+- [`docs/HISABSAR_PLAN.md`](docs/HISABSAR_PLAN.md): the full product and build plan.
+- [`docs/frontend/architecture.md`](docs/frontend/architecture.md): where code goes and why.
+
+## Ground rules (short version)
+
+- Money is an integer number of **paisa**, never a float.
+- Financial records are append-only; mistakes are fixed with reversing entries.
+- The shop (tenant) comes only from the subdomain, never from a request body.
+- Business rules live in backend services, not in React components.
+- Every screen works in light and dark, in touch mode, on phones, in English and Nepali.
