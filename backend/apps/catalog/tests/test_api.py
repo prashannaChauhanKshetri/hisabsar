@@ -126,10 +126,10 @@ def test_duplicates_answer_409_with_a_code(shops: Any) -> None:
     browser = owner()
     browser.post("/products", GRID)
     assert browser.post("/products", GRID).json()["code"] == "product_code_taken"
-    assert browser.post("/categories", {"name": "Kurta"}).status_code == 201
-    assert browser.post("/categories", {"name": "Kurta"}).json()["code"] == "already_exists"
-    assert browser.post("/options", {"kind": "size", "value": "XL"}).status_code == 201
-    assert browser.post("/options", {"kind": "size", "value": "XL"}).status_code == 409
+    assert browser.post("/categories", {"name": "Shawl"}).status_code == 201
+    assert browser.post("/categories", {"name": "Shawl"}).json()["code"] == "already_exists"
+    assert browser.post("/options", {"kind": "size", "value": "3XL"}).status_code == 201
+    assert browser.post("/options", {"kind": "size", "value": "3XL"}).status_code == 409
 
 
 def test_a_product_needs_at_least_one_variant(shops: Any) -> None:

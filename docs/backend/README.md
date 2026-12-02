@@ -37,8 +37,8 @@ API schema the frontend's client is built from.
 ```bash
 make db-up        # PostgreSQL 16 in Docker (127.0.0.1:5433); roles created on first start
 make migrate      # as the owner role
-make seed         # Femina + owner@femina.test / femina-demo-2083
-make backend-dev  # :8000 — then `make dev-api` for the app against it
+make seed         # Femina, owner@femina.test / femina-demo-2083, sizes, colours, categories
+make backend-dev  # :8000 — then `make dev` for the app against it
 make backend-check  # ruff, mypy --strict, pytest (97% coverage)
 make schema && make client  # after any API change
 ```

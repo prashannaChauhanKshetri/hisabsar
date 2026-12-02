@@ -1,0 +1,69 @@
+import { render, screen } from '@testing-library/react';
+
+import type { Option, Product, Variant } from '@/api/model';
+import '@/app/i18n';
+import { Providers } from '@/app/providers';
+
+import { ProductCard } from './ProductCard';
+
+// Swatch colours are the shop's own data from the API, not app styling.
+/* eslint-disable hisabsar/no-raw-style-values */
+const options: Option[] = [
+  { id: '1', kind: 'size', value: 'S', sortOrder: 0 },
+  { id: '2', kind: 'size', value: 'M', sortOrder: 1 },
+  { id: '3', kind: 'colour', value: 'Black', hex: '#1F1F1F', sortOrder: 0 },
+  { id: '4', kind: 'colour', value: 'Maroon', hex: '#7A1F2B', sortOrder: 1 },
+];
+/* eslint-enable hisabsar/no-raw-style-values */
+
+function variant(size: string, colour: string, priceNpr: number, onHand: number): Variant {
+  return {
+    id: `${size}-${colour}`,
+    size,
+    colour,
+    barcode: '20000001',
+    priceNpr,
+    lowStockLevel: 0,
+    isActive: true,
+    onHand,
+  };
+}
+
+const product: Product = {
+  id: 'p1',
+  code: 'A-12',
+  name: 'Cotton kurta',
+  nameNe: '',
+  categoryId: null,
+  description: '',
+  isActive: true,
+  showOnline: false,
+  // Made in an order that is not the shop's: M before S, Maroon before Black.
+  variants: [variant('M', 'Maroon', 1800, 2), variant('S', 'Black', 1500, 1)],
+};
+
+function renderCard() {
+  render(
+    <Providers env="test">
+      <ul>
+        <ProductCard product={product} categoryName="Kurta" options={options} />
+      </ul>
+    </Providers>,
+  );
+}
+
+describe('ProductCard', () => {
+  it('lists sizes and colours in the shop order, whatever order the variants were made in', () => {
+    renderCard();
+    expect(screen.getByText('S · M')).toBeInTheDocument();
+    const swatches = screen.getAllByRole('img').map((el) => el.getAttribute('aria-label'));
+    expect(swatches).toEqual(['Black', 'Maroon']);
+  });
+
+  it('shows the price range and the total stock', () => {
+    renderCard();
+    expect(screen.getByText('NPR 1,500')).toBeInTheDocument();
+    expect(screen.getByText('NPR 1,800')).toBeInTheDocument();
+    expect(screen.getByText('3 in stock · 2 variants')).toBeInTheDocument();
+  });
+});

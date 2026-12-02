@@ -4,6 +4,7 @@ from django.core.management import call_command
 
 from apps.accounts import permission_codes
 from apps.accounts.models import Membership, Role, User
+from apps.catalog.models import Category, OptionValue
 from apps.tenancy.context import tenant_context
 from apps.tenancy.models import Outlet, Register, Tenant
 
@@ -23,6 +24,10 @@ def test_seed_creates_the_demo_shop_and_can_run_twice() -> None:
         membership = Membership.objects.for_tenant(femina).select_related("role").get(user=owner)
         assert membership.role.name == "Owner"
         assert set(membership.role.permissions) == set(permission_codes.ALL)
+        sizes = OptionValue.objects.for_tenant(femina).filter(kind="size")
+        assert list(sizes.values_list("value", flat=True))[:3] == ["S", "M", "L"]
+        assert OptionValue.objects.for_tenant(femina).filter(kind="colour").count() == 6
+        assert Category.objects.for_tenant(femina).count() == 3
 
 
 def test_roles_accept_only_known_permission_codes() -> None:

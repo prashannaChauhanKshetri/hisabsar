@@ -12,6 +12,7 @@ from django.db import transaction
 
 from apps.accounts import permission_codes
 from apps.accounts.models import Membership, Role, User
+from apps.catalog.models import Category, OptionValue
 from apps.tenancy.context import tenant_context
 from apps.tenancy.models import Outlet, Register, Tenant
 
@@ -22,6 +23,18 @@ DEMO = {
     "owner_name": "Sunita Thapa",  # fictional demo person
     "password": "femina-demo-2083",
 }
+
+# What a small clothing shop starts with, so "Add product" has sizes and colours to pick from.
+SIZES = ["S", "M", "L", "XL", "XXL", "Free size"]
+COLOURS = [
+    ("Black", "#1F1F1F"),
+    ("White", "#F4F2EE"),
+    ("Maroon", "#7A1F2B"),
+    ("Navy", "#1F2A44"),
+    ("Pink", "#E58FA8"),
+    ("Green", "#2E6B4F"),
+]
+CATEGORIES = ["Kurta", "Saree", "Leggings"]
 
 
 class Command(BaseCommand):
@@ -66,6 +79,20 @@ class Command(BaseCommand):
                 Membership.objects.for_tenant(tenant).update_or_create(
                     tenant=tenant, user=user, defaults={"role": role, "is_active": True}
                 )
+                options_qs = OptionValue.objects.for_tenant(tenant)
+                for order, size in enumerate(SIZES):
+                    options_qs.get_or_create(
+                        tenant=tenant, kind="size", value=size, defaults={"sort_order": order}
+                    )
+                for order, (colour, hex_colour) in enumerate(COLOURS):
+                    options_qs.get_or_create(
+                        tenant=tenant,
+                        kind="colour",
+                        value=colour,
+                        defaults={"hex": hex_colour, "sort_order": order},
+                    )
+                for name in CATEGORIES:
+                    Category.objects.for_tenant(tenant).get_or_create(tenant=tenant, name=name)
 
         self.stdout.write(
             self.style.SUCCESS(

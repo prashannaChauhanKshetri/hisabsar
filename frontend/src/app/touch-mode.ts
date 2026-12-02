@@ -30,8 +30,12 @@ export const touchThemeOverride = createTheme({
     TextInput: { defaultProps: { size: 'lg' } },
     PasswordInput: { defaultProps: { size: 'lg' } },
     PinInput: { defaultProps: { size: 'lg' } },
+    NumberInput: { defaultProps: { size: 'lg' } },
+    Select: { defaultProps: { size: 'lg' } },
     SegmentedControl: { defaultProps: { size: 'lg' } },
     ActionIcon: { defaultProps: { size: TOUCH_TARGET } },
+    // Mantine's largest Chip is 40 px tall.
+    Chip: { defaultProps: { size: 'lg' }, styles: { label: { height: rem(TOUCH_TARGET) } } },
     NavLink: { styles: { root: { minHeight: rem(TOUCH_TARGET) } } },
     // Menu items are styled through the parent Menu's `item` selector.
     Menu: { styles: { item: { minHeight: rem(TOUCH_TARGET) } } },
