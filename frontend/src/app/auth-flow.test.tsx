@@ -44,17 +44,6 @@ describe('login', () => {
     await userEvent.type(screen.getByLabelText(/^Password/), DEMO_OWNER.password);
     await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
 
-    // Step 2: TOTP. Wrong code first.
-    expect(await screen.findByRole('heading', { name: 'Enter your 2FA code' })).toBeInTheDocument();
-    const verify = screen.getByRole('button', { name: 'Verify' });
-    expect(verify).toBeDisabled(); // nothing to submit until all 6 digits are in
-    await userEvent.keyboard('654321');
-    await userEvent.click(verify);
-    expect(await screen.findByRole('alert')).toHaveTextContent('That code is not right.');
-
-    await userEvent.keyboard(DEMO_OWNER.otp);
-    await userEvent.click(screen.getByRole('button', { name: 'Verify' }));
-
     await waitFor(() => {
       expect(router.state.location.pathname).toBe('/bills');
     });
@@ -85,9 +74,6 @@ describe('login', () => {
   it('logs out from the sidebar profile card and forgets the session', async () => {
     const router = await openApp('/login');
     await submitPassword(DEMO_OWNER.email, DEMO_OWNER.password);
-    await screen.findByRole('heading', { name: 'Enter your 2FA code' });
-    await userEvent.keyboard(DEMO_OWNER.otp);
-    await userEvent.click(screen.getByRole('button', { name: 'Verify' }));
     await waitFor(() => {
       expect(router.state.location.pathname).toBe('/');
     });

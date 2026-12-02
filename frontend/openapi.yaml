@@ -12,40 +12,19 @@ servers:
   - url: /api/v1
 tags:
   - name: auth
-    description: Login with password + TOTP (owners), session cookie + CSRF (plan §10.2)
+    description: Login with email + password (no 2FA for now, ADR 0011); session cookie + CSRF
 
 paths:
   /auth/login:
     post:
       operationId: authLogin
       tags: [auth]
-      summary: Check email and password for this shop. Owners then need a 2FA code.
+      summary: Log in to this shop with email and password. Sets the session cookie.
       requestBody:
         required: true
         content:
           application/json:
             schema: { $ref: '#/components/schemas/LoginRequest' }
-      responses:
-        '200':
-          description: Password accepted. `next` says whether a 2FA code is still needed.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/LoginResponse' }
-        '400': { $ref: '#/components/responses/Problem' }
-        '401': { $ref: '#/components/responses/Problem' }
-        '404': { $ref: '#/components/responses/Problem' }
-        '429': { $ref: '#/components/responses/Problem' }
-
-  /auth/2fa/verify:
-    post:
-      operationId: authVerifyOtp
-      tags: [auth]
-      summary: Finish login with the 6-digit code from the authenticator app.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: '#/components/schemas/OtpRequest' }
       responses:
         '200':
           description: Logged in.
@@ -54,6 +33,7 @@ paths:
               schema: { $ref: '#/components/schemas/Session' }
         '400': { $ref: '#/components/responses/Problem' }
         '401': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
         '429': { $ref: '#/components/responses/Problem' }
 
   /auth/me:
@@ -95,21 +75,6 @@ components:
         email: { type: string, format: email, maxLength: 254 }
         password: { type: string, minLength: 1, maxLength: 256 }
 
-    LoginResponse:
-      type: object
-      required: [next]
-      properties:
-        next:
-          type: string
-          enum: [otp, done]
-          description: '`otp`: send a code to /auth/2fa/verify. `done`: logged in (roles without 2FA).'
-
-    OtpRequest:
-      type: object
-      required: [code]
-      properties:
-        code: { type: string, pattern: '^[0-9]{6}$' }
-
     Session:
       type: object
       required: [user, tenant, permissions]
@@ -143,7 +108,6 @@ components:
         - validation_error
         - invalid_credentials
         - account_locked
-        - invalid_otp
         - not_authenticated
         - tenant_not_found
 

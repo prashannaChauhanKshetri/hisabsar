@@ -2,8 +2,7 @@
 
 ## What
 
-- **Owner login with 2FA.** Email and password, then a 6-digit code from an authenticator app. One
-  screen, two steps, at `/login`.
+- **Owner login.** Email and password at `/login`. No 2FA for now (ADR 0011).
 - **Route guard.** Every page except `/login` needs a session. Logged-out visitors are sent to login
   and brought back to the page they asked for.
 - **Contract-first API.** `frontend/openapi.yaml` describes the four auth endpoints. Orval generates
@@ -17,7 +16,7 @@
   `useAuthLogin`. In Phase 0b, drf-spectacular produces a schema compatible with `openapi.yaml`, MSW
   is switched off, and the same hooks talk to Django (ADR 0001).
 - **The mock behaves like the real server.** It counts failed logins, locks after 5 (django-axes),
-  requires 2FA for the owner, and refuses unknown shops. Tests therefore cover real behaviour, not
+  and refuses unknown shops. Tests therefore cover real behaviour, not
   happy paths only.
 - **Permissions, not roles.** The session carries permission codes. The owner has them all. Cashier
   and Manager arrive later as other sets, with no UI rewrite (ADR 0007).
@@ -32,10 +31,9 @@
 | --- | --- |
 | Email | `owner@femina.test` |
 | Password | `femina-demo-2083` |
-| 2FA code | `123456` |
 
-In dev, the login screen also shows **Fill in the demo owner** and **Fill in the demo code** buttons.
-They fill the fields (you still press Sign in and Verify), so a manual check never fails on a
+In dev, the login screen also shows a **Fill in the demo owner** button.
+It fills the fields (you still press Sign in), so a manual check never fails on a
 password-manager autofill, a pasted look-alike dash or a non-English keyboard layout. They come from
 the dev-only mock startup in `main.tsx`, never from a static import, and CI fails if the demo
 credentials appear in the production build.
@@ -65,8 +63,7 @@ and none is server text shown raw.
 | --- | --- |
 | `invalid_credentials` | Wrong email or password. The same answer for both, so accounts cannot be probed |
 | `account_locked` | 5 failed passwords |
-| `invalid_otp` | Wrong 6-digit code |
-| `not_authenticated` | No session, or the pending 2FA step expired |
+| `not_authenticated` | No session |
 | `tenant_not_found` | No shop at this subdomain; the app shows "Shop not found" |
 | `network_error` | Server unreachable |
 
@@ -80,11 +77,7 @@ and none is server text shown raw.
 
 ## Questions
 
-**Why one `/login` URL instead of `/login/2fa`?** A separate 2FA URL could be opened without a pending
-login. One screen with two steps cannot get into that state.
+**Why no 2FA?** The owner decided against an authenticator for now (ADR 0011). The ADR lists what
+still protects the login, and it should be revisited before the app goes on the internet.
 
-**Why doesn't the code submit itself on the 6th digit?** Plan §12.5 rule 7: nothing auto-submits unless
-the shop turns it on. After a wrong code, focus returns to the first box so the next try is quick.
-
-**Where are recovery codes and "forgot password"?** Not built in Phase 0a. They need the real backend
-(django-otp static tokens, email). They arrive with Phase 0b.
+**Where is "forgot password"?** It needs email sending from the real backend. Not built yet.

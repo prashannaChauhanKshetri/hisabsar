@@ -1,17 +1,10 @@
 // MSW handlers for the auth endpoints in openapi.yaml. Hand-written (not Orval-generated) because a
-// login mock must *behave*: count failures, lock out, require 2FA, reject unknown shops (ADR 0001).
+// login mock must *behave*: count failures, lock out, reject unknown shops (ADR 0001).
 // Response shapes are typed with the generated models, so contract drift is a type error.
 
 import { delay, http, HttpResponse } from 'msw';
 
-import type {
-  LoginRequest,
-  LoginResponse,
-  OtpRequest,
-  Problem,
-  ProblemCode,
-  Session,
-} from '@/api/model';
+import type { LoginRequest, Problem, ProblemCode, Session } from '@/api/model';
 import { API_BASE } from '@/lib/api-client';
 import { tenantSlugFromHost } from '@/lib/tenant';
 
@@ -21,7 +14,7 @@ import { DEMO_OWNER, DEMO_TENANT, MAX_FAILED_LOGINS, OWNER_SESSION } from './fix
 const latency = () => delay(import.meta.env.MODE === 'test' ? 0 : 'real');
 
 interface MockAuthState {
-  stage: 'anonymous' | 'otp' | 'authenticated';
+  stage: 'anonymous' | 'authenticated';
   failedLogins: number;
 }
 
@@ -72,19 +65,7 @@ export const handlers = [
       return problem(401, 'invalid_credentials', 'Email or password is wrong');
     }
 
-    writeState({ stage: 'otp', failedLogins: 0 });
-    return HttpResponse.json<LoginResponse>({ next: 'otp' });
-  }),
-
-  http.post(`${API_BASE}/auth/2fa/verify`, async ({ request }) => {
-    await latency();
-    const state = readState();
-    if (state.stage !== 'otp') return problem(401, 'not_authenticated', 'Log in first');
-
-    const { code } = (await request.json()) as OtpRequest;
-    if (code !== DEMO_OWNER.otp) return problem(401, 'invalid_otp', 'Wrong code');
-
-    writeState({ ...state, stage: 'authenticated' });
+    writeState({ stage: 'authenticated', failedLogins: 0 });
     return HttpResponse.json<Session>(OWNER_SESSION);
   }),
 

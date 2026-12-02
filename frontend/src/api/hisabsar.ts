@@ -25,8 +25,6 @@ import type {
 
 import type {
   LoginRequest,
-  LoginResponse,
-  OtpRequest,
   ProblemResponse,
   Session
 } from './model';
@@ -83,11 +81,11 @@ export const getAuthLoginUrl = () => {
 }
 
 /**
- * @summary Check email and password for this shop. Owners then need a 2FA code.
+ * @summary Log in to this shop with email and password. Sets the session cookie.
  */
-export const authLogin = async (loginRequest: LoginRequest, options?: Parameters<typeof apiFetch>[1]): Promise<LoginResponse> => {
+export const authLogin = async (loginRequest: LoginRequest, options?: Parameters<typeof apiFetch>[1]): Promise<Session> => {
 
-  return apiFetch<LoginResponse>(getAuthLoginUrl(),
+  return apiFetch<Session>(getAuthLoginUrl(),
   {
     ...options,
     method: 'POST',
@@ -134,7 +132,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type AuthLoginMutationError = ErrorType<ProblemResponse>
     export type AuthLoginMutationVariables = {data: LoginRequest}
 
-    /** @summary Check email and password for this shop. Owners then need a 2FA code. */
+    /** @summary Log in to this shop with email and password. Sets the session cookie. */
 export const useAuthLogin = <TError = ErrorType<ProblemResponse>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authLogin>>, TError,AuthLoginMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -144,78 +142,6 @@ export const useAuthLogin = <TError = ErrorType<ProblemResponse>,
         TContext
       > => {
       return useMutation(getAuthLoginMutationOptions(options), queryClient);
-    }
-
-export const getAuthVerifyOtpUrl = () => {
-
-
-
-
-  return `/auth/2fa/verify`
-}
-
-/**
- * @summary Finish login with the 6-digit code from the authenticator app.
- */
-export const authVerifyOtp = async (otpRequest: OtpRequest, options?: Parameters<typeof apiFetch>[1]): Promise<Session> => {
-
-  return apiFetch<Session>(getAuthVerifyOtpUrl(),
-  {
-    ...options,
-    method: 'POST',
-    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(otpRequest)
-  }
-);}
-
-
-
-
-
-export const getAuthVerifyOtpMutationKey = () => ['authVerifyOtp'] as const;
-
-export const getAuthVerifyOtpMutationOptions = <TError = ErrorType<ProblemResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authVerifyOtp>>, TError,AuthVerifyOtpMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof authVerifyOtp>>, TError,AuthVerifyOtpMutationVariables, TContext> => {
-
-const mutationKey = getAuthVerifyOtpMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof authVerifyOtp>>, AuthVerifyOtpMutationVariables> = (props) => {
-          const {data} = props ?? {};
-
-          return  authVerifyOtp(data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type AuthVerifyOtpMutationResult = NonNullable<Awaited<ReturnType<typeof authVerifyOtp>>>
-    export type AuthVerifyOtpMutationBody = OtpRequest
-    export type AuthVerifyOtpMutationError = ErrorType<ProblemResponse>
-    export type AuthVerifyOtpMutationVariables = {data: OtpRequest}
-
-    /** @summary Finish login with the 6-digit code from the authenticator app. */
-export const useAuthVerifyOtp = <TError = ErrorType<ProblemResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authVerifyOtp>>, TError,AuthVerifyOtpMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof authVerifyOtp>>,
-        TError,
-        AuthVerifyOtpMutationVariables,
-        TContext
-      > => {
-      return useMutation(getAuthVerifyOtpMutationOptions(options), queryClient);
     }
 
 export const getAuthMeUrl = () => {

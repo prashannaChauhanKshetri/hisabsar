@@ -32,6 +32,8 @@ Every guide here follows the same four headings, so you always know where to loo
 | [`adr/0008-bs-and-ad-calendars.md`](adr/0008-bs-and-ad-calendars.md) | How do BS, AD and "both" work, and why is every date computed in Nepal time? |
 | [`adr/0009-money-in-whole-rupees.md`](adr/0009-money-in-whole-rupees.md) | Why whole rupees instead of paisa, and how is VAT rounded? |
 | [`adr/0010-teal-gold-palette.md`](adr/0010-teal-gold-palette.md) | Where do the teal and gold colours come from, and which shades were adjusted for readability? |
+| [`adr/0011-no-2fa-for-now.md`](adr/0011-no-2fa-for-now.md) | Why is login password-only for now, and what protects it? |
+| [`plans/phase-0-backend.md`](plans/phase-0-backend.md) | What is built in Phase 0b (Django, RLS, login API, diagrams)? |
 | [`plans/design-refresh.md`](plans/design-refresh.md) | How is the reference design applied (palette, shell, settings, checkout)? |
 
 ## Frontend guides

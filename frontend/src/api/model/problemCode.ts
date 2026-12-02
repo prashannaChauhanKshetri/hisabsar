@@ -15,7 +15,6 @@ export const ProblemCode = {
   validation_error: 'validation_error',
   invalid_credentials: 'invalid_credentials',
   account_locked: 'account_locked',
-  invalid_otp: 'invalid_otp',
   not_authenticated: 'not_authenticated',
   tenant_not_found: 'tenant_not_found',
 } as const;

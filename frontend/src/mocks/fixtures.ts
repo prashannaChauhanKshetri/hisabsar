@@ -10,8 +10,6 @@ export const DEMO_OWNER = {
   fullName: 'Sunita Thapa',
   email: 'owner@femina.test',
   password: 'femina-demo-2083',
-  /** Fixed TOTP code for the demo; the real server verifies a time-based code (django-otp). */
-  otp: '123456',
 } as const;
 
 /** Every permission code from plan §10.1: the Owner holds them all (ADR 0007). */
