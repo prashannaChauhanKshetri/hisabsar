@@ -8,7 +8,6 @@ import { useSession } from '@/features/auth/session';
 
 import { RouterActionIcon } from './RouterLinks';
 import { TopBar } from './TopBar';
-import { UserMenu } from './UserMenu';
 
 /**
  * Full-screen layout for the Sell (POS) route: no sidebar, slim top bar, every pixel for the cart and
@@ -24,11 +23,10 @@ export function SellLayout({ children }: { children: ReactNode }) {
         <TopBar
           shopName={shopName}
           status={<SyncBadge />}
-          account={<UserMenu />}
           leading={
             <Tooltip label={t('nav.backHome')}>
               <RouterActionIcon to="/" variant="subtle" color="teal" aria-label={t('nav.backHome')}>
-                <IconArrowLeft size={20} stroke={1.75} />
+                <IconArrowLeft size={22} stroke={1.75} />
               </RouterActionIcon>
             </Tooltip>
           }

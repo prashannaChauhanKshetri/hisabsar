@@ -10,7 +10,6 @@ import { AppSpotlight } from './AppSpotlight';
 import { BottomTabs } from './BottomTabs';
 import { Sidebar } from './Sidebar';
 import { TopBar } from './TopBar';
-import { UserMenu } from './UserMenu';
 
 const HEADER_HEIGHT = 56;
 const SIDEBAR_WIDTH = 248;
@@ -41,7 +40,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
       padding="md"
     >
       <AppShell.Header>
-        <TopBar shopName={shopName} status={<SyncBadge />} account={<UserMenu />} />
+        <TopBar shopName={shopName} status={<SyncBadge />} />
       </AppShell.Header>
       <Sidebar />
       <AppShell.Main>{children}</AppShell.Main>

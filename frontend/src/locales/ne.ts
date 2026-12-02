@@ -24,6 +24,7 @@ export const ne: Messages<typeof en> = {
     settings: 'सेटिङ',
     more: 'थप',
     label: 'मुख्य मेनु',
+    others: 'अन्य',
     collapse: 'साइडबार सानो बनाउनुहोस्',
     expand: 'साइडबार ठूलो बनाउनुहोस्',
     backHome: 'गृहपृष्ठमा फर्कनुहोस्',
@@ -88,7 +89,6 @@ export const ne: Messages<typeof en> = {
     },
   },
   userMenu: {
-    open: '{{name}} को खाता मेनु',
     logOut: 'लग आउट',
   },
   routeError: {

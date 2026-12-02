@@ -82,7 +82,7 @@ describe('login', () => {
     expect(screen.getByText('Enter your password')).toBeInTheDocument();
   });
 
-  it('logs out from the user menu and forgets the session', async () => {
+  it('logs out from the sidebar profile card and forgets the session', async () => {
     const router = await openApp('/login');
     await submitPassword(DEMO_OWNER.email, DEMO_OWNER.password);
     await screen.findByRole('heading', { name: 'Enter your 2FA code' });
@@ -92,8 +92,9 @@ describe('login', () => {
       expect(router.state.location.pathname).toBe('/');
     });
 
-    await userEvent.click(await screen.findByRole('button', { name: /Account menu/ }));
-    await userEvent.click(await screen.findByRole('menuitem', { name: 'Log out' }));
+    // The profile card shows who is signed in, then Log out (owner's choice, reference layout).
+    expect(await screen.findByText('Sunita Thapa')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Log out' }));
     await waitFor(() => {
       expect(router.state.location.pathname).toBe('/login');
     });
