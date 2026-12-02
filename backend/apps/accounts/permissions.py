@@ -45,3 +45,22 @@ def HasPerm(code: str) -> type[BasePermission]:  # named like a class: HasPerm("
 
     _HasPerm.__name__ = f"HasPerm({code})"
     return _HasPerm
+
+
+def has_perm(request: Request, code: str) -> bool:
+    """For checks inside a view, e.g. "is this user allowed to see cost prices?"."""
+    membership = membership_of(request)
+    return membership is not None and code in membership.role.permissions
+
+
+def PermsByMethod(codes: dict[str, str]) -> type[BasePermission]:  # named like a class
+    """One permission code per HTTP method: `PermsByMethod({"GET": "catalog.view", ...})`.
+    A method that is not listed is refused."""
+
+    class _PermsByMethod(BasePermission):
+        def has_permission(self, request: Request, view: Any) -> bool:
+            code = codes.get(request.method or "")
+            return code is not None and has_perm(request, code)
+
+    _PermsByMethod.__name__ = f"PermsByMethod({codes})"
+    return _PermsByMethod

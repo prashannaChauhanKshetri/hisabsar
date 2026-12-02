@@ -1,0 +1,76 @@
+"""Reading the catalog (plan §11: reads in selectors, no N+1 queries)."""
+
+from django.db.models import IntegerField, Prefetch, Q, QuerySet, Sum, Value
+from django.db.models.functions import Coalesce
+
+from apps.inventory.models import StockMovement
+from apps.tenancy.models import Tenant
+
+from .models import Category, OptionValue, Product, Variant
+
+
+def options(tenant: Tenant, kind: str | None = None) -> QuerySet[OptionValue]:
+    qs = OptionValue.objects.for_tenant(tenant)
+    return qs.filter(kind=kind) if kind else qs
+
+
+def categories(tenant: Tenant) -> QuerySet[Category]:
+    return Category.objects.for_tenant(tenant)
+
+
+def _variants_with_stock(tenant: Tenant) -> QuerySet[Variant]:
+    """Variants with `on_hand` summed over the shop's outlets, in one query."""
+    qs: QuerySet[Variant] = (
+        Variant.objects.for_tenant(tenant)
+        .annotate(
+            on_hand=Coalesce(Sum("stock_levels__on_hand"), Value(0), output_field=IntegerField())
+        )
+        .order_by("size", "colour")
+    )
+    return qs
+
+
+def products(
+    tenant: Tenant, *, search: str = "", category_id: str | None = None, active: bool = True
+) -> QuerySet[Product]:
+    """Products with their variants and stock: 2 queries however many products (no N+1)."""
+    qs = (
+        Product.objects.for_tenant(tenant)
+        .filter(is_active=active)
+        .select_related("category")
+        .prefetch_related(Prefetch("variants", queryset=_variants_with_stock(tenant)))
+    )
+    if search:
+        # Trigram-indexed "contains" on name and code; a scanned barcode finds its product too.
+        qs = qs.filter(
+            Q(name__icontains=search) | Q(code__icontains=search) | Q(variants__barcode=search)
+        ).distinct()
+    if category_id:
+        qs = qs.filter(category_id=category_id)
+    return qs
+
+
+def product(tenant: Tenant, product_id: str) -> Product | None:
+    """One product (active or not) with its variants and stock, or None if not in this shop."""
+    found: Product | None = (
+        Product.objects.for_tenant(tenant)
+        .select_related("category")
+        .prefetch_related(Prefetch("variants", queryset=_variants_with_stock(tenant)))
+        .filter(pk=product_id)
+        .first()
+    )
+    return found
+
+
+def variant_with_stock(tenant: Tenant, variant_id: str) -> Variant | None:
+    found: Variant | None = _variants_with_stock(tenant).filter(pk=variant_id).first()
+    return found
+
+
+def movements(tenant: Tenant, variant_id: str) -> QuerySet[StockMovement]:
+    """The ledger for one variant, newest first (plan §12.7.5 movement timeline)."""
+    return (
+        StockMovement.objects.for_tenant(tenant)
+        .filter(variant_id=variant_id)
+        .order_by("-occurred_at", "-id")
+    )

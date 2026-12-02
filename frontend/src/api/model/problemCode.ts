@@ -16,6 +16,10 @@
  * * `method_not_allowed` - method_not_allowed
  * * `throttled` - throttled
  * * `tenant_not_found` - tenant_not_found
+ * * `product_code_taken` - product_code_taken
+ * * `variant_exists` - variant_exists
+ * * `no_outlet` - no_outlet
+ * * `already_exists` - already_exists
  * * `error` - error
  */
 export type ProblemCode = typeof ProblemCode[keyof typeof ProblemCode];
@@ -31,5 +35,9 @@ export const ProblemCode = {
   method_not_allowed: 'method_not_allowed',
   throttled: 'throttled',
   tenant_not_found: 'tenant_not_found',
+  product_code_taken: 'product_code_taken',
+  variant_exists: 'variant_exists',
+  no_outlet: 'no_outlet',
+  already_exists: 'already_exists',
   error: 'error',
 } as const;

@@ -80,7 +80,7 @@ export function LoginScreen({ onLoggedIn, corner, demo }: LoginScreenProps) {
 
             <form onSubmit={submit} noValidate>
               <Stack gap="md">
-                {errorCode && <ErrorAlert>{t(`auth.errors.${errorCode}`)}</ErrorAlert>}
+                {errorCode && <ErrorAlert>{t(`errors.${errorCode}`)}</ErrorAlert>}
                 <TextInput
                   label={t('auth.email')}
                   type="email"

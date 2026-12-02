@@ -4,7 +4,6 @@ from typing import Any
 
 import pytest
 from axes.models import AccessAttempt
-from django.core.management import call_command
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from django.urls import URLPattern, URLResolver, get_resolver
@@ -12,49 +11,11 @@ from rest_framework.settings import api_settings
 from rest_framework.test import APIClient
 
 from apps.audit.models import AuditLog
+from apps.core.testing import OWNER, Browser
 from apps.tenancy.context import tenant_context
 from apps.tenancy.models import Tenant
 
 pytestmark = pytest.mark.django_db
-
-OWNER = {"email": "owner@femina.test", "password": "femina-demo-2083"}
-
-
-@pytest.fixture
-def shops() -> tuple[Tenant, Tenant]:
-    call_command("seed_demo", verbosity=0)
-    call_command(
-        "seed_demo",
-        "--slug",
-        "other",
-        "--name",
-        "Other",
-        "--owner-email",
-        "x@other.test",
-        verbosity=0,
-    )
-    return Tenant.objects.get(slug="femina"), Tenant.objects.get(slug="other")
-
-
-class Browser:
-    """A client on one shop's address, behaving like the SPA: CSRF cookie first, then the header."""
-
-    def __init__(self, shop: str = "femina", ip: str = "127.0.0.1") -> None:
-        self.client = APIClient(
-            enforce_csrf_checks=True, HTTP_HOST=f"{shop}.localhost", REMOTE_ADDR=ip
-        )
-
-    def me(self) -> Any:
-        return self.client.get("/api/v1/auth/me")
-
-    def post(self, path: str, data: dict[str, str] | None = None) -> Any:
-        if "csrftoken" not in self.client.cookies:
-            self.me()  # the app always asks "who am I?" first; that sets the CSRF cookie
-        token = self.client.cookies["csrftoken"].value
-        return self.client.post(f"/api/v1{path}", data or {}, format="json", HTTP_X_CSRFTOKEN=token)
-
-    def log_in(self, email: str = OWNER["email"], password: str = OWNER["password"]) -> Any:
-        return self.post("/auth/login", {"email": email, "password": password})
 
 
 def test_logged_out_visitor_gets_401_and_a_csrf_cookie(shops: Any) -> None:

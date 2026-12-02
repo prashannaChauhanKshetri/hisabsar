@@ -1,0 +1,125 @@
+"""Catalog on the wire. camelCase names, whole-rupee amounts (`…Npr`, ADR 0009)."""
+
+from typing import Any
+
+from rest_framework import serializers
+
+from ..models import OptionValue
+
+MAX_VARIANTS_PER_REQUEST = 200  # e.g. 8 sizes x 25 colours; bigger grids are surely a mistake
+
+
+class OptionSerializer(serializers.Serializer[Any]):
+    id = serializers.UUIDField(read_only=True)
+    kind = serializers.ChoiceField(choices=OptionValue.Kind.choices)
+    value = serializers.CharField(max_length=40)
+    hex = serializers.RegexField(r"^#[0-9A-Fa-f]{6}$", required=False, allow_blank=True)
+    sortOrder = serializers.IntegerField(source="sort_order", read_only=True)
+
+
+class CategorySerializer(serializers.Serializer[Any]):
+    id = serializers.UUIDField(read_only=True)
+    name = serializers.CharField(max_length=80)
+    nameNe = serializers.CharField(
+        source="name_ne", max_length=80, required=False, allow_blank=True
+    )
+
+
+class VariantSerializer(serializers.Serializer[Any]):
+    """`costNpr` is left out for roles without cost_price.view (context["show_cost"])."""
+
+    id = serializers.UUIDField()
+    size = serializers.CharField()
+    colour = serializers.CharField()
+    barcode = serializers.CharField()
+    priceNpr = serializers.IntegerField(source="price_npr")
+    costNpr = serializers.IntegerField(source="cost_npr", allow_null=True, required=False)
+    lowStockLevel = serializers.IntegerField(source="low_stock_level")
+    isActive = serializers.BooleanField(source="is_active")
+    onHand = serializers.IntegerField(source="on_hand")
+
+    def to_representation(self, instance: Any) -> dict[str, Any]:
+        data: dict[str, Any] = super().to_representation(instance)
+        if not self.context.get("show_cost", False):
+            data.pop("costNpr", None)
+        return data
+
+
+class ProductSerializer(serializers.Serializer[Any]):
+    id = serializers.UUIDField()
+    code = serializers.CharField()
+    name = serializers.CharField()
+    nameNe = serializers.CharField(source="name_ne")
+    categoryId = serializers.UUIDField(source="category_id", allow_null=True)
+    description = serializers.CharField()
+    isActive = serializers.BooleanField(source="is_active")
+    showOnline = serializers.BooleanField(source="show_online")
+    variants = VariantSerializer(many=True)
+
+
+class VariantInputSerializer(serializers.Serializer[Any]):
+    size = serializers.CharField(max_length=40, required=False, allow_blank=True, default="")
+    colour = serializers.CharField(max_length=40, required=False, allow_blank=True, default="")
+    priceNpr = serializers.IntegerField(min_value=0, max_value=10_000_000)
+    costNpr = serializers.IntegerField(
+        min_value=0, max_value=10_000_000, required=False, allow_null=True, default=None
+    )
+    openingQty = serializers.IntegerField(min_value=0, max_value=100_000, required=False, default=0)
+
+
+class ProductCreateSerializer(serializers.Serializer[Any]):
+    code = serializers.CharField(max_length=20)
+    name = serializers.CharField(max_length=120)
+    nameNe = serializers.CharField(max_length=120, required=False, allow_blank=True, default="")
+    categoryId = serializers.UUIDField(required=False, allow_null=True, default=None)
+    description = serializers.CharField(required=False, allow_blank=True, default="")
+    showOnline = serializers.BooleanField(required=False, default=False)
+    variants: serializers.ListSerializer[Any] = serializers.ListSerializer(
+        child=VariantInputSerializer(), min_length=1, max_length=MAX_VARIANTS_PER_REQUEST
+    )
+
+
+class ProductUpdateSerializer(serializers.Serializer[Any]):
+    name = serializers.CharField(max_length=120, required=False)
+    nameNe = serializers.CharField(max_length=120, required=False, allow_blank=True)
+    categoryId = serializers.UUIDField(required=False, allow_null=True)
+    description = serializers.CharField(required=False, allow_blank=True)
+    isActive = serializers.BooleanField(required=False)
+    showOnline = serializers.BooleanField(required=False)
+
+
+class VariantsAddSerializer(serializers.Serializer[Any]):
+    variants: serializers.ListSerializer[Any] = serializers.ListSerializer(
+        child=VariantInputSerializer(), min_length=1, max_length=MAX_VARIANTS_PER_REQUEST
+    )
+
+
+class VariantUpdateSerializer(serializers.Serializer[Any]):
+    priceNpr = serializers.IntegerField(min_value=0, max_value=10_000_000, required=False)
+    priceReason = serializers.CharField(max_length=200, required=False, allow_blank=True)
+    costNpr = serializers.IntegerField(min_value=0, max_value=10_000_000, required=False)
+    lowStockLevel = serializers.IntegerField(min_value=0, required=False)
+    isActive = serializers.BooleanField(required=False)
+
+
+class MovementSerializer(serializers.Serializer[Any]):
+    id = serializers.UUIDField()
+    kind = serializers.CharField()
+    qtyDelta = serializers.IntegerField(source="qty_delta")
+    reason = serializers.CharField()
+    sourceType = serializers.CharField(source="source_type")
+    occurredAt = serializers.DateTimeField(source="occurred_at")
+
+
+class ProductPageSerializer(serializers.Serializer[Any]):
+    """One page of products (cursor pagination: follow `next` until it is null)."""
+
+    next = serializers.URLField(allow_null=True)
+    previous = serializers.URLField(allow_null=True)
+    results = ProductSerializer(many=True)
+
+
+class MovementPageSerializer(serializers.Serializer[Any]):
+    next = serializers.URLField(allow_null=True)
+    previous = serializers.URLField(allow_null=True)
+    results = MovementSerializer(many=True)
