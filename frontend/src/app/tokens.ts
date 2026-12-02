@@ -1,138 +1,151 @@
-// The one place where Hisabsar's colours are defined (plan §12.2, ADR 0006).
-// Components never use these hex values directly: they use the `--hs-*` CSS variables generated
-// from this file (see theme.ts) or Mantine colour names (`brand`, `slate`, …).
+// The one place where Hisabsar's colours are defined (ADR 0010, sampled from the owner's reference
+// designs in docs/design/). Components never use these hex values directly: they use the `--hs-*`
+// CSS variables generated from this file (see theme.ts) or Mantine colour names (`brand`, `teal`, …).
 //
-// 60-30-10 rule: ~60% warm neutrals (cream / ink), ~30% slate and steel, ~10% orange. Orange marks
-// only the primary action, the active nav item, the focus ring and the hero KPI.
+// 60-30-10: ~60% warm neutrals (cream page, sage cards), ~30% deep teal, ~10% gold. Gold marks the
+// primary action, the active nav item, selected tiles, toggles that are on, and the hero KPI.
 
 import type { MantineColorsTuple } from '@mantine/core';
 
-/** Mantine 10-shade tuples, index 5 = base. Copied exactly from plan §12.2. */
+/** Mantine 10-shade tuples. Anchors sampled from the references are marked. */
 export const palette = {
+  // Gold. Anchor brand-5 #B29041 (buttons, active item). Lighter: mixed toward white, darker: toward
+  // near-black, in linear light.
   brand: [
-    '#FFF3EA',
-    '#FFE1CC',
-    '#FFC299',
-    '#FFA166',
-    '#F98A41',
-    '#F3701E',
-    '#D95F12',
-    '#C2540A',
-    '#9A420A',
-    '#6E2F08',
+    '#FAF8F6',
+    '#EEE8E1',
+    '#E1D7C8',
+    '#D3C3AA',
+    '#C3AC83',
+    '#B29041',
+    '#A0813A',
+    '#8B7031',
+    '#715B26',
+    '#4C3C17',
   ],
-  slate: [
-    '#EEF1F6',
-    '#D9DFEA',
-    '#B4C0D3',
-    '#8E9FBB',
-    '#6C80A0',
-    '#4B607F',
-    '#3E5069',
-    '#314054',
-    '#243040',
-    '#171F2B',
+  // Deep teal. Anchor teal-7 #1D3C3D (sidebar). Light shades keep a green tint for chips and hovers.
+  teal: [
+    '#EEF5F3',
+    '#D6E6E3',
+    '#B8D2CD',
+    '#95BAB3',
+    '#6F9E96',
+    '#4D8079',
+    '#2F5E5C',
+    '#1D3C3D',
+    '#142D2E',
+    '#0A1C1D',
   ],
-  steel: [
-    '#EDF3F4',
-    '#D3E0E3',
-    '#A9C1C7',
-    '#7FA1AA',
-    '#5A7F89',
-    '#3F5A62',
-    '#344B52',
-    '#2A3C42',
-    '#1F2D31',
-    '#141E21',
+  // Sage. Anchor sage-2 #DBE2DE (cards, panels, checkout panel).
+  sage: [
+    '#FCFDFD',
+    '#ECF0EE',
+    '#DBE2DE',
+    '#CFD6D2',
+    '#C2C8C4',
+    '#B3B9B6',
+    '#A3A9A6',
+    '#909693',
+    '#7A7F7D',
+    '#5D625F',
   ],
+  // Cream. Anchor cream-1 #F6F5F2 (page background).
   cream: [
-    '#FFFDF9',
-    '#FBF7F2',
-    '#F5EDE3',
-    '#EFE3D6',
-    '#E8D8C9',
-    '#D9C4B0',
-    '#BFA68E',
-    '#9C836C',
-    '#74604E',
-    '#4A3D31',
+    '#FEFEFE',
+    '#F6F5F2',
+    '#EAE9E6',
+    '#DEDDDA',
+    '#D0CFCC',
+    '#C1C0BE',
+    '#B1B0AD',
+    '#9E9D9A',
+    '#878684',
+    '#6B6A67',
   ],
-  peach: [
-    '#FFF2EC',
-    '#FFE0D3',
-    '#FFC3AA',
-    '#FFA27F',
-    '#FE8254',
-    '#F0693A',
-    '#D2552A',
-    '#AE4421',
-    '#86341A',
-    '#5E2412',
+  // Maroon. Anchor maroon-6 #723431 (second chart colour).
+  maroon: [
+    '#F7F6F6',
+    '#E8E4E4',
+    '#D7CFCF',
+    '#C4B8B8',
+    '#AE9C9B',
+    '#947675',
+    '#723431',
+    '#622C29',
+    '#4E211F',
+    '#311210',
   ],
 } as const satisfies Record<string, MantineColorsTuple>;
 
-/** Dark ink used for text on any orange or peach fill. White on orange is only 2.94:1. */
+/** Dark ink used for text on gold fills. White on gold is only 3.02:1; this is 5.47:1. */
 export const ON_PRIMARY = '#1A1F29';
 
 /**
  * Semantic tokens. Keys become CSS variables: `bg` → `--hs-bg`, `text3` → `--hs-text-3`.
  *
- * Where a value differs from plan §12.2 it is because the plan's value failed WCAG AA when measured
- * (see ADR 0006). `*Text` tokens are the readable-as-text shade of a status colour; the plain
- * status colour is for fills, icons and borders.
+ * Every text/background pair is checked in theme.contrast.test.ts (WCAG 2.1 AA). Gold is too light
+ * to read as text (2.77:1 on cream), so text and links use `primaryText` (brand-8), and the focus ring
+ * uses brand-7. `*Text` tokens are the readable-as-text shade of a status colour; the plain status
+ * colour is for fills, icons and borders.
  */
 export const semanticTokens = {
   light: {
-    bg: palette.cream[1],
-    surface: '#FFFFFF',
-    surface2: palette.cream[2],
-    border: palette.cream[4],
-    text: '#1E2633',
-    text2: palette.slate[5],
-    text3: '#5A6680', // plan: #64718A — 4.24:1 on surface-2, below 4.5
+    bg: palette.cream[1], // page
+    surface: '#FFFFFF', // inputs, menus, modals
+    surface2: palette.sage[2], // cards, panels, cart, table header
+    border: palette.sage[3], // dividers (decorative)
+    controlBorder: palette.sage[8], // input and control outlines: 3:1 against the page (WCAG 1.4.11)
+    text: '#172526',
+    text2: '#3F5553',
+    text3: '#566664',
     primary: palette.brand[5],
-    primaryHover: palette.brand[4], // plan: brand-6, but dark ink on brand-6 is 4.40:1; hover goes lighter
-    primaryText: palette.brand[8], // plan allows brand-7 on white only; brand-8 passes on every surface
+    primaryHover: palette.brand[4], // ink text, so hover goes lighter (darker would lose contrast)
+    primarySoft: palette.brand[3], // "off" toggles, soft accents (reference #D1BE8D)
+    primaryText: palette.brand[8],
     onPrimary: ON_PRIMARY,
-    focusRing: palette.brand[6], // brand-5 is 2.75:1 on cream, below the 3:1 UI minimum
-    info: palette.slate[5],
-    success: '#2F9E6B',
-    successText: '#1F7A52',
-    warning: '#C98A00',
-    warningText: '#8A5D00',
-    danger: '#D64545',
-    dangerText: '#B83232',
-    sidebarBg: palette.steel[5],
+    focusRing: palette.brand[7],
+    info: palette.teal[6],
+    success: '#2F7D5B',
+    successText: '#23674A',
+    warning: '#C2410C', // burnt orange: must not look like the gold primary
+    warningText: '#9A3412',
+    danger: '#C0392B',
+    dangerText: '#A12A1E',
+    sidebarBg: palette.teal[7],
+    sidebarRaised: '#224546', // profile card on the sidebar (sampled)
     sidebarText: palette.cream[1],
-    sidebarText2: palette.steel[1],
-    sidebarActiveBg: palette.steel[6], // darker, not lighter: keeps the orange marker above 3:1
-    sidebarActiveAccent: palette.brand[4],
+    sidebarText2: '#A9BDB8',
+    sidebarActiveBg: palette.brand[5], // gold pill
+    sidebarActiveText: ON_PRIMARY,
   },
   dark: {
-    bg: '#12161D', // never pure black
-    surface: '#1B212B',
-    surface2: '#232B38',
-    border: '#2F3A4A',
-    text: palette.cream[3],
-    text2: '#A9B4C4',
-    text3: '#8592A6',
-    primary: palette.brand[5], // same hue in both schemes
-    primaryHover: palette.peach[4],
-    primaryText: palette.brand[4],
+    bg: '#0F1A1A', // teal-tinted, never pure black
+    surface: '#162424',
+    surface2: '#1E3030',
+    border: '#2B4040',
+    controlBorder: '#5E7A75',
+    text: '#ECEAE4',
+    text2: '#B5C6C2',
+    text3: '#93A6A2',
+    primary: palette.brand[5],
+    primaryHover: palette.brand[4],
+    primarySoft: '#5C4D2A',
+    primaryText: palette.brand[3],
     onPrimary: ON_PRIMARY,
-    focusRing: palette.brand[5],
-    info: palette.slate[3],
-    success: '#46B883',
-    successText: '#46B883',
-    warning: '#E0A100',
-    warningText: '#E0A100',
-    danger: '#E56A6A',
-    dangerText: '#EE7B7B', // plan's #E56A6A is 4.48:1 on surface-2
-    sidebarBg: '#151A22',
-    sidebarText: palette.cream[3],
-    sidebarText2: '#A9B4C4',
-    sidebarActiveBg: '#222A36',
-    sidebarActiveAccent: palette.brand[4],
+    focusRing: palette.brand[4],
+    info: palette.teal[3],
+    success: '#4CB083',
+    successText: '#5BC08F',
+    warning: '#F08A4B',
+    warningText: '#F59E66',
+    danger: '#F07167',
+    dangerText: '#F58A80',
+    sidebarBg: '#0B1515',
+    sidebarRaised: '#142222',
+    sidebarText: palette.cream[2],
+    sidebarText2: '#A9BDB8',
+    sidebarActiveBg: palette.brand[5],
+    sidebarActiveText: ON_PRIMARY,
   },
 } as const;
 

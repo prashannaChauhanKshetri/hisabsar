@@ -1,5 +1,5 @@
-/* Sidebar (plan §12.6): steel blue with cream text in light mode, near-black in dark mode.
-   Active item = orange bar + orange icon on a darker background (ADR 0006: 3.84:1). */
+/* Sidebar (ADR 0010): deep teal with cream text. Active item = gold pill with dark ink text
+   (5.47:1; the reference's white-on-gold is 3.02:1). */
 
 .root {
   background: var(--hs-sidebar-bg);
@@ -25,17 +25,8 @@
 
 .link[data-status='active'] {
   background: var(--hs-sidebar-active-bg);
+  color: var(--hs-sidebar-active-text);
   font-weight: 600;
-}
-
-.link[data-status='active']::before {
-  content: '';
-  position: absolute;
-  inset-block: var(--mantine-spacing-sm);
-  inset-inline-start: 0;
-  width: 3px;
-  border-radius: 2px;
-  background: var(--hs-sidebar-active-accent);
 }
 
 .section {
@@ -43,7 +34,7 @@
 }
 
 .link[data-status='active'] .section {
-  color: var(--hs-sidebar-active-accent);
+  color: var(--hs-sidebar-active-text);
 }
 
 .collapsed {

@@ -32,3 +32,6 @@ __pycache__/
 htmlcov/
 .coverage
 frontend/tests/e2e/screenshots/
+
+# Design reference images: local only (third-party work, not ours to publish)
+docs/design/

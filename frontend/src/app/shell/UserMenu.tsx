@@ -40,11 +40,11 @@ export function UserMenu() {
         {/* ActionIcon, not a bare button: the theme gives it 48 px in touch mode. */}
         <ActionIcon
           variant="subtle"
-          color="slate"
+          color="teal"
           radius="xl"
           aria-label={t('userMenu.open', { name: user.fullName })}
         >
-          <Avatar color="slate" radius="xl" size="sm">
+          <Avatar color="teal" radius="xl" size="sm">
             {initials(user.fullName)}
           </Avatar>
         </ActionIcon>

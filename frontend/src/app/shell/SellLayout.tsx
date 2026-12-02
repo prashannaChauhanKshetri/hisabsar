@@ -27,12 +27,7 @@ export function SellLayout({ children }: { children: ReactNode }) {
           account={<UserMenu />}
           leading={
             <Tooltip label={t('nav.backHome')}>
-              <RouterActionIcon
-                to="/"
-                variant="subtle"
-                color="slate"
-                aria-label={t('nav.backHome')}
-              >
+              <RouterActionIcon to="/" variant="subtle" color="teal" aria-label={t('nav.backHome')}>
                 <IconArrowLeft size={20} stroke={1.75} />
               </RouterActionIcon>
             </Tooltip>

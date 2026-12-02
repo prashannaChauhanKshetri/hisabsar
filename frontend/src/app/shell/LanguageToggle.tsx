@@ -17,7 +17,7 @@ export function LanguageToggle() {
     <Tooltip label={t('language.switchTo')}>
       <Button
         variant="subtle"
-        color="slate"
+        color="teal"
         lang={next}
         aria-label={t('language.switchTo')}
         onClick={() => {

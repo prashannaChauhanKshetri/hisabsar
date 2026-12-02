@@ -1,6 +1,7 @@
 # 0006 — Colour values adjusted to pass WCAG 2.1 AA
 
-- **Status:** accepted (refines HISABSAR_PLAN.md §12.2 and §12.6)
+- **Status:** accepted; colour *values* superseded by ADR 0010 (teal and gold). The rules still
+  apply: text colour on fills chosen by measured contrast, readable text shades, tested pairs.
 - **Date:** 2026-12-02
 
 ## Context
