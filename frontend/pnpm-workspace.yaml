@@ -1,0 +1,8 @@
+# pnpm settings for the frontend package (pnpm 10+ reads settings from this file).
+
+peerDependencyRules:
+  allowedVersions:
+    # eslint-plugin-jsx-a11y 6.10.2 (last release Oct 2024) declares eslint <=9. We run ESLint 10 and
+    # wrap the plugin with @eslint/compat's fixupPluginRules (see eslint.config.js), which restores the
+    # context APIs ESLint 10 removed. Remove this rule when jsx-a11y declares ESLint 10 support.
+    eslint-plugin-jsx-a11y>eslint: '10'

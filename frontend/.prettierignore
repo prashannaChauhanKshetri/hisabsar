@@ -1,0 +1,9 @@
+dist
+coverage
+storybook-static
+playwright-report
+test-results
+pnpm-lock.yaml
+src/api
+src/routeTree.gen.ts
+public/mockServiceWorker.js
