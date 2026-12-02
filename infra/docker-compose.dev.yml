@@ -1,0 +1,26 @@
+# Local development database. Production compose (with Caddy, api, chhapakhata) arrives in Phase 0c.
+# Start: make db-up   ·   Stop: make db-down   ·   Wipe (fresh init): make db-reset
+name: hisabsar-dev
+
+services:
+  db:
+    image: postgres:16.16-alpine3.24
+    # Same limits as the 2 GB server (plan §15), so slow queries show up locally too.
+    command: postgres -c shared_buffers=256MB -c max_connections=40 -c work_mem=4MB
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres-dev-only
+    ports:
+      - "127.0.0.1:5433:5432" # 5433: never clashes with another local Postgres (e.g. ChhapaKhata)
+    volumes:
+      - hisabsar_pg_dev:/var/lib/postgresql/data
+      # Runs once, on the first start with an empty volume: creates the roles and the database.
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d hisabsar"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  hisabsar_pg_dev:
