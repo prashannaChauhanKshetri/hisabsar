@@ -49,8 +49,8 @@ export const Route = createFileRoute('/_app/bills')({
 
 | Width | Navigation |
 | --- | --- |
-| ≥ 768 px (tablet portrait and up) | Sidebar, collapsible to icons (remembered per device) |
-| < 768 px (phones) | Bottom tabs: Home, Sell, Stock, Bills, More (a bottom sheet with the rest) |
+| ≥ 768 px (tablet portrait and up) | Teal sidebar (ADR 0010): 24 px icons, gold pill on the active page, an "Others" group (Settings), and a profile card at the bottom with **Log out**. Collapsible to icons (remembered per device) |
+| < 768 px (phones) | Bottom tabs: Home, Sell, Stock, Bills, More (a bottom sheet with the rest, plus the profile card and Log out) |
 
 ### Top bar
 
@@ -77,6 +77,12 @@ All four display settings are per device.
 F2, F4, F6, F8 and the other POS keys (plan §12.5) arrive with the Sell screen.
 
 ## Questions
+
+**Why is the profile card one row, when the reference's is tall?** On a 1366×768 laptop, the primary
+screen, a tall card pushed Online catalog and Settings out of view. One row keeps every item visible.
+
+**Where is Log out?** In the profile card at the bottom of the sidebar (owner's choice), or in the
+More sheet on phones.
 
 **Why is Home in the sidebar when the plan's sidebar list starts at Sell?** The plan's phone tab bar
 starts with Home (the owner dashboard), and the owner lands there after login. The sidebar includes it

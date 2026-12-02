@@ -52,22 +52,24 @@ export interface AppModule {
   icon: Icon;
   /** Plan §16 phase in which the module is built. Shown on its placeholder until then. */
   phase: number;
+  /** Sidebar group: the shop's daily work, or "Others" (reference layout). */
+  group: 'main' | 'others';
 }
 
 export const modules: readonly AppModule[] = [
-  { key: 'home', to: '/', icon: IconHome, phase: 2 },
-  { key: 'sell', to: '/sell', icon: IconCashRegister, phase: 1 },
-  { key: 'bills', to: '/bills', icon: IconReceipt, phase: 1 },
-  { key: 'products', to: '/products', icon: IconShirt, phase: 1 },
-  { key: 'stock', to: '/stock', icon: IconPackages, phase: 1 },
-  { key: 'labels', to: '/labels', icon: IconBarcode, phase: 1 },
-  { key: 'purchases', to: '/purchases', icon: IconTruckDelivery, phase: 2 },
-  { key: 'customers', to: '/customers', icon: IconUsers, phase: 2 },
-  { key: 'suppliers', to: '/suppliers', icon: IconBuildingWarehouse, phase: 2 },
-  { key: 'cash', to: '/cash', icon: IconCash, phase: 1 },
-  { key: 'reports', to: '/reports', icon: IconChartBar, phase: 2 },
-  { key: 'catalog', to: '/catalog', icon: IconWorldWww, phase: 4 },
-  { key: 'settings', to: '/settings', icon: IconSettings, phase: 1 },
+  { key: 'home', to: '/', icon: IconHome, phase: 2, group: 'main' },
+  { key: 'sell', to: '/sell', icon: IconCashRegister, phase: 1, group: 'main' },
+  { key: 'bills', to: '/bills', icon: IconReceipt, phase: 1, group: 'main' },
+  { key: 'products', to: '/products', icon: IconShirt, phase: 1, group: 'main' },
+  { key: 'stock', to: '/stock', icon: IconPackages, phase: 1, group: 'main' },
+  { key: 'labels', to: '/labels', icon: IconBarcode, phase: 1, group: 'main' },
+  { key: 'purchases', to: '/purchases', icon: IconTruckDelivery, phase: 2, group: 'main' },
+  { key: 'customers', to: '/customers', icon: IconUsers, phase: 2, group: 'main' },
+  { key: 'suppliers', to: '/suppliers', icon: IconBuildingWarehouse, phase: 2, group: 'main' },
+  { key: 'cash', to: '/cash', icon: IconCash, phase: 1, group: 'main' },
+  { key: 'reports', to: '/reports', icon: IconChartBar, phase: 2, group: 'main' },
+  { key: 'catalog', to: '/catalog', icon: IconWorldWww, phase: 4, group: 'main' },
+  { key: 'settings', to: '/settings', icon: IconSettings, phase: 1, group: 'others' },
 ];
 
 /** Phone bottom tabs (plan §12.6). Everything else is under "More". */

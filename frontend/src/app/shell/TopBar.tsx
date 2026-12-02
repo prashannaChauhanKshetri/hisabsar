@@ -35,11 +35,9 @@ interface TopBarProps {
   leading?: ReactNode;
   /** Status controls before the settings, e.g. the sync badge. */
   status?: ReactNode;
-  /** Last item: the user menu. */
-  account?: ReactNode;
 }
 
-export function TopBar({ shopName, leading, status, account }: TopBarProps) {
+export function TopBar({ shopName, leading, status }: TopBarProps) {
   const { t } = useTranslation();
   const touch = useTouchMode();
   const now = useNow();
@@ -62,7 +60,7 @@ export function TopBar({ shopName, leading, status, account }: TopBarProps) {
           onClick={spotlight.open}
           aria-label={t('search.open')}
         >
-          <IconSearch size={16} stroke={1.75} aria-hidden />
+          <IconSearch size={18} stroke={1.75} aria-hidden />
           <Text size="sm" visibleFrom="md">
             {t('search.open')}
           </Text>
@@ -75,7 +73,6 @@ export function TopBar({ shopName, leading, status, account }: TopBarProps) {
         {status}
         <LanguageToggle />
         <DisplayMenu />
-        {account}
       </Group>
     </Group>
   );

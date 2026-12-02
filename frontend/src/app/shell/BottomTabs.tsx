@@ -1,4 +1,4 @@
-import { AppShell, Drawer, Stack, UnstyledButton } from '@mantine/core';
+import { AppShell, Box, Drawer, Stack, UnstyledButton } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
 import { IconDots } from '@tabler/icons-react';
 import { Link } from '@tanstack/react-router';
@@ -6,7 +6,9 @@ import { useTranslation } from 'react-i18next';
 
 import { moduleByKey, modules, phoneTabs } from '../navigation';
 import classes from './BottomTabs.module.css';
+import { ProfileCard } from './ProfileCard';
 import { RouterNavLink } from './RouterLinks';
+import sidebarClasses from './Sidebar.module.css';
 
 /** Phone navigation: Home, Sell, Stock, Bills, and More (a bottom sheet with every other module). */
 export function BottomTabs() {
@@ -21,13 +23,13 @@ export function BottomTabs() {
           const { to, icon: Icon } = moduleByKey(key);
           return (
             <Link key={key} to={to} activeOptions={{ exact: to === '/' }} className={classes.tab}>
-              <Icon size={22} stroke={1.75} aria-hidden />
+              <Icon size={24} stroke={1.75} aria-hidden />
               {t(`nav.${key}`)}
             </Link>
           );
         })}
         <UnstyledButton className={classes.tab} onClick={more.open} aria-haspopup="dialog">
-          <IconDots size={22} stroke={1.75} aria-hidden />
+          <IconDots size={24} stroke={1.75} aria-hidden />
           {t('nav.more')}
         </UnstyledButton>
       </nav>
@@ -44,6 +46,10 @@ export function BottomTabs() {
               onClick={more.close}
             />
           ))}
+          {/* Phones have no sidebar, so the profile card and Log out live here. */}
+          <Box mt="md" className={sidebarClasses.root} p="sm" bdrs="lg">
+            <ProfileCard />
+          </Box>
         </Stack>
       </Drawer>
     </AppShell.Footer>

@@ -37,7 +37,7 @@ export function DisplayMenu() {
     <Popover position="bottom-end" shadow="md" width={300} withinPortal>
       <Popover.Target>
         <ActionIcon variant="subtle" color="teal" aria-label={t('display.open')}>
-          <IconAdjustmentsHorizontal size={20} stroke={1.75} />
+          <IconAdjustmentsHorizontal size={22} stroke={1.75} />
         </ActionIcon>
       </Popover.Target>
       <Popover.Dropdown>

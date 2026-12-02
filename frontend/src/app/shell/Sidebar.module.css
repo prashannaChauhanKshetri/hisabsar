@@ -14,9 +14,9 @@
 }
 
 .link {
-  position: relative;
   border-radius: var(--mantine-radius-md);
   color: var(--hs-sidebar-text);
+  padding-block: 0.4375rem; /* 7 px: 13 rows + profile card fit a 768 px tall laptop screen */
 }
 
 .link:hover {
@@ -41,6 +41,14 @@
   justify-content: center;
 }
 
+/* "Others" group label, with a thin rule above it as in the reference. */
+.groupLabel {
+  color: var(--hs-sidebar-text-2);
+  border-top: 1px solid color-mix(in srgb, var(--hs-sidebar-text) 18%, transparent);
+  padding-top: var(--mantine-spacing-sm);
+  margin-top: var(--mantine-spacing-sm);
+}
+
 .toggle {
   color: var(--hs-sidebar-text-2);
 }
@@ -48,4 +56,28 @@
 .toggle:hover {
   color: var(--hs-sidebar-text);
   background: color-mix(in srgb, var(--hs-sidebar-text) 8%, transparent);
+}
+
+/* Profile card at the bottom (reference: raised teal card with photo, name, button). */
+.profile {
+  background: var(--hs-sidebar-raised);
+  border-radius: var(--mantine-radius-lg);
+  padding: var(--mantine-spacing-sm);
+}
+
+.profileName {
+  color: var(--hs-sidebar-text);
+}
+
+.profileMeta {
+  color: var(--hs-sidebar-text-2);
+}
+
+.profileButton {
+  background: var(--hs-sidebar-bg);
+  color: var(--hs-sidebar-text);
+}
+
+.profileButton:hover {
+  background: color-mix(in srgb, var(--hs-sidebar-text) 12%, var(--hs-sidebar-bg));
 }

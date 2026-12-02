@@ -20,6 +20,7 @@ export const en = {
     settings: 'Settings',
     more: 'More',
     label: 'Main navigation',
+    others: 'Others',
     collapse: 'Collapse sidebar',
     expand: 'Expand sidebar',
     backHome: 'Back to Home',
@@ -84,7 +85,6 @@ export const en = {
     },
   },
   userMenu: {
-    open: 'Account menu for {{name}}',
     logOut: 'Log out',
   },
   routeError: {
