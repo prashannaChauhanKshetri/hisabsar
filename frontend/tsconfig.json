@@ -1,0 +1,7 @@
+{
+  // Solution file: editors use it to find the two real projects.
+  // app  = browser code in src/ (DOM types, no Node types)
+  // node = config files and Playwright tests (Node types, no DOM app code)
+  "files": [],
+  "references": [{ "path": "./tsconfig.app.json" }, { "path": "./tsconfig.node.json" }]
+}
