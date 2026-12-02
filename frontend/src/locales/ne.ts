@@ -53,6 +53,13 @@ export const ne: Messages<typeof en> = {
     switchTo: 'View in English',
     short: 'EN',
   },
+  sync: {
+    online: 'अनलाइन',
+    offline: 'अफलाइन — बिलिङ चलिरहन्छ',
+    syncing_one: '{{count}} बिल सिंक हुँदै',
+    syncing_other: '{{count}} बिल सिंक हुँदै',
+    failed: 'सिंक भएन — फेरि प्रयास हुँदै',
+  },
   placeholder: {
     title: '{{module}} अझै बनेको छैन',
     body: 'हिसाबसारको यो भाग निर्माण योजनाको चरण {{phase}} मा आउँछ।',

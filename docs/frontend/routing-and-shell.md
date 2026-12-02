@@ -61,7 +61,7 @@ From left to right:
 | Shop name | |
 | Today's date | In the chosen calendar; rolls over at Nepal midnight |
 | Search | Opens Ctrl+K / ⌘K |
-| Sync badge | Step 9 |
+| Sync badge | Online, Offline (calm, billing still works), N bills syncing, Sync failed; read out by screen readers. The outbox feeds it from Phase 1 |
 | EN/ने | Language switch |
 | Display settings | Theme, calendar BS/AD/both, digits, touch mode |
 

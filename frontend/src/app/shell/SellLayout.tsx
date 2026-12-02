@@ -3,6 +3,7 @@ import { IconArrowLeft } from '@tabler/icons-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { SyncBadge } from '@/components/ui/SyncBadge';
 import { tenantSlugFromHost } from '@/lib/tenant';
 
 import { RouterActionIcon } from './RouterLinks';
@@ -21,6 +22,7 @@ export function SellLayout({ children }: { children: ReactNode }) {
       <AppShell.Header>
         <TopBar
           shopName={shopName}
+          status={<SyncBadge />}
           leading={
             <Tooltip label={t('nav.backHome')}>
               <RouterActionIcon

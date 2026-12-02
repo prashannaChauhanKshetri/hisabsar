@@ -70,6 +70,19 @@ test.describe('app shell', () => {
   });
 });
 
+test.describe('sync badge', () => {
+  test('reports going offline and back online', async ({ page, context }) => {
+    await page.goto('/bills');
+    const badge = page.getByRole('status');
+    await expect(badge).toContainText('Online');
+    await context.setOffline(true);
+    await expect(badge).toContainText('Offline — billing still works');
+    await screenshot(page, 'offline');
+    await context.setOffline(false);
+    await expect(badge).toContainText('Online');
+  });
+});
+
 test.describe('touch mode', () => {
   test('every visible control is at least 48 × 48 px', async ({ page }, info) => {
     test.skip(!['tablet-touch', 'phone'].includes(info.project.name), 'Touch devices only');

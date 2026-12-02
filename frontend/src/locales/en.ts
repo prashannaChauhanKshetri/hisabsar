@@ -49,6 +49,13 @@ export const en = {
     switchTo: 'नेपालीमा हेर्नुहोस्',
     short: 'ने',
   },
+  sync: {
+    online: 'Online',
+    offline: 'Offline — billing still works',
+    syncing_one: '{{count}} bill syncing',
+    syncing_other: '{{count}} bills syncing',
+    failed: 'Sync failed — retrying',
+  },
   placeholder: {
     title: '{{module}} is not built yet',
     body: 'This part of Hisabsar arrives in phase {{phase}} of the build plan.',
