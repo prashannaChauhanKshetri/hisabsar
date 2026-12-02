@@ -116,6 +116,8 @@ export const theme = createTheme({
       styles: { root: { background: 'var(--hs-surface-2)' } },
     },
     Paper: { defaultProps: { radius: 'lg' } },
+    // Sage track with a white thumb, like the reference's soft panels (Mantine default is grey).
+    SegmentedControl: { styles: { root: { background: 'var(--hs-surface-2)' } } },
     Modal: { defaultProps: { radius: 'xl' } },
     Drawer: { defaultProps: { radius: 'xl' } },
     Chip: { defaultProps: { radius: 'xl' } },

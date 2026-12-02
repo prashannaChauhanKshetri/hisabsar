@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import { EmptyState } from '@/components/ui/EmptyState';
 
-import { RouterButton } from './RouterLinks';
+import { RouterButton } from '@/components/ui/RouterLinks';
 
 export function NotFound() {
   const { t } = useTranslation();

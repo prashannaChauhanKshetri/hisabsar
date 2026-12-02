@@ -111,6 +111,21 @@ test.describe('app shell', () => {
     await screenshot(page, 'nepali');
   });
 
+  test('Settings: display and account sections', async ({ page }) => {
+    await page.goto('/settings');
+    await expect(page.getByRole('heading', { name: 'Display' })).toBeVisible();
+    // Tapping the row's label toggles the switch (a bigger target than the switch itself).
+    await page.getByText('Nepali digits', { exact: true }).click();
+    await expect(page.getByRole('switch', { name: 'Nepali digits' })).toBeChecked();
+    await screenshot(page, 'settings-display');
+    await expectNoSeriousA11yIssues(page);
+
+    await page.getByRole('link', { name: 'Account' }).click();
+    await expect(page).toHaveURL(/section=account/);
+    await screenshot(page, 'settings-account');
+    await expectNoSeriousA11yIssues(page);
+  });
+
   test('Sell runs full-screen', async ({ page }) => {
     await page.goto('/sell');
     await expect(page.getByRole('link', { name: 'Back to Home' })).toBeVisible();

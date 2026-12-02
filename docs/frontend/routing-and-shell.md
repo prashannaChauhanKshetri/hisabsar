@@ -63,9 +63,25 @@ From left to right:
 | Search | Opens Ctrl+K / ⌘K |
 | Sync badge | Online, Offline (calm, billing still works), N bills syncing, Sync failed; read out by screen readers. The outbox feeds it from Phase 1 |
 | EN/ने | Language switch |
-| Display settings | Theme, calendar BS/AD/both, digits, touch mode |
+| Display settings | Quick theme, calendar BS/AD/both, digits, touch mode; "All settings" opens Settings |
 
 All four display settings are per device.
+
+### Settings (`/settings?section=display|account`)
+
+The reference layout (`docs/design/ref-settings.png`): a sage menu panel on the left, the chosen
+section on the right, one setting per row with a hairline between rows. The section is in the URL, so
+Back and shared links work.
+
+| Section | Rows |
+| --- | --- |
+| Display | Language, theme, calendar, touch mode, Nepali digits. Changes apply at once and are saved per device |
+| Account | Name, email, shop, and Log out |
+
+Both the top-bar Display menu and this screen render from `components/ui/display-settings.ts`, so
+they always offer the same options. The route composes the sections (`features/settings` and
+`features/auth`), because features never import each other. Tapping a row's label toggles its switch,
+which gives a bigger target on touch screens.
 
 ### Keyboard
 

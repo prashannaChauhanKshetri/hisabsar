@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { SyncBadge } from '@/components/ui/SyncBadge';
 import { useSession } from '@/features/auth/session';
 
-import { RouterActionIcon } from './RouterLinks';
+import { RouterActionIcon } from '@/components/ui/RouterLinks';
 import { TopBar } from './TopBar';
 
 /**

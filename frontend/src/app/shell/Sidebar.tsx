@@ -6,7 +6,7 @@ import { usePreferences } from '@/lib/preferences';
 
 import { modules, type AppModule } from '../navigation';
 import { ProfileCard } from './ProfileCard';
-import { RouterNavLink } from './RouterLinks';
+import { RouterNavLink } from '@/components/ui/RouterLinks';
 import classes from './Sidebar.module.css';
 
 /** Sidebar icons are a step bigger than the rest of the UI (owner's request, reference layout). */
