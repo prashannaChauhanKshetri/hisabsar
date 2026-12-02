@@ -31,3 +31,4 @@ __pycache__/
 .pytest_cache/
 htmlcov/
 .coverage
+frontend/tests/e2e/screenshots/
