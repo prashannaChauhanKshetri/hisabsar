@@ -25,6 +25,8 @@ PROBLEM_CODES = (
     "method_not_allowed",
     "throttled",
     "tenant_not_found",
+    "product_code_taken",
+    "variant_exists",
     "error",
 )
 
