@@ -28,6 +28,7 @@ PROBLEM_CODES = (
     "product_code_taken",
     "variant_exists",
     "no_outlet",
+    "already_exists",
     "error",
 )
 
@@ -66,7 +67,10 @@ def _field_errors(detail: Any, prefix: str = "") -> list[dict[str, str]]:
         out: list[dict[str, str]] = []
         for key, value in detail.items():
             # DRF 3.18 reports errors in a list of items as {index: errors}: show them as [index].
-            if isinstance(key, int):
+            # An error about a whole nested field ("at least one variant") belongs to that field.
+            if key == "non_field_errors" and prefix:
+                path = prefix
+            elif isinstance(key, int):
                 path = f"{prefix}[{key}]"
             else:
                 path = f"{prefix}.{key}" if prefix else str(key)

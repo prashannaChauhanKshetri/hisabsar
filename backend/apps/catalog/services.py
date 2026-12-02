@@ -1,6 +1,8 @@
 """Writing the catalog (plan §11: all writes in services, in transactions)."""
 
+from collections.abc import Callable
 from dataclasses import dataclass
+from typing import Any
 
 from django.db import IntegrityError, transaction
 
@@ -10,7 +12,7 @@ from apps.inventory.models import StockMovement
 from apps.inventory.services import default_outlet, record_movement
 from apps.tenancy.models import Tenant
 
-from .models import BarcodeSequence, Category, PriceChange, Product, Variant
+from .models import BarcodeSequence, Category, OptionValue, PriceChange, Product, Variant
 
 # Internal barcode range: Code 128, digits only (owner's answer A4). Digits because barcode scanners
 # "type" into the computer: with a Nepali keyboard layout active, letters would arrive as other
@@ -175,3 +177,89 @@ def change_price(
     locked.price_npr = new_price_npr
     locked.save(update_fields=["price_npr", "updated_at"])
     return locked
+
+
+def _unique[T](create: Callable[[], T], what: str) -> T:
+    """Run a create; a unique-constraint clash becomes 409 already_exists (not a 500)."""
+    try:
+        with transaction.atomic():
+            return create()
+    except IntegrityError as exc:
+        raise ProblemError(
+            status_code=409, code="already_exists", title=f"{what} already exists"
+        ) from exc
+
+
+def create_category(*, tenant: Tenant, user: User | None, name: str, name_ne: str = "") -> Category:
+    category: Category = _unique(
+        lambda: Category.objects.create(
+            tenant=tenant, created_by=user, name=name.strip(), name_ne=name_ne.strip()
+        ),
+        f"Category {name}",
+    )
+    return category
+
+
+def create_option(
+    *, tenant: Tenant, user: User | None, kind: str, value: str, hex_colour: str = ""
+) -> OptionValue:
+    """A new size or colour for the shop; it goes to the end of the list."""
+    last = OptionValue.objects.for_tenant(tenant).filter(kind=kind).order_by("-sort_order").first()
+    option: OptionValue = _unique(
+        lambda: OptionValue.objects.create(
+            tenant=tenant,
+            created_by=user,
+            kind=kind,
+            value=value.strip(),
+            hex=hex_colour,
+            sort_order=(last.sort_order + 1) if last else 0,
+        ),
+        f"{kind.title()} {value}",
+    )
+    return option
+
+
+PRODUCT_EDITABLE = {"name", "name_ne", "category", "description", "is_active", "show_online"}
+
+
+@transaction.atomic
+def update_product(*, tenant: Tenant, product: Product, changes: dict[str, Any]) -> Product:
+    """Edit product details. The design code is fixed once created (printed on tags and bills)."""
+    unknown = set(changes) - PRODUCT_EDITABLE
+    if unknown:
+        raise ProblemError(
+            status_code=400, code="validation_error", title=f"Cannot change {unknown}"
+        )
+    for name, value in changes.items():
+        setattr(product, name, value.strip() if isinstance(value, str) else value)
+    product.save(update_fields=[*changes, "updated_at"])
+    return product
+
+
+@transaction.atomic
+def update_variant(
+    *,
+    tenant: Tenant,
+    user: User | None,
+    variant: Variant,
+    price_npr: int | None = None,
+    price_reason: str = "",
+    cost_npr: int | None = None,
+    low_stock_level: int | None = None,
+    is_active: bool | None = None,
+) -> Variant:
+    if price_npr is not None:
+        variant = change_price(
+            tenant=tenant, user=user, variant=variant, new_price_npr=price_npr, reason=price_reason
+        )
+    fields: dict[str, Any] = {
+        "cost_npr": cost_npr,
+        "low_stock_level": low_stock_level,
+        "is_active": is_active,
+    }
+    changed = {k: v for k, v in fields.items() if v is not None}
+    if changed:
+        for name, value in changed.items():
+            setattr(variant, name, value)
+        variant.save(update_fields=[*changed, "updated_at"])
+    return variant

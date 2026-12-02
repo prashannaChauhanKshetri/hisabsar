@@ -6,10 +6,29 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './category';
+export * from './categoryRequest';
+export * from './kindEnum';
 export * from './loginRequest';
+export * from './movement';
+export * from './movementPage';
+export * from './option';
+export * from './optionRequest';
+export * from './optionsListKind';
+export * from './optionsListParams';
+export * from './patchedProductUpdateRequest';
+export * from './patchedVariantUpdateRequest';
 export * from './problem';
 export * from './problemCode';
 export * from './problemErrorItem';
+export * from './product';
+export * from './productCreateRequest';
+export * from './productPage';
+export * from './productsListParams';
 export * from './session';
 export * from './tenant';
 export * from './user';
+export * from './variant';
+export * from './variantInputRequest';
+export * from './variantsAddRequest';
+export * from './variantsMovementsParams';
