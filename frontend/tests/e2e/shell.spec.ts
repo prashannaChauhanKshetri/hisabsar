@@ -20,7 +20,59 @@ async function expectNoSeriousA11yIssues(page: Page) {
   ).toEqual([]);
 }
 
+/** Demo owner from src/mocks/fixtures.ts (mock API, dev only). */
+const OWNER = { email: 'owner@femina.test', password: 'femina-demo-2083', otp: '123456' };
+
+async function logIn(page: Page, path = '/') {
+  await page.goto(path);
+  await page.getByLabel(/^Email/).fill(OWNER.email);
+  await page.getByLabel(/^Password/).fill(OWNER.password);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.getByRole('heading', { name: 'Enter your 2FA code' }).waitFor();
+  await page.keyboard.type(OWNER.otp);
+  await page.getByRole('button', { name: 'Verify' }).click();
+  await page.waitForURL((url) => url.pathname !== '/login');
+}
+
+test.describe('login', () => {
+  test('password, then 2FA code, then back to the page asked for', async ({ page }) => {
+    await page.goto('/stock');
+    await expect(page).toHaveURL(/\/login\?redirect=%2Fstock$/);
+    await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+    await screenshot(page, 'login');
+    await expectNoSeriousA11yIssues(page);
+
+    await page.getByLabel(/^Email/).fill(OWNER.email);
+    await page.getByLabel(/^Password/).fill(OWNER.password);
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await expect(page.getByRole('heading', { name: 'Enter your 2FA code' })).toBeVisible();
+    await page.keyboard.type('111111');
+    await page.getByRole('button', { name: 'Verify' }).click();
+    await expect(page.getByRole('alert')).toContainText('That code is not right');
+    await screenshot(page, 'login-2fa-error');
+    await expectNoSeriousA11yIssues(page);
+
+    await page.keyboard.type(OWNER.otp);
+    await page.getByRole('button', { name: 'Verify' }).click();
+    await expect(page).toHaveURL(/\/stock$/);
+    await expect(page.getByText('Femina', { exact: true })).toBeVisible();
+  });
+
+  test('wrong password shows a clear error', async ({ page }) => {
+    await page.goto('/login');
+    await page.getByLabel(/^Email/).fill(OWNER.email);
+    await page.getByLabel(/^Password/).fill('not-the-password');
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await expect(page.getByRole('alert')).toContainText('Email or password is wrong.');
+    await screenshot(page, 'login-error');
+  });
+});
+
 test.describe('app shell', () => {
+  test.beforeEach(async ({ page }) => {
+    await logIn(page);
+  });
+
   test('home and a module page', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByRole('heading', { name: 'Home is not built yet' })).toBeVisible();
@@ -60,6 +112,8 @@ test.describe('app shell', () => {
   test('Ctrl+K opens page search', async ({ page }, info) => {
     test.skip(info.project.name === 'phone', 'No keyboard shortcuts on phones');
     await page.goto('/');
+    // Wait for the app to render: the shortcut listener exists only after React mounts.
+    await expect(page.getByRole('heading', { name: 'Home is not built yet' })).toBeVisible();
     await page.keyboard.press('ControlOrMeta+k');
     const search = page.getByRole('textbox', { name: 'Search' });
     await expect(search).toBeFocused();
@@ -71,6 +125,10 @@ test.describe('app shell', () => {
 });
 
 test.describe('sync badge', () => {
+  test.beforeEach(async ({ page }) => {
+    await logIn(page);
+  });
+
   test('reports going offline and back online', async ({ page, context }) => {
     await page.goto('/bills');
     const badge = page.getByRole('status');
@@ -84,6 +142,10 @@ test.describe('sync badge', () => {
 });
 
 test.describe('touch mode', () => {
+  test.beforeEach(async ({ page }) => {
+    await logIn(page);
+  });
+
   test('every visible control is at least 48 × 48 px', async ({ page }, info) => {
     test.skip(!['tablet-touch', 'phone'].includes(info.project.name), 'Touch devices only');
     await page.goto('/bills');

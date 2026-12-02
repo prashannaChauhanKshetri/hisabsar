@@ -1,3 +1,4 @@
+import { rmSync } from 'node:fs';
 import { fileURLToPath, URL } from 'node:url';
 
 import { tanstackRouter } from '@tanstack/router-plugin/vite';
@@ -13,6 +14,17 @@ export default defineConfig({
     // Must come before the React plugin.
     tanstackRouter({ target: 'react', autoCodeSplitting: true }),
     react(),
+    {
+      // public/mockServiceWorker.js serves the dev mock API (MSW). Production never registers it,
+      // so it must not ship either.
+      name: 'hisabsar:drop-mock-worker',
+      apply: 'build',
+      closeBundle() {
+        rmSync(fileURLToPath(new URL('./dist/mockServiceWorker.js', import.meta.url)), {
+          force: true,
+        });
+      },
+    },
   ],
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },

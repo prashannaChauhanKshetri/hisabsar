@@ -94,6 +94,9 @@ describe('semantic tokens', () => {
     const vars = cssVariablesResolver(theme as never);
     expect(vars.light['--hs-on-primary']).toBe('#1A1F29');
     expect(vars.dark['--hs-bg']).toBe('#12161D');
+    // Mantine links use the readable orange, not brand-5 (2.94:1 on white).
+    expect(vars.light['--mantine-color-anchor']).toBe(semanticTokens.light.primaryText);
+    expect(vars.dark['--mantine-color-anchor']).toBe(semanticTokens.dark.primaryText);
     expect(Object.keys(vars.light).filter((k) => k.startsWith('--hs-'))).toHaveLength(
       Object.keys(semanticTokens.light).length,
     );

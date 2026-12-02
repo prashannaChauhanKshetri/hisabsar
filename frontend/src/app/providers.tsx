@@ -3,8 +3,10 @@ import {
   MantineProvider,
   mergeThemeOverrides,
 } from '@mantine/core';
-import type { ReactNode } from 'react';
+import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
+import { useState, type ReactNode } from 'react';
 
+import { createQueryClient } from './query-client';
 import { cssVariablesResolver, theme } from './theme';
 import { touchThemeOverride, useTouchMode } from './touch-mode';
 
@@ -20,19 +22,24 @@ interface ProvidersProps {
   children: ReactNode;
   /** 'test' disables transitions and portals so component tests are deterministic. */
   env?: 'default' | 'test';
+  /** The app passes the client the router also uses; tests get a fresh one each render. */
+  queryClient?: QueryClient;
 }
 
-export function Providers({ children, env = 'default' }: ProvidersProps) {
+export function Providers({ children, env = 'default', queryClient }: ProvidersProps) {
   const touch = useTouchMode();
+  const [ownClient] = useState(createQueryClient);
   return (
-    <MantineProvider
-      theme={touch ? touchTheme : theme}
-      cssVariablesResolver={cssVariablesResolver}
-      colorSchemeManager={colorSchemeManager}
-      defaultColorScheme="auto"
-      env={env}
-    >
-      {children}
-    </MantineProvider>
+    <QueryClientProvider client={queryClient ?? ownClient}>
+      <MantineProvider
+        theme={touch ? touchTheme : theme}
+        cssVariablesResolver={cssVariablesResolver}
+        colorSchemeManager={colorSchemeManager}
+        defaultColorScheme="auto"
+        env={env}
+      >
+        {children}
+      </MantineProvider>
+    </QueryClientProvider>
   );
 }

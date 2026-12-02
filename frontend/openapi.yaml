@@ -1,0 +1,166 @@
+# Hisabsar API contract — HAND-WRITTEN until the Django backend exists (ADR 0001).
+# Phase 0b: drf-spectacular must produce a schema compatible with this file; from then on
+# `make schema` overwrites it. Keep it small and exact: every field here is a promise to the backend.
+#
+# Conventions (plan §9): tenant comes from the Host header only, never from a body or query;
+# errors are RFC 9457 problem+json with a stable `code`; money is whole rupees (ADR 0009).
+openapi: 3.1.0
+info:
+  title: Hisabsar API
+  version: 0.1.0
+servers:
+  - url: /api/v1
+tags:
+  - name: auth
+    description: Login with password + TOTP (owners), session cookie + CSRF (plan §10.2)
+
+paths:
+  /auth/login:
+    post:
+      operationId: authLogin
+      tags: [auth]
+      summary: Check email and password for this shop. Owners then need a 2FA code.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginRequest' }
+      responses:
+        '200':
+          description: Password accepted. `next` says whether a 2FA code is still needed.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LoginResponse' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+
+  /auth/2fa/verify:
+    post:
+      operationId: authVerifyOtp
+      tags: [auth]
+      summary: Finish login with the 6-digit code from the authenticator app.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OtpRequest' }
+      responses:
+        '200':
+          description: Logged in.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Session' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+
+  /auth/me:
+    get:
+      operationId: authMe
+      tags: [auth]
+      summary: The logged-in user, their shop and their permission codes.
+      responses:
+        '200':
+          description: Logged in.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Session' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+
+  /auth/logout:
+    post:
+      operationId: authLogout
+      tags: [auth]
+      summary: End the session on this device.
+      responses:
+        '204':
+          description: Logged out (also when already logged out).
+
+components:
+  responses:
+    Problem:
+      description: An error, as RFC 9457 problem details.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+
+  schemas:
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email, maxLength: 254 }
+        password: { type: string, minLength: 1, maxLength: 256 }
+
+    LoginResponse:
+      type: object
+      required: [next]
+      properties:
+        next:
+          type: string
+          enum: [otp, done]
+          description: '`otp`: send a code to /auth/2fa/verify. `done`: logged in (roles without 2FA).'
+
+    OtpRequest:
+      type: object
+      required: [code]
+      properties:
+        code: { type: string, pattern: '^[0-9]{6}$' }
+
+    Session:
+      type: object
+      required: [user, tenant, permissions]
+      properties:
+        user: { $ref: '#/components/schemas/User' }
+        tenant: { $ref: '#/components/schemas/Tenant' }
+        permissions:
+          type: array
+          description: Permission codes (plan §10.1). The UI checks these, never role names (ADR 0007).
+          items: { type: string }
+
+    User:
+      type: object
+      required: [id, fullName, email]
+      properties:
+        id: { type: string, format: uuid }
+        fullName: { type: string }
+        email: { type: string, format: email }
+
+    Tenant:
+      type: object
+      required: [slug, name]
+      properties:
+        slug: { type: string }
+        name: { type: string }
+
+    ProblemCode:
+      type: string
+      description: Stable error codes the UI translates. Never change a code's meaning.
+      enum:
+        - validation_error
+        - invalid_credentials
+        - account_locked
+        - invalid_otp
+        - not_authenticated
+        - tenant_not_found
+
+    Problem:
+      type: object
+      required: [type, title, status, code]
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        code: { $ref: '#/components/schemas/ProblemCode' }
+        errors:
+          type: array
+          items:
+            type: object
+            required: [field, code]
+            properties:
+              field: { type: string }
+              code: { type: string }

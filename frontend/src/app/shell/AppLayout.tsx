@@ -4,12 +4,13 @@ import type { ReactNode } from 'react';
 
 import { usePreferences } from '@/lib/preferences';
 import { SyncBadge } from '@/components/ui/SyncBadge';
-import { tenantSlugFromHost } from '@/lib/tenant';
+import { useSession } from '@/features/auth/session';
 
 import { AppSpotlight } from './AppSpotlight';
 import { BottomTabs } from './BottomTabs';
 import { Sidebar } from './Sidebar';
 import { TopBar } from './TopBar';
+import { UserMenu } from './UserMenu';
 
 const HEADER_HEIGHT = 56;
 const SIDEBAR_WIDTH = 248;
@@ -26,8 +27,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
     getInitialValueInEffect: false,
   });
   const collapsed = usePreferences((s) => s.sidebarCollapsed);
-  // Phase 0 shows the subdomain; the shop's real name comes from /auth/me once login exists.
-  const shopName = tenantSlugFromHost(window.location.hostname) ?? '';
+  const shopName = useSession().tenant.name;
 
   return (
     <AppShell
@@ -41,7 +41,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
       padding="md"
     >
       <AppShell.Header>
-        <TopBar shopName={shopName} status={<SyncBadge />} />
+        <TopBar shopName={shopName} status={<SyncBadge />} account={<UserMenu />} />
       </AppShell.Header>
       <Sidebar />
       <AppShell.Main>{children}</AppShell.Main>

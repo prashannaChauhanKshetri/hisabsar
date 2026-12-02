@@ -7,6 +7,8 @@ export default mergeConfig(
   defineConfig({
     test: {
       environment: 'jsdom',
+      // The shop comes from the subdomain, so tests run on Femina's dev address.
+      environmentOptions: { jsdom: { url: 'http://femina.localhost:5173/' } },
       globals: true,
       setupFiles: ['./src/test/setup.ts'],
       include: ['src/**/*.test.{ts,tsx}', 'eslint/**/*.test.js'],

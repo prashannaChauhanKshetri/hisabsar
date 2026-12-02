@@ -9,142 +9,158 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as AppRouteImport } from './routes/_app'
-import { Route as SellRouteImport } from './routes/sell'
-import { Route as AppIndexRouteImport } from './routes/_app/index'
-import { Route as AppBillsRouteImport } from './routes/_app/bills'
-import { Route as AppCashRouteImport } from './routes/_app/cash'
-import { Route as AppCatalogRouteImport } from './routes/_app/catalog'
-import { Route as AppCustomersRouteImport } from './routes/_app/customers'
-import { Route as AppLabelsRouteImport } from './routes/_app/labels'
-import { Route as AppProductsRouteImport } from './routes/_app/products'
-import { Route as AppPurchasesRouteImport } from './routes/_app/purchases'
-import { Route as AppReportsRouteImport } from './routes/_app/reports'
-import { Route as AppSettingsRouteImport } from './routes/_app/settings'
-import { Route as AppStockRouteImport } from './routes/_app/stock'
-import { Route as AppSuppliersRouteImport } from './routes/_app/suppliers'
+import { Route as AuthedRouteImport } from './routes/_authed'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as AuthedAppRouteImport } from './routes/_authed/_app'
+import { Route as AuthedSellRouteImport } from './routes/_authed/sell'
+import { Route as AuthedAppIndexRouteImport } from './routes/_authed/_app/index'
+import { Route as AuthedAppBillsRouteImport } from './routes/_authed/_app/bills'
+import { Route as AuthedAppCashRouteImport } from './routes/_authed/_app/cash'
+import { Route as AuthedAppCatalogRouteImport } from './routes/_authed/_app/catalog'
+import { Route as AuthedAppCustomersRouteImport } from './routes/_authed/_app/customers'
+import { Route as AuthedAppLabelsRouteImport } from './routes/_authed/_app/labels'
+import { Route as AuthedAppProductsRouteImport } from './routes/_authed/_app/products'
+import { Route as AuthedAppPurchasesRouteImport } from './routes/_authed/_app/purchases'
+import { Route as AuthedAppReportsRouteImport } from './routes/_authed/_app/reports'
+import { Route as AuthedAppSettingsRouteImport } from './routes/_authed/_app/settings'
+import { Route as AuthedAppStockRouteImport } from './routes/_authed/_app/stock'
+import { Route as AuthedAppSuppliersRouteImport } from './routes/_authed/_app/suppliers'
 
-const AppRoute = AppRouteImport.update({
-  id: '/_app',
+const AuthedRoute = AuthedRouteImport.update({
+  id: '/_authed',
   getParentRoute: () => rootRouteImport,
 } as any)
-const SellRoute = SellRouteImport.update({
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthedAppRoute = AuthedAppRouteImport.update({
+  id: '/_app',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedSellRoute = AuthedSellRouteImport.update({
   id: '/sell',
   path: '/sell',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AuthedRoute,
 } as any)
-const AppIndexRoute = AppIndexRouteImport.update({
+const AuthedAppIndexRoute = AuthedAppIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => AppRoute,
+  getParentRoute: () => AuthedAppRoute,
 } as any)
-const AppBillsRoute = AppBillsRouteImport.update({
+const AuthedAppBillsRoute = AuthedAppBillsRouteImport.update({
   id: '/bills',
   path: '/bills',
-  getParentRoute: () => AppRoute,
+  getParentRoute: () => AuthedAppRoute,
 } as any)
-const AppCashRoute = AppCashRouteImport.update({
+const AuthedAppCashRoute = AuthedAppCashRouteImport.update({
   id: '/cash',
   path: '/cash',
-  getParentRoute: () => AppRoute,
+  getParentRoute: () => AuthedAppRoute,
 } as any)
-const AppCatalogRoute = AppCatalogRouteImport.update({
+const AuthedAppCatalogRoute = AuthedAppCatalogRouteImport.update({
   id: '/catalog',
   path: '/catalog',
-  getParentRoute: () => AppRoute,
+  getParentRoute: () => AuthedAppRoute,
 } as any)
-const AppCustomersRoute = AppCustomersRouteImport.update({
+const AuthedAppCustomersRoute = AuthedAppCustomersRouteImport.update({
   id: '/customers',
   path: '/customers',
-  getParentRoute: () => AppRoute,
+  getParentRoute: () => AuthedAppRoute,
 } as any)
-const AppLabelsRoute = AppLabelsRouteImport.update({
+const AuthedAppLabelsRoute = AuthedAppLabelsRouteImport.update({
   id: '/labels',
   path: '/labels',
-  getParentRoute: () => AppRoute,
+  getParentRoute: () => AuthedAppRoute,
 } as any)
-const AppProductsRoute = AppProductsRouteImport.update({
+const AuthedAppProductsRoute = AuthedAppProductsRouteImport.update({
   id: '/products',
   path: '/products',
-  getParentRoute: () => AppRoute,
+  getParentRoute: () => AuthedAppRoute,
 } as any)
-const AppPurchasesRoute = AppPurchasesRouteImport.update({
+const AuthedAppPurchasesRoute = AuthedAppPurchasesRouteImport.update({
   id: '/purchases',
   path: '/purchases',
-  getParentRoute: () => AppRoute,
+  getParentRoute: () => AuthedAppRoute,
 } as any)
-const AppReportsRoute = AppReportsRouteImport.update({
+const AuthedAppReportsRoute = AuthedAppReportsRouteImport.update({
   id: '/reports',
   path: '/reports',
-  getParentRoute: () => AppRoute,
+  getParentRoute: () => AuthedAppRoute,
 } as any)
-const AppSettingsRoute = AppSettingsRouteImport.update({
+const AuthedAppSettingsRoute = AuthedAppSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
-  getParentRoute: () => AppRoute,
+  getParentRoute: () => AuthedAppRoute,
 } as any)
-const AppStockRoute = AppStockRouteImport.update({
+const AuthedAppStockRoute = AuthedAppStockRouteImport.update({
   id: '/stock',
   path: '/stock',
-  getParentRoute: () => AppRoute,
+  getParentRoute: () => AuthedAppRoute,
 } as any)
-const AppSuppliersRoute = AppSuppliersRouteImport.update({
+const AuthedAppSuppliersRoute = AuthedAppSuppliersRouteImport.update({
   id: '/suppliers',
   path: '/suppliers',
-  getParentRoute: () => AppRoute,
+  getParentRoute: () => AuthedAppRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof AppIndexRoute
-  '/sell': typeof SellRoute
-  '/bills': typeof AppBillsRoute
-  '/cash': typeof AppCashRoute
-  '/catalog': typeof AppCatalogRoute
-  '/customers': typeof AppCustomersRoute
-  '/labels': typeof AppLabelsRoute
-  '/products': typeof AppProductsRoute
-  '/purchases': typeof AppPurchasesRoute
-  '/reports': typeof AppReportsRoute
-  '/settings': typeof AppSettingsRoute
-  '/stock': typeof AppStockRoute
-  '/suppliers': typeof AppSuppliersRoute
+  '/': typeof AuthedAppIndexRoute
+  '/login': typeof LoginRoute
+  '/sell': typeof AuthedSellRoute
+  '/bills': typeof AuthedAppBillsRoute
+  '/cash': typeof AuthedAppCashRoute
+  '/catalog': typeof AuthedAppCatalogRoute
+  '/customers': typeof AuthedAppCustomersRoute
+  '/labels': typeof AuthedAppLabelsRoute
+  '/products': typeof AuthedAppProductsRoute
+  '/purchases': typeof AuthedAppPurchasesRoute
+  '/reports': typeof AuthedAppReportsRoute
+  '/settings': typeof AuthedAppSettingsRoute
+  '/stock': typeof AuthedAppStockRoute
+  '/suppliers': typeof AuthedAppSuppliersRoute
 }
 export interface FileRoutesByTo {
-  '/sell': typeof SellRoute
-  '/bills': typeof AppBillsRoute
-  '/cash': typeof AppCashRoute
-  '/catalog': typeof AppCatalogRoute
-  '/customers': typeof AppCustomersRoute
-  '/labels': typeof AppLabelsRoute
-  '/products': typeof AppProductsRoute
-  '/purchases': typeof AppPurchasesRoute
-  '/reports': typeof AppReportsRoute
-  '/settings': typeof AppSettingsRoute
-  '/stock': typeof AppStockRoute
-  '/suppliers': typeof AppSuppliersRoute
-  '/': typeof AppIndexRoute
+  '/': typeof AuthedAppIndexRoute
+  '/login': typeof LoginRoute
+  '/sell': typeof AuthedSellRoute
+  '/bills': typeof AuthedAppBillsRoute
+  '/cash': typeof AuthedAppCashRoute
+  '/catalog': typeof AuthedAppCatalogRoute
+  '/customers': typeof AuthedAppCustomersRoute
+  '/labels': typeof AuthedAppLabelsRoute
+  '/products': typeof AuthedAppProductsRoute
+  '/purchases': typeof AuthedAppPurchasesRoute
+  '/reports': typeof AuthedAppReportsRoute
+  '/settings': typeof AuthedAppSettingsRoute
+  '/stock': typeof AuthedAppStockRoute
+  '/suppliers': typeof AuthedAppSuppliersRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/_app': typeof AppRouteWithChildren
-  '/sell': typeof SellRoute
-  '/_app/bills': typeof AppBillsRoute
-  '/_app/cash': typeof AppCashRoute
-  '/_app/catalog': typeof AppCatalogRoute
-  '/_app/customers': typeof AppCustomersRoute
-  '/_app/labels': typeof AppLabelsRoute
-  '/_app/products': typeof AppProductsRoute
-  '/_app/purchases': typeof AppPurchasesRoute
-  '/_app/reports': typeof AppReportsRoute
-  '/_app/settings': typeof AppSettingsRoute
-  '/_app/stock': typeof AppStockRoute
-  '/_app/suppliers': typeof AppSuppliersRoute
-  '/_app/': typeof AppIndexRoute
+  '/_authed': typeof AuthedRouteWithChildren
+  '/login': typeof LoginRoute
+  '/_authed/_app': typeof AuthedAppRouteWithChildren
+  '/_authed/sell': typeof AuthedSellRoute
+  '/_authed/_app/bills': typeof AuthedAppBillsRoute
+  '/_authed/_app/cash': typeof AuthedAppCashRoute
+  '/_authed/_app/catalog': typeof AuthedAppCatalogRoute
+  '/_authed/_app/customers': typeof AuthedAppCustomersRoute
+  '/_authed/_app/labels': typeof AuthedAppLabelsRoute
+  '/_authed/_app/products': typeof AuthedAppProductsRoute
+  '/_authed/_app/purchases': typeof AuthedAppPurchasesRoute
+  '/_authed/_app/reports': typeof AuthedAppReportsRoute
+  '/_authed/_app/settings': typeof AuthedAppSettingsRoute
+  '/_authed/_app/stock': typeof AuthedAppStockRoute
+  '/_authed/_app/suppliers': typeof AuthedAppSuppliersRoute
+  '/_authed/_app/': typeof AuthedAppIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/login'
     | '/sell'
     | '/bills'
     | '/cash'
@@ -159,6 +175,8 @@ export interface FileRouteTypes {
     | '/suppliers'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/'
+    | '/login'
     | '/sell'
     | '/bills'
     | '/cash'
@@ -171,168 +189,198 @@ export interface FileRouteTypes {
     | '/settings'
     | '/stock'
     | '/suppliers'
-    | '/'
   id:
     | '__root__'
-    | '/_app'
-    | '/sell'
-    | '/_app/bills'
-    | '/_app/cash'
-    | '/_app/catalog'
-    | '/_app/customers'
-    | '/_app/labels'
-    | '/_app/products'
-    | '/_app/purchases'
-    | '/_app/reports'
-    | '/_app/settings'
-    | '/_app/stock'
-    | '/_app/suppliers'
-    | '/_app/'
+    | '/_authed'
+    | '/login'
+    | '/_authed/_app'
+    | '/_authed/sell'
+    | '/_authed/_app/bills'
+    | '/_authed/_app/cash'
+    | '/_authed/_app/catalog'
+    | '/_authed/_app/customers'
+    | '/_authed/_app/labels'
+    | '/_authed/_app/products'
+    | '/_authed/_app/purchases'
+    | '/_authed/_app/reports'
+    | '/_authed/_app/settings'
+    | '/_authed/_app/stock'
+    | '/_authed/_app/suppliers'
+    | '/_authed/_app/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  AppRoute: typeof AppRouteWithChildren
-  SellRoute: typeof SellRoute
+  AuthedRoute: typeof AuthedRouteWithChildren
+  LoginRoute: typeof LoginRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/_app': {
-      id: '/_app'
+    '/_authed': {
+      id: '/_authed'
       path: ''
       fullPath: '/'
-      preLoaderRoute: typeof AppRouteImport
+      preLoaderRoute: typeof AuthedRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/sell': {
-      id: '/sell'
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authed/_app': {
+      id: '/_authed/_app'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthedAppRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/sell': {
+      id: '/_authed/sell'
       path: '/sell'
       fullPath: '/sell'
-      preLoaderRoute: typeof SellRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AuthedSellRouteImport
+      parentRoute: typeof AuthedRoute
     }
-    '/_app/': {
-      id: '/_app/'
+    '/_authed/_app/': {
+      id: '/_authed/_app/'
       path: '/'
       fullPath: '/'
-      preLoaderRoute: typeof AppIndexRouteImport
-      parentRoute: typeof AppRoute
+      preLoaderRoute: typeof AuthedAppIndexRouteImport
+      parentRoute: typeof AuthedAppRoute
     }
-    '/_app/bills': {
-      id: '/_app/bills'
+    '/_authed/_app/bills': {
+      id: '/_authed/_app/bills'
       path: '/bills'
       fullPath: '/bills'
-      preLoaderRoute: typeof AppBillsRouteImport
-      parentRoute: typeof AppRoute
+      preLoaderRoute: typeof AuthedAppBillsRouteImport
+      parentRoute: typeof AuthedAppRoute
     }
-    '/_app/cash': {
-      id: '/_app/cash'
+    '/_authed/_app/cash': {
+      id: '/_authed/_app/cash'
       path: '/cash'
       fullPath: '/cash'
-      preLoaderRoute: typeof AppCashRouteImport
-      parentRoute: typeof AppRoute
+      preLoaderRoute: typeof AuthedAppCashRouteImport
+      parentRoute: typeof AuthedAppRoute
     }
-    '/_app/catalog': {
-      id: '/_app/catalog'
+    '/_authed/_app/catalog': {
+      id: '/_authed/_app/catalog'
       path: '/catalog'
       fullPath: '/catalog'
-      preLoaderRoute: typeof AppCatalogRouteImport
-      parentRoute: typeof AppRoute
+      preLoaderRoute: typeof AuthedAppCatalogRouteImport
+      parentRoute: typeof AuthedAppRoute
     }
-    '/_app/customers': {
-      id: '/_app/customers'
+    '/_authed/_app/customers': {
+      id: '/_authed/_app/customers'
       path: '/customers'
       fullPath: '/customers'
-      preLoaderRoute: typeof AppCustomersRouteImport
-      parentRoute: typeof AppRoute
+      preLoaderRoute: typeof AuthedAppCustomersRouteImport
+      parentRoute: typeof AuthedAppRoute
     }
-    '/_app/labels': {
-      id: '/_app/labels'
+    '/_authed/_app/labels': {
+      id: '/_authed/_app/labels'
       path: '/labels'
       fullPath: '/labels'
-      preLoaderRoute: typeof AppLabelsRouteImport
-      parentRoute: typeof AppRoute
+      preLoaderRoute: typeof AuthedAppLabelsRouteImport
+      parentRoute: typeof AuthedAppRoute
     }
-    '/_app/products': {
-      id: '/_app/products'
+    '/_authed/_app/products': {
+      id: '/_authed/_app/products'
       path: '/products'
       fullPath: '/products'
-      preLoaderRoute: typeof AppProductsRouteImport
-      parentRoute: typeof AppRoute
+      preLoaderRoute: typeof AuthedAppProductsRouteImport
+      parentRoute: typeof AuthedAppRoute
     }
-    '/_app/purchases': {
-      id: '/_app/purchases'
+    '/_authed/_app/purchases': {
+      id: '/_authed/_app/purchases'
       path: '/purchases'
       fullPath: '/purchases'
-      preLoaderRoute: typeof AppPurchasesRouteImport
-      parentRoute: typeof AppRoute
+      preLoaderRoute: typeof AuthedAppPurchasesRouteImport
+      parentRoute: typeof AuthedAppRoute
     }
-    '/_app/reports': {
-      id: '/_app/reports'
+    '/_authed/_app/reports': {
+      id: '/_authed/_app/reports'
       path: '/reports'
       fullPath: '/reports'
-      preLoaderRoute: typeof AppReportsRouteImport
-      parentRoute: typeof AppRoute
+      preLoaderRoute: typeof AuthedAppReportsRouteImport
+      parentRoute: typeof AuthedAppRoute
     }
-    '/_app/settings': {
-      id: '/_app/settings'
+    '/_authed/_app/settings': {
+      id: '/_authed/_app/settings'
       path: '/settings'
       fullPath: '/settings'
-      preLoaderRoute: typeof AppSettingsRouteImport
-      parentRoute: typeof AppRoute
+      preLoaderRoute: typeof AuthedAppSettingsRouteImport
+      parentRoute: typeof AuthedAppRoute
     }
-    '/_app/stock': {
-      id: '/_app/stock'
+    '/_authed/_app/stock': {
+      id: '/_authed/_app/stock'
       path: '/stock'
       fullPath: '/stock'
-      preLoaderRoute: typeof AppStockRouteImport
-      parentRoute: typeof AppRoute
+      preLoaderRoute: typeof AuthedAppStockRouteImport
+      parentRoute: typeof AuthedAppRoute
     }
-    '/_app/suppliers': {
-      id: '/_app/suppliers'
+    '/_authed/_app/suppliers': {
+      id: '/_authed/_app/suppliers'
       path: '/suppliers'
       fullPath: '/suppliers'
-      preLoaderRoute: typeof AppSuppliersRouteImport
-      parentRoute: typeof AppRoute
+      preLoaderRoute: typeof AuthedAppSuppliersRouteImport
+      parentRoute: typeof AuthedAppRoute
     }
   }
 }
 
-interface AppRouteChildren {
-  AppBillsRoute: typeof AppBillsRoute
-  AppCashRoute: typeof AppCashRoute
-  AppCatalogRoute: typeof AppCatalogRoute
-  AppCustomersRoute: typeof AppCustomersRoute
-  AppLabelsRoute: typeof AppLabelsRoute
-  AppProductsRoute: typeof AppProductsRoute
-  AppPurchasesRoute: typeof AppPurchasesRoute
-  AppReportsRoute: typeof AppReportsRoute
-  AppSettingsRoute: typeof AppSettingsRoute
-  AppStockRoute: typeof AppStockRoute
-  AppSuppliersRoute: typeof AppSuppliersRoute
-  AppIndexRoute: typeof AppIndexRoute
+interface AuthedAppRouteChildren {
+  AuthedAppBillsRoute: typeof AuthedAppBillsRoute
+  AuthedAppCashRoute: typeof AuthedAppCashRoute
+  AuthedAppCatalogRoute: typeof AuthedAppCatalogRoute
+  AuthedAppCustomersRoute: typeof AuthedAppCustomersRoute
+  AuthedAppLabelsRoute: typeof AuthedAppLabelsRoute
+  AuthedAppProductsRoute: typeof AuthedAppProductsRoute
+  AuthedAppPurchasesRoute: typeof AuthedAppPurchasesRoute
+  AuthedAppReportsRoute: typeof AuthedAppReportsRoute
+  AuthedAppSettingsRoute: typeof AuthedAppSettingsRoute
+  AuthedAppStockRoute: typeof AuthedAppStockRoute
+  AuthedAppSuppliersRoute: typeof AuthedAppSuppliersRoute
+  AuthedAppIndexRoute: typeof AuthedAppIndexRoute
 }
 
-const AppRouteChildren: AppRouteChildren = {
-  AppBillsRoute: AppBillsRoute,
-  AppCashRoute: AppCashRoute,
-  AppCatalogRoute: AppCatalogRoute,
-  AppCustomersRoute: AppCustomersRoute,
-  AppLabelsRoute: AppLabelsRoute,
-  AppProductsRoute: AppProductsRoute,
-  AppPurchasesRoute: AppPurchasesRoute,
-  AppReportsRoute: AppReportsRoute,
-  AppSettingsRoute: AppSettingsRoute,
-  AppStockRoute: AppStockRoute,
-  AppSuppliersRoute: AppSuppliersRoute,
-  AppIndexRoute: AppIndexRoute,
+const AuthedAppRouteChildren: AuthedAppRouteChildren = {
+  AuthedAppBillsRoute: AuthedAppBillsRoute,
+  AuthedAppCashRoute: AuthedAppCashRoute,
+  AuthedAppCatalogRoute: AuthedAppCatalogRoute,
+  AuthedAppCustomersRoute: AuthedAppCustomersRoute,
+  AuthedAppLabelsRoute: AuthedAppLabelsRoute,
+  AuthedAppProductsRoute: AuthedAppProductsRoute,
+  AuthedAppPurchasesRoute: AuthedAppPurchasesRoute,
+  AuthedAppReportsRoute: AuthedAppReportsRoute,
+  AuthedAppSettingsRoute: AuthedAppSettingsRoute,
+  AuthedAppStockRoute: AuthedAppStockRoute,
+  AuthedAppSuppliersRoute: AuthedAppSuppliersRoute,
+  AuthedAppIndexRoute: AuthedAppIndexRoute,
 }
 
-const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
+const AuthedAppRouteWithChildren = AuthedAppRoute._addFileChildren(
+  AuthedAppRouteChildren,
+)
+
+interface AuthedRouteChildren {
+  AuthedAppRoute: typeof AuthedAppRouteWithChildren
+  AuthedSellRoute: typeof AuthedSellRoute
+}
+
+const AuthedRouteChildren: AuthedRouteChildren = {
+  AuthedAppRoute: AuthedAppRouteWithChildren,
+  AuthedSellRoute: AuthedSellRoute,
+}
+
+const AuthedRouteWithChildren =
+  AuthedRoute._addFileChildren(AuthedRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
-  AppRoute: AppRouteWithChildren,
-  SellRoute: SellRoute,
+  AuthedRoute: AuthedRouteWithChildren,
+  LoginRoute: LoginRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
