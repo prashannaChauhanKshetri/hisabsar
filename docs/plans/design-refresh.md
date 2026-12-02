@@ -1,6 +1,8 @@
 # Design refresh: teal + gold palette and card layout
 
-Status: **approved 2026-12-02**: dark text on gold; Log out in the sidebar profile card.
+Status: **built 2026-12-02** (steps 1–3). Approved with dark text on gold and Log out in the sidebar
+profile card. One deviation: the profile card is one row, not tall, so all nav items fit on a
+1366×768 laptop.
 
 References from the owner (2026-12-02): the ServePoint POS concept (dashboard, settings, bills,
 categories, checkout) and two screens from ChhapaKhata (quotation PDF, staff form). The images stay

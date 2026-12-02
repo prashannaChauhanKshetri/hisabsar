@@ -1,0 +1,32 @@
+/* Menu panel: fixed width on desktop, full width above the content on phones. */
+@media (min-width: $mantine-breakpoint-md) {
+  .grid {
+    grid-template-columns: 16rem minmax(0, 1fr);
+  }
+}
+
+.navLink {
+  border-radius: var(--mantine-radius-md);
+  color: var(--hs-text);
+}
+
+/* Reference: the chosen section is bold on a lighter surface, not a gold pill (gold = main nav). */
+.navLink[data-active] {
+  background: var(--hs-surface);
+  color: var(--hs-text);
+  font-weight: 600;
+}
+
+/* One setting per row, divided by a hairline, label left and control right (reference). */
+.row {
+  padding-block: var(--mantine-spacing-md);
+  border-bottom: 1px solid var(--hs-border);
+}
+
+.row:first-child {
+  border-top: 1px solid var(--hs-border);
+}
+
+.clickable {
+  cursor: pointer;
+}

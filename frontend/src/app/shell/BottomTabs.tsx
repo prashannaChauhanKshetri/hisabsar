@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { moduleByKey, modules, phoneTabs } from '../navigation';
 import classes from './BottomTabs.module.css';
 import { ProfileCard } from './ProfileCard';
-import { RouterNavLink } from './RouterLinks';
+import { RouterNavLink } from '@/components/ui/RouterLinks';
 import sidebarClasses from './Sidebar.module.css';
 
 /** Phone navigation: Home, Sell, Stock, Bills, and More (a bottom sheet with every other module). */

@@ -35,3 +35,15 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+/* Switch (reference: gold when on, light gold when off). Unlayered rules beat Mantine's layer, so
+   the "off" style targets only the unchecked state, and the checked state keeps its gold. */
+.mantine-Switch-input:not(:checked) + .mantine-Switch-track {
+  --switch-bg: var(--hs-primary-soft);
+  /* Light gold alone is 1.6:1 on cream: the outline makes "off" visible (WCAG 1.4.11). */
+  box-shadow: inset 0 0 0 1px var(--hs-control-border);
+}
+
+.mantine-Switch-input:focus-visible + .mantine-Switch-track {
+  outline-color: var(--hs-focus-ring);
+}
