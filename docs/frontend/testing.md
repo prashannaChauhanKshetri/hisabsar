@@ -8,6 +8,7 @@
 | Lint rules | ESLint `RuleTester` | `eslint/*.test.js` | `make test` |
 | End to end | Playwright + axe-core | `tests/e2e/*.spec.ts` | `make e2e` |
 | Types | `tsc` | everything | `make typecheck` |
+| Components | Storybook 10 + a11y addon | `src/components/**/*.stories.tsx` | `make storybook` |
 
 ## Why
 
@@ -42,6 +43,14 @@ Every touch project checks that each visible control in the header, navigation a
 
 The app is served at `http://femina.localhost:5173`. Chromium resolves `*.localhost` itself, so no
 hosts-file change is needed.
+
+### Storybook
+
+Every `components/ui` component has stories. The toolbar switches **Theme** (light/dark), **Touch**
+(48 px targets) and **Language** (en/ne) through the same per-device settings the app uses, so a
+story looks exactly like the component in the app. The a11y panel runs axe on each story. Telemetry
+is off. Storybook 11.0.0 was one day old when this was set up, so 10.6.9 is pinned until 11 has a
+patch release and has passed pnpm's release-age gate.
 
 ### Writing a test
 
