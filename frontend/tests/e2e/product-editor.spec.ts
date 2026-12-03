@@ -80,6 +80,26 @@ test.describe('product editor', () => {
     await expectNoSeriousA11yIssues(page);
   });
 
+  test('a product switched off leaves the list but is kept under "Not on sale"', async ({
+    page,
+  }) => {
+    const { code, name } = await createAndOpen(page);
+    await page.getByRole('tab', { name: 'Details' }).click();
+    await page.getByRole('switch', { name: /^On sale/ }).click();
+    await page.getByRole('button', { name: 'Save changes' }).click();
+    await expect(page.getByText('Changes saved')).toBeVisible();
+
+    await page.goto('/products');
+    await page.getByRole('textbox', { name: /^Search by name/ }).fill(code);
+    await expect(page.getByRole('heading', { name: 'Nothing matches' })).toBeVisible();
+    await page.getByText('Not on sale', { exact: true }).click();
+    const item = page.getByRole('list', { name: 'Products' }).getByRole('listitem');
+    await expect(item).toContainText(name);
+    await expect(item).toContainText('Not on sale');
+    await screenshot(page, 'products-not-on-sale');
+    await expectNoSeriousA11yIssues(page);
+  });
+
   test('an unknown product says so', async ({ page }) => {
     await page.goto('/products/0193b0a2-7c1e-7d42-9a51-6f0c2e4b9d10');
     await expect(page.getByText('This product was not found.', { exact: false })).toBeVisible();

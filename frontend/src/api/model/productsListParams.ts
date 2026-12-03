@@ -7,6 +7,8 @@
  */
 
 export type ProductsListParams = {
+  /** false: only products switched off (not on sale). Default true. */
+  active?: boolean;
   category?: string;
   cursor?: string;
   limit?: number;

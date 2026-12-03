@@ -54,6 +54,15 @@ export function ProductCard({ product, categoryName, options }: ProductCardProps
             {name}
           </RouterAnchor>
           <Group gap="xs">
+            {!product.isActive && (
+              <Badge
+                variant="outline"
+                tt="none"
+                styles={{ root: { color: hs('text2'), borderColor: hs('controlBorder') } }}
+              >
+                {t('products.notOnSale')}
+              </Badge>
+            )}
             {categoryName && (
               <Badge variant="light" color="teal" tt="none">
                 {categoryName}

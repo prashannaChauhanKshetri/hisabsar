@@ -144,6 +144,12 @@ class ProductsView(APIView):
         parameters=[
             OpenApiParameter("search", str, required=False, description="Name, code or barcode"),
             OpenApiParameter("category", str, required=False),
+            OpenApiParameter(
+                "active",
+                bool,
+                required=False,
+                description="false: only products switched off (not on sale). Default true.",
+            ),
             OpenApiParameter("cursor", str, required=False),
             OpenApiParameter("limit", int, required=False),
         ],
@@ -154,6 +160,7 @@ class ProductsView(APIView):
             _tenant(request),
             search=request.query_params.get("search", "").strip(),
             category_id=request.query_params.get("category") or None,
+            active=request.query_params.get("active", "true").lower() != "false",
         )
         paginator = HisabsarCursorPagination()
         page = paginator.paginate_queryset(qs, request, view=self) or []

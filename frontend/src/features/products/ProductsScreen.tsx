@@ -1,4 +1,13 @@
-import { Button, Card, Group, Select, Skeleton, Stack, TextInput } from '@mantine/core';
+import {
+  Button,
+  Card,
+  Group,
+  SegmentedControl,
+  Select,
+  Skeleton,
+  Stack,
+  TextInput,
+} from '@mantine/core';
 import { useDebouncedValue } from '@mantine/hooks';
 import { IconCloudOff, IconPlus, IconSearch, IconShirt } from '@tabler/icons-react';
 import { useState } from 'react';
@@ -18,11 +27,14 @@ export function ProductsScreen() {
   const [search, setSearch] = useState('');
   const [debounced] = useDebouncedValue(search.trim(), 250);
   const [category, setCategory] = useState<string | null>(null);
+  // Products switched off ("not on sale") are kept, never deleted; they are listed on their own.
+  const [onSale, setOnSale] = useState<'yes' | 'no'>('yes');
   const categories = useCategoriesList();
   const options = useOptionsList();
   const pages = useProductPages({
     ...(debounced ? { search: debounced } : {}),
     ...(category ? { category } : {}),
+    ...(onSale === 'no' ? { active: false } : {}),
   });
   const products = pages.data?.pages.flatMap((p) => p.results) ?? [];
   const filtered = Boolean(debounced || category);
@@ -58,6 +70,17 @@ export function ProductsScreen() {
           value={category}
           onChange={setCategory}
         />
+        <SegmentedControl
+          aria-label={t('products.statusFilter')}
+          data={[
+            { value: 'yes', label: t('products.active') },
+            { value: 'no', label: t('products.notOnSale') },
+          ]}
+          value={onSale}
+          onChange={(v) => {
+            setOnSale(v === 'no' ? 'no' : 'yes');
+          }}
+        />
       </Group>
 
       {pages.isPending ? (
@@ -81,7 +104,13 @@ export function ProductsScreen() {
         </Card>
       ) : products.length === 0 ? (
         <Card>
-          {filtered ? (
+          {onSale === 'no' && !filtered ? (
+            <EmptyState
+              icon={IconShirt}
+              title={t('products.noneOffTitle')}
+              description={t('products.noneOffBody')}
+            />
+          ) : filtered ? (
             <EmptyState
               icon={IconSearch}
               title={t('products.noResultsTitle')}

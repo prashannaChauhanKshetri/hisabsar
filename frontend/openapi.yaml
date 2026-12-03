@@ -202,6 +202,11 @@ paths:
       operationId: productsList
       parameters:
       - in: query
+        name: active
+        schema:
+          type: boolean
+        description: 'false: only products switched off (not on sale). Default true.'
+      - in: query
         name: category
         schema:
           type: string
