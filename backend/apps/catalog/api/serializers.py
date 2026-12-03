@@ -4,6 +4,8 @@ from typing import Any
 
 from rest_framework import serializers
 
+from apps.inventory.models import StockMovement
+
 from ..models import OptionValue
 
 MAX_VARIANTS_PER_REQUEST = 200  # e.g. 8 sizes x 25 colours; bigger grids are surely a mistake
@@ -104,7 +106,9 @@ class VariantUpdateSerializer(serializers.Serializer[Any]):
 
 class MovementSerializer(serializers.Serializer[Any]):
     id = serializers.UUIDField()
-    kind = serializers.CharField()
+    kind = serializers.ChoiceField(
+        choices=StockMovement.Kind.choices
+    )  # an enum, so the UI can translate it
     qtyDelta = serializers.IntegerField(source="qty_delta")
     reason = serializers.CharField()
     sourceType = serializers.CharField(source="source_type")

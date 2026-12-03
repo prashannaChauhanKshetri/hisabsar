@@ -5,10 +5,11 @@
  * Generated from the Django code (make schema). Do not edit by hand.
  * OpenAPI spec version: 0.1.0
  */
+import type { MovementKind } from './movementKind';
 
 export interface Movement {
   id: string;
-  kind: string;
+  kind: MovementKind;
   qtyDelta: number;
   reason: string;
   sourceType: string;

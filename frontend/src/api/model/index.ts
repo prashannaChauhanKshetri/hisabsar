@@ -8,11 +8,12 @@
 
 export * from './category';
 export * from './categoryRequest';
-export * from './kindEnum';
 export * from './loginRequest';
 export * from './movement';
+export * from './movementKind';
 export * from './movementPage';
 export * from './option';
+export * from './optionKindEnum';
 export * from './optionRequest';
 export * from './optionsListKind';
 export * from './optionsListParams';

@@ -5,11 +5,11 @@
  * Generated from the Django code (make schema). Do not edit by hand.
  * OpenAPI spec version: 0.1.0
  */
-import type { KindEnum } from './kindEnum';
+import type { OptionKindEnum } from './optionKindEnum';
 
 export interface Option {
   readonly id: string;
-  kind: KindEnum;
+  kind: OptionKindEnum;
   /** @maxLength 40 */
   value: string;
   hex?: string;

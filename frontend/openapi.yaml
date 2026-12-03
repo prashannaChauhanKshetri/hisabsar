@@ -513,14 +513,6 @@ components:
           maxLength: 80
       required:
       - name
-    KindEnum:
-      enum:
-      - size
-      - colour
-      type: string
-      description: |-
-        * `size` - Size
-        * `colour` - Colour
     LoginRequest:
       type: object
       properties:
@@ -543,7 +535,7 @@ components:
           type: string
           format: uuid
         kind:
-          type: string
+          $ref: '#/components/schemas/MovementKind'
         qtyDelta:
           type: integer
         reason:
@@ -560,6 +552,24 @@ components:
       - qtyDelta
       - reason
       - sourceType
+    MovementKind:
+      enum:
+      - OPENING
+      - PURCHASE
+      - SALE
+      - RETURN
+      - ADJUSTMENT
+      - COUNT_CORRECTION
+      - CANCEL_REVERSAL
+      type: string
+      description: |-
+        * `OPENING` - Opening
+        * `PURCHASE` - Purchase
+        * `SALE` - Sale
+        * `RETURN` - Return
+        * `ADJUSTMENT` - Adjustment
+        * `COUNT_CORRECTION` - Count Correction
+        * `CANCEL_REVERSAL` - Cancel Reversal
     MovementPage:
       type: object
       properties:
@@ -589,7 +599,7 @@ components:
           format: uuid
           readOnly: true
         kind:
-          $ref: '#/components/schemas/KindEnum'
+          $ref: '#/components/schemas/OptionKindEnum'
         value:
           type: string
           maxLength: 40
@@ -607,11 +617,19 @@ components:
       - kind
       - sortOrder
       - value
+    OptionKindEnum:
+      enum:
+      - size
+      - colour
+      type: string
+      description: |-
+        * `size` - Size
+        * `colour` - Colour
     OptionRequest:
       type: object
       properties:
         kind:
-          $ref: '#/components/schemas/KindEnum'
+          $ref: '#/components/schemas/OptionKindEnum'
         value:
           type: string
           minLength: 1
