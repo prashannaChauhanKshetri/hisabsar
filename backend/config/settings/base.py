@@ -27,6 +27,7 @@ INSTALLED_APPS = [
     "apps.audit",
     "apps.catalog",
     "apps.inventory",
+    "apps.sales",
 ]
 
 AUTH_USER_MODEL = "accounts.User"
@@ -127,6 +128,10 @@ SPECTACULAR_SETTINGS = {
     "ENUM_NAME_OVERRIDES": {
         "ProblemCode": "apps.core.problems.PROBLEM_CODES",
         "MovementKind": "apps.inventory.models.StockMovement.Kind",
+        "PushRefusalCode": "apps.sales.services.REFUSAL_CODES",
+        "VatMode": "apps.sales.models.Sale.VatMode",
+        "DiscountType": "apps.sales.models.Sale.DiscountType",
+        "PaymentMethod": "apps.sales.models.Payment.Method",
     },
 }
 

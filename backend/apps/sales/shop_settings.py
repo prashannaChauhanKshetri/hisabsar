@@ -1,0 +1,38 @@
+"""The shop's sales settings, kept in `Tenant.settings` (plan §7.2). Editing them arrives in 1C.2.
+
+Defaults are what Femina starts with (A7, A13): no VAT, and a bill prefix from the shop's address.
+"""
+
+import re
+from dataclasses import dataclass
+
+from apps.tenancy.models import Tenant
+
+from .pricing import MAX_VAT_RATE_BP, VAT_MODES, VatMode
+
+BILL_PREFIX = re.compile(r"^[A-Z0-9]{2,6}$")
+DEFAULT_VAT_RATE_BP = 1300  # 13 %, Nepal's standard rate; the owner can change it
+
+
+@dataclass(frozen=True)
+class ShopSettings:
+    vat_mode: VatMode
+    vat_rate_bp: int
+    bill_prefix: str  # "FEM" in FEM-R1-8384-000001; fixed once the first bill exists (S2)
+
+
+def default_bill_prefix(slug: str) -> str:
+    letters = re.sub(r"[^a-z0-9]", "", slug).upper()
+    return (letters[:3] or "BIL").ljust(2, "0")
+
+
+def shop_settings(tenant: Tenant) -> ShopSettings:
+    raw = tenant.settings or {}
+    mode = raw.get("vat_mode", "none")
+    rate = raw.get("vat_rate_bp", DEFAULT_VAT_RATE_BP)
+    prefix = raw.get("bill_prefix", "")
+    return ShopSettings(
+        vat_mode=mode if mode in VAT_MODES else "none",
+        vat_rate_bp=rate if isinstance(rate, int) and 0 <= rate <= MAX_VAT_RATE_BP else 0,
+        bill_prefix=prefix if BILL_PREFIX.match(prefix) else default_bill_prefix(tenant.slug),
+    )

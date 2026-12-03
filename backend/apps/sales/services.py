@@ -1,0 +1,269 @@
+"""Recording bills sent by counter devices (plan §8.1 step 6, §8.4).
+
+`push_sales` takes the device's outbox in order and answers per bill: saved, duplicate (already
+here: the push was a retry) or refused with a stable code. A refused bill stays on the device as
+"needs attention"; it is never dropped and never quietly "fixed" here.
+"""
+
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Literal
+from uuid import UUID
+
+from django.db import IntegrityError, transaction
+from django.db.models import F
+from django.db.models.functions import Greatest
+from django.utils import timezone
+
+from apps.accounts.models import User
+from apps.catalog.models import Variant
+from apps.core.bsdate import fiscal_year_of
+from apps.inventory.models import StockMovement
+from apps.inventory.services import MovementLine, record_movements
+from apps.tenancy.models import Register, Tenant
+
+from .models import BillSequence, Payment, Sale, SaleLine
+from .pricing import BillAmounts, Discount, LineInput, PricingError, VatMode, compute_bill
+from .shop_settings import shop_settings
+
+RefusalCode = Literal[
+    "bill_number_invalid",
+    "bill_number_taken",
+    "unknown_variant",
+    "invalid_discount",
+    "invalid_sale",
+    "totals_mismatch",
+    "payments_mismatch",
+]
+REFUSAL_CODES: tuple[RefusalCode, ...] = (
+    "bill_number_invalid",
+    "bill_number_taken",
+    "unknown_variant",
+    "invalid_discount",
+    "invalid_sale",
+    "totals_mismatch",
+    "payments_mismatch",
+)
+
+
+class SaleRefused(Exception):
+    def __init__(self, code: RefusalCode, message: str) -> None:
+        super().__init__(message)
+        self.code = code
+
+
+@dataclass(frozen=True)
+class LineIn:
+    variant_id: UUID
+    qty: int
+    unit_price_npr: int
+    discount: Discount | None = None
+
+
+@dataclass(frozen=True)
+class PaymentIn:
+    method: str
+    amount_npr: int
+    tendered_npr: int | None = None  # cash handed over; None = exact
+
+
+@dataclass(frozen=True)
+class TotalsIn:
+    """What the device computed and printed. Checked, never trusted."""
+
+    subtotal_npr: int
+    discount_npr: int
+    vat_npr: int
+    total_npr: int
+
+
+@dataclass(frozen=True)
+class SaleIn:
+    client_uuid: UUID
+    bill_no: str
+    seq: int
+    billed_at: datetime
+    vat_mode: VatMode
+    vat_rate_bp: int
+    bill_discount: Discount | None
+    lines: list[LineIn]
+    payments: list[PaymentIn]
+    totals: TotalsIn
+
+
+@dataclass(frozen=True)
+class PushResult:
+    client_uuid: UUID
+    status: Literal["saved", "duplicate", "refused"]
+    sale: Sale | None = None
+    code: RefusalCode | None = None
+
+
+def push_sales(
+    *, tenant: Tenant, user: User, register: Register, sales: list[SaleIn]
+) -> list[PushResult]:
+    """Record each bill in its own savepoint: one refused bill does not block the others."""
+    return [_push_one(tenant=tenant, user=user, register=register, data=data) for data in sales]
+
+
+def _existing(tenant: Tenant, client_uuid: UUID) -> Sale | None:
+    sale: Sale | None = Sale.objects.for_tenant(tenant).filter(client_uuid=client_uuid).first()
+    return sale
+
+
+def _push_one(*, tenant: Tenant, user: User, register: Register, data: SaleIn) -> PushResult:
+    found = _existing(tenant, data.client_uuid)
+    if found is not None:
+        return PushResult(data.client_uuid, "duplicate", found)
+    try:
+        with transaction.atomic():
+            sale = record_sale(tenant=tenant, user=user, register=register, data=data)
+    except SaleRefused as refused:
+        return PushResult(data.client_uuid, "refused", code=refused.code)
+    except IntegrityError:
+        # Another request saved the same bill a moment ago (a retry racing the first push), or a
+        # different bill already has this number (two devices set to the same register).
+        found = _existing(tenant, data.client_uuid)
+        if found is not None:
+            return PushResult(data.client_uuid, "duplicate", found)
+        return PushResult(data.client_uuid, "refused", code="bill_number_taken")
+    return PushResult(data.client_uuid, "saved", sale)
+
+
+def _check_payments(payments: list[PaymentIn], total_npr: int) -> list[Payment]:
+    methods = [p.method for p in payments]
+    if len(set(methods)) != len(methods) or not set(methods) <= set(Payment.Method.values):
+        raise SaleRefused("payments_mismatch", "Each payment method can be used once")
+    if sum(p.amount_npr for p in payments) != total_npr:
+        raise SaleRefused("payments_mismatch", "Payments do not add up to the total")
+    rows = []
+    for p in payments:
+        tendered = p.amount_npr if p.tendered_npr is None else p.tendered_npr
+        if p.amount_npr <= 0 or tendered < p.amount_npr:
+            raise SaleRefused("payments_mismatch", "Payment amounts are not valid")
+        if p.method != Payment.Method.CASH and tendered != p.amount_npr:
+            raise SaleRefused("payments_mismatch", "Only cash can have change")
+        rows.append(
+            Payment(
+                method=p.method,
+                amount_npr=p.amount_npr,
+                tendered_npr=tendered,
+                change_npr=tendered - p.amount_npr,
+            )
+        )
+    return rows
+
+
+def _compute(data: SaleIn) -> BillAmounts:
+    try:
+        bill = compute_bill(
+            [LineInput(line.unit_price_npr, line.qty, line.discount) for line in data.lines],
+            bill_discount=data.bill_discount,
+            vat_mode=data.vat_mode,
+            vat_rate_bp=data.vat_rate_bp,
+        )
+    except PricingError as error:
+        raise SaleRefused(error.code, str(error)) from error
+    t = data.totals
+    if (bill.subtotal_npr, bill.discount_npr, bill.vat_npr, bill.total_npr) != (
+        t.subtotal_npr,
+        t.discount_npr,
+        t.vat_npr,
+        t.total_npr,
+    ):
+        raise SaleRefused("totals_mismatch", "The bill's totals do not add up")
+    return bill
+
+
+@transaction.atomic
+def record_sale(*, tenant: Tenant, user: User, register: Register, data: SaleIn) -> Sale:
+    """One bill: check it, then write it, its lines, payments, stock and the bill counter."""
+    fiscal_year = fiscal_year_of(data.billed_at)
+    expected_no = (
+        f"{shop_settings(tenant).bill_prefix}-{register.code}-{fiscal_year.code}-{data.seq:06d}"
+    )
+    if data.seq < 1 or data.bill_no != expected_no:
+        raise SaleRefused("bill_number_invalid", f"Expected bill number {expected_no}")
+
+    variants: dict[UUID, Variant] = {
+        v.pk: v
+        for v in Variant.objects.for_tenant(tenant)
+        .select_related("product")
+        .filter(pk__in={line.variant_id for line in data.lines})
+    }
+    if any(line.variant_id not in variants for line in data.lines):
+        raise SaleRefused("unknown_variant", "An item on the bill is not in this shop")
+
+    bill = _compute(data)
+    payments = _check_payments(data.payments, bill.total_npr)
+
+    sale: Sale = Sale.objects.create(
+        tenant=tenant,
+        created_by=user,
+        outlet=register.outlet,
+        register=register,
+        client_uuid=data.client_uuid,
+        bill_no=data.bill_no,
+        fiscal_year_bs=fiscal_year.code,
+        seq=data.seq,
+        vat_mode=data.vat_mode,
+        vat_rate_bp=data.vat_rate_bp,
+        bill_discount_type=data.bill_discount.type if data.bill_discount else "",
+        bill_discount_value=data.bill_discount.value if data.bill_discount else 0,
+        subtotal_npr=bill.subtotal_npr,
+        discount_npr=bill.discount_npr,
+        vat_npr=bill.vat_npr,
+        total_npr=bill.total_npr,
+        billed_at=data.billed_at,
+    )
+    SaleLine.objects.bulk_create(
+        SaleLine(
+            tenant=tenant,
+            created_by=user,
+            sale=sale,
+            variant=variants[line.variant_id],
+            position=position,
+            product_name=variants[line.variant_id].product.name,
+            product_code=variants[line.variant_id].product.code,
+            size=variants[line.variant_id].size,
+            colour=variants[line.variant_id].colour,
+            qty=line.qty,
+            unit_price_npr=line.unit_price_npr,
+            unit_cost_npr=variants[line.variant_id].cost_npr,
+            discount_type=line.discount.type if line.discount else "",
+            discount_value=line.discount.value if line.discount else 0,
+            line_discount_npr=amounts.line_discount_npr,
+            bill_discount_npr=amounts.bill_discount_npr,
+            vat_npr=amounts.vat_npr,
+            total_npr=amounts.total_npr,
+        )
+        for position, (line, amounts) in enumerate(zip(data.lines, bill.lines, strict=True))
+    )
+    for payment in payments:
+        payment.tenant = tenant
+        payment.created_by = user
+        payment.sale = sale
+    Payment.objects.bulk_create(payments)
+
+    # Selling more than the recorded stock is allowed (P8): the item is already in the bag.
+    record_movements(
+        tenant=tenant,
+        user=user,
+        outlet=register.outlet,
+        lines=[
+            MovementLine(variants[line.variant_id], -line.qty, variants[line.variant_id].cost_npr)
+            for line in data.lines
+        ],
+        kind=StockMovement.Kind.SALE,
+        source=sale,
+        occurred_at=data.billed_at,
+    )
+
+    BillSequence.objects.bulk_create(
+        [BillSequence(tenant=tenant, register=register, fiscal_year_bs=fiscal_year.code)],
+        ignore_conflicts=True,
+    )
+    BillSequence.objects.for_tenant(tenant).filter(
+        register=register, fiscal_year_bs=fiscal_year.code
+    ).update(last_seq=Greatest(F("last_seq"), data.seq), updated_at=timezone.now())
+    return sale
