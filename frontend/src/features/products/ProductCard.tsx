@@ -51,8 +51,9 @@ export function ProductCard({ product, categoryName, options }: ProductCardProps
             </ThemeIcon>
           )}
           <Stack gap={4} miw={0}>
-            <Text size="sm" c={hs('text3')} className="hs-num">
-              {product.code}
+            <Text size="sm" c={hs('text3')}>
+              <span className="hs-num">{product.code}</span>
+              {product.fabric && ` · ${product.fabric}`}
             </Text>
             {/* The one link in the card; its ::after covers the whole card, so a tap anywhere opens it. */}
             <RouterAnchor

@@ -21,6 +21,9 @@ test.describe('products', () => {
     await page.getByRole('textbox', { name: 'Name', exact: true }).fill(`Cotton kurta ${code}`);
     await page.getByRole('combobox', { name: 'Category' }).click();
     await page.getByRole('option', { name: 'Indian Kurtha' }).click();
+    // Fabric suggests the common ones and also takes free text.
+    await page.getByRole('combobox', { name: 'Fabric' }).fill('Ray');
+    await page.getByRole('option', { name: 'Rayon' }).click();
     for (const option of ['S', 'M', 'Black', 'Maroon']) {
       await page.getByText(option, { exact: true }).click();
     }
@@ -46,6 +49,7 @@ test.describe('products', () => {
     const items = page.getByRole('list', { name: 'Products' }).getByRole('listitem');
     await expect(items).toHaveCount(1);
     await expect(items).toContainText(`Cotton kurta ${code}`);
+    await expect(items).toContainText(`${code} · Rayon`);
     await expect(items).toContainText('NPR 1,500');
     await expect(items).toContainText('3 in stock · 4 variants');
     await screenshot(page, 'products');

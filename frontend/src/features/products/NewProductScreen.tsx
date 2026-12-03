@@ -15,6 +15,7 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { RouterActionIcon, RouterButton } from '@/components/ui/RouterLinks';
 
 import { CategorySelect } from './CategorySelect';
+import { FabricInput } from './FabricInput';
 import { OptionPicker } from './OptionPicker';
 import { VariantGrid } from './VariantGrid';
 import { type Cell, cellsMissingPrice, fillPrice, gridPairs, toVariants } from './variant-grid';
@@ -31,7 +32,13 @@ export function NewProductScreen({ canSeeCost }: NewProductScreenProps) {
   const queryClient = useQueryClient();
   const create = useProductsCreate();
   const form = useForm({
-    initialValues: { code: '', name: '', nameNe: '', categoryId: null as string | null },
+    initialValues: {
+      code: '',
+      name: '',
+      nameNe: '',
+      categoryId: null as string | null,
+      fabric: '',
+    },
     validate: {
       code: (v) => (v.trim() ? null : t('products.codeRequired')),
       name: (v) => (v.trim() ? null : t('products.nameRequired')),
@@ -54,6 +61,7 @@ export function NewProductScreen({ canSeeCost }: NewProductScreenProps) {
           name: values.name.trim(),
           nameNe: values.nameNe.trim(),
           categoryId: values.categoryId,
+          fabric: values.fabric.trim(),
           variants: toVariants(cells, pairs, canSeeCost ? cost : null),
         },
       },
@@ -110,8 +118,6 @@ export function NewProductScreen({ canSeeCost }: NewProductScreenProps) {
                 maxLength={120}
                 {...form.getInputProps('name')}
               />
-            </Group>
-            <Group grow align="flex-start" wrap="wrap">
               <TextInput
                 miw="12rem"
                 lang="ne"
@@ -119,10 +125,18 @@ export function NewProductScreen({ canSeeCost }: NewProductScreenProps) {
                 maxLength={120}
                 {...form.getInputProps('nameNe')}
               />
+            </Group>
+            <Group grow align="flex-start" wrap="wrap">
               <CategorySelect
                 value={form.values.categoryId}
                 onChange={(id) => {
                   form.setFieldValue('categoryId', id);
+                }}
+              />
+              <FabricInput
+                value={form.values.fabric}
+                onChange={(fabric) => {
+                  form.setFieldValue('fabric', fabric);
                 }}
               />
             </Group>

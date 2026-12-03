@@ -41,6 +41,7 @@ const product: Product = {
   name: 'Cotton kurta',
   nameNe: '',
   categoryId: null,
+  fabric: '',
   description: '',
   isActive: true,
   showOnline: false,
@@ -70,12 +71,25 @@ async function renderCard(shown: Product = product) {
   await screen.findByRole('link', { name: 'Cotton kurta' });
 }
 
+/** The small line above the name: the design code, then the fabric. */
+const codeLine = () => screen.getByText('A-12', { selector: 'span' }).parentElement;
+
 describe('ProductCard', () => {
   it('lists sizes and colours in the shop order, whatever order the variants were made in', async () => {
     await renderCard();
     expect(screen.getByText('S · M')).toBeInTheDocument();
     const swatches = screen.getAllByRole('img').map((el) => el.getAttribute('aria-label'));
     expect(swatches).toEqual(['Black', 'Maroon']);
+  });
+
+  it('shows the fabric next to the design code', async () => {
+    await renderCard({ ...product, fabric: 'Rayon' });
+    expect(codeLine()).toHaveTextContent(/^A-12 · Rayon$/);
+  });
+
+  it('shows only the design code when the fabric is not set', async () => {
+    await renderCard();
+    expect(codeLine()).toHaveTextContent(/^A-12$/);
   });
 
   it('shows the price range and the total stock', async () => {

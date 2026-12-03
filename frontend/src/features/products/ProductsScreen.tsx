@@ -21,7 +21,7 @@ import { RouterButton } from '@/components/ui/RouterLinks';
 import { useProductPages } from './api';
 import { ProductCard } from './ProductCard';
 
-/** Products: search (name, code or a scanned barcode), filter by category, load more. */
+/** Products: search (name, code, fabric or a scanned barcode), filter by category, load more. */
 export function ProductsScreen() {
   const { t } = useTranslation();
   const [search, setSearch] = useState('');

@@ -123,7 +123,7 @@ export const ne: Messages<typeof en> = {
   products: {
     title: 'सामानहरू',
     add: 'सामान थप्नुहोस्',
-    search: 'नाम, कोड वा बारकोडले खोज्नुहोस्',
+    search: 'नाम, कोड, कपडा वा बारकोडले खोज्नुहोस्',
     allCategories: 'सबै वर्ग',
     emptyTitle: 'अझै कुनै सामान छैन',
     emptyBody: 'बिक्री सुरु गर्न पहिलो सामान साइज र रङसहित थप्नुहोस्।',
@@ -144,6 +144,8 @@ export const ne: Messages<typeof en> = {
     category: 'वर्ग',
     noCategory: 'वर्ग छैन',
     newCategory: 'नयाँ वर्ग',
+    fabric: 'कपडा',
+    fabricPlaceholder: 'जस्तै Cotton, Rayon, Georgette',
     sizesAndColours: 'साइज र रङ',
     sizesAndColoursHelp: 'यो डिजाइन कुन साइज र रङमा छ छान्नुहोस्। एउटै सामान भए दुवै खाली छोड्नुहोस्।',
     sizes: 'साइज',

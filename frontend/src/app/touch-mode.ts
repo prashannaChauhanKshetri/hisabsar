@@ -32,6 +32,7 @@ export const touchThemeOverride = createTheme({
     PinInput: { defaultProps: { size: 'lg' } },
     NumberInput: { defaultProps: { size: 'lg' } },
     Select: { defaultProps: { size: 'lg' } },
+    Autocomplete: { defaultProps: { size: 'lg' } },
     SegmentedControl: { defaultProps: { size: 'lg' } },
     ActionIcon: { defaultProps: { size: TOUCH_TARGET } },
     // Mantine's largest Chip is 40 px tall.

@@ -119,7 +119,7 @@ export const en = {
   products: {
     title: 'Products',
     add: 'Add product',
-    search: 'Search by name, code or barcode',
+    search: 'Search by name, code, fabric or barcode',
     allCategories: 'All categories',
     emptyTitle: 'No products yet',
     emptyBody: 'Add your first product with its sizes and colours to start selling.',
@@ -140,6 +140,8 @@ export const en = {
     category: 'Category',
     noCategory: 'No category',
     newCategory: 'New category',
+    fabric: 'Fabric',
+    fabricPlaceholder: 'e.g. Cotton, Rayon, Georgette',
     sizesAndColours: 'Sizes and colours',
     sizesAndColoursHelp: 'Pick what this design comes in. Leave both empty for a single item.',
     sizes: 'Sizes',

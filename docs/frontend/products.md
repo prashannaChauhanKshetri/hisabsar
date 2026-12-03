@@ -7,10 +7,11 @@
 
 | File                                      | Does                                                                                       |
 | ----------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `ProductsScreen.tsx`                      | The list: search (name, design code or a scanned barcode), category filter, "Load more"    |
-| `ProductCard.tsx`                         | One product: code, name, category, sizes, colour swatches, price range, stock              |
+| `ProductsScreen.tsx`                      | The list: search (name, code, fabric or a scanned barcode), category filter, "Load more"   |
+| `ProductCard.tsx`                         | One product: code and fabric, name, category, sizes, colour swatches, price, stock         |
 | `NewProductScreen.tsx`                    | Details, sizes × colours, then a price and opening stock per cell                          |
 | `OptionPicker.tsx` / `CategorySelect.tsx` | Pick sizes, colours or a category, or add a new one without leaving the form               |
+| `FabricInput.tsx`                         | The cloth (Cotton, Rayon, Georgette…): common ones suggested, any text accepted            |
 | `VariantGrid.tsx`                         | The grid: colours down, sizes across                                                       |
 | `variant-grid.ts`                         | The grid's rules as pure functions (cells, "same price for all", missing prices, payload)  |
 | `ProductEditorScreen.tsx`                 | One product: tabs "Sizes and colours" and "Details"                                        |
@@ -18,7 +19,7 @@
 | `VariantMoneyDialog.tsx`                  | Change a price (with a reason) or a cost                                                   |
 | `VariantHistoryDrawer.tsx`                | One variant's stock movements and price changes                                            |
 | `AddVariantsPanel.tsx`                    | New sizes or colours later, with the same grid                                             |
-| `ProductDetailsForm.tsx`                  | Name, Nepali name, category, on sale                                                       |
+| `ProductDetailsForm.tsx`                  | Name, Nepali name, category, fabric, on sale                                               |
 | `api.ts`                                  | Paged lists (products, movements, price changes) and cache updates after a save            |
 | `components/ui/MoneyInput.tsx`            | Shared amount input: whole rupees, lakh grouping, never a fraction or negative             |
 
@@ -26,6 +27,10 @@
 
 - **One grid instead of a form per variant.** A design comes in sizes and colours. The owner fills
   a 3 × 4 grid once, the way the notebook already looks, and gets 12 variants with barcodes.
+- **Fabric is free text with suggestions, not a managed list.** Customers ask for "cotton" or
+  "georgette" by name, so it is searchable and shown on the card. A shop has a handful of fabrics
+  and new ones are rare, so a settings screen for them would be overhead; the suggestions keep the
+  spelling consistent. It is per design, not per variant: one design is cut from one cloth.
 - **Save waits until every cell has a price** and says how many are missing (plan §12.5 rule 5:
   prevent errors). "Same price for all" fills the usual case in one step.
 - **Opening stock is typed in the grid** (P7): the server records it as `OPENING` stock movements.

@@ -10,13 +10,14 @@ import { ErrorAlert } from '@/components/ui/ErrorAlert';
 
 import { productSaved } from './api';
 import { CategorySelect } from './CategorySelect';
+import { FabricInput } from './FabricInput';
 
 interface ProductDetailsFormProps {
   product: Product;
   canEdit: boolean;
 }
 
-/** Name, Nepali name, category and "on sale". The design code is shown but fixed. */
+/** Name, Nepali name, category, fabric and "on sale". The design code is shown but fixed. */
 export function ProductDetailsForm({ product, canEdit }: ProductDetailsFormProps) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -26,13 +27,19 @@ export function ProductDetailsForm({ product, canEdit }: ProductDetailsFormProps
       name: product.name,
       nameNe: product.nameNe,
       categoryId: product.categoryId,
+      fabric: product.fabric,
       isActive: product.isActive,
     },
     validate: { name: (v) => (v.trim() ? null : t('products.nameRequired')) },
   });
 
   const submit = form.onSubmit((values) => {
-    const data = { ...values, name: values.name.trim(), nameNe: values.nameNe.trim() };
+    const data = {
+      ...values,
+      name: values.name.trim(),
+      nameNe: values.nameNe.trim(),
+      fabric: values.fabric.trim(),
+    };
     update.mutate(
       { productId: product.id, data },
       {
@@ -64,8 +71,6 @@ export function ProductDetailsForm({ product, canEdit }: ProductDetailsFormProps
             readOnly={!canEdit}
             {...form.getInputProps('name')}
           />
-        </Group>
-        <Group grow align="flex-start" wrap="wrap">
           <TextInput
             miw="12rem"
             lang="ne"
@@ -74,11 +79,20 @@ export function ProductDetailsForm({ product, canEdit }: ProductDetailsFormProps
             readOnly={!canEdit}
             {...form.getInputProps('nameNe')}
           />
+        </Group>
+        <Group grow align="flex-start" wrap="wrap">
           <CategorySelect
             disabled={!canEdit}
             value={form.values.categoryId}
             onChange={(id) => {
               form.setFieldValue('categoryId', id);
+            }}
+          />
+          <FabricInput
+            readOnly={!canEdit}
+            value={form.values.fabric}
+            onChange={(fabric) => {
+              form.setFieldValue('fabric', fabric);
             }}
           />
         </Group>
