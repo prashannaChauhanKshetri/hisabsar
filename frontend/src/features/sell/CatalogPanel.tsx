@@ -1,0 +1,182 @@
+import { Button, Kbd, Text, TextInput } from '@mantine/core';
+import { IconSearch } from '@tabler/icons-react';
+import { type RefObject, useDeferredValue, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import type { SyncProduct, SyncVariant } from '@/api/model';
+import { hs } from '@/app/tokens';
+import { EmptyState } from '@/components/ui/EmptyState';
+
+import { ProductTile } from './ProductTile';
+import { localName, matchProducts, MAX_RESULTS, variantByBarcode } from './search';
+import classes from './sell.module.css';
+import type { SellCatalog } from './use-sell-catalog';
+import { VariantPicker } from './VariantPicker';
+
+interface CatalogPanelProps {
+  catalog: SellCatalog;
+  onAdd: (variant: SyncVariant, product: SyncProduct) => void;
+  searchRef: RefObject<HTMLInputElement | null>;
+  /** Touch screens: no keyboard hints, and no focus jumps that would pop up the on-screen keyboard. */
+  touch: boolean;
+  className?: string | undefined;
+}
+
+/** The right side of the counter: search (name, code or barcode), category chips, product tiles. */
+export function CatalogPanel({ catalog, onAdd, searchRef, touch, className }: CatalogPanelProps) {
+  const { t, i18n } = useTranslation();
+  const [query, setQuery] = useState('');
+  const [categoryId, setCategoryId] = useState<string | null>(null);
+  const [unknownBarcode, setUnknownBarcode] = useState<string | null>(null);
+  const [picking, setPicking] = useState<SyncProduct | null>(null);
+  // Typing stays instant on a cheap tablet; the tiles catch up a frame later.
+  const deferredQuery = useDeferredValue(query);
+
+  // The counter's first job is finding an item, and a scanner types here too. Not on touch
+  // screens, where it would pop the on-screen keyboard over the catalog.
+  useEffect(() => {
+    if (!touch) searchRef.current?.focus();
+  }, [touch, searchRef]);
+
+  const found = matchProducts(catalog.products, deferredQuery, categoryId);
+  const shown = found.slice(0, MAX_RESULTS);
+  const productOf = (id: string) => catalog.products.find((p) => p.id === id);
+  const stockOf = (product: SyncProduct) =>
+    (catalog.variantsOf.get(product.id) ?? []).reduce((n, v) => n + catalog.onHand(v.id), 0);
+
+  const backToSearch = () => {
+    if (!touch) searchRef.current?.focus();
+  };
+
+  const pick = (product: SyncProduct) => {
+    const variants = catalog.variantsOf.get(product.id) ?? [];
+    if (variants.length === 1 && variants[0]) {
+      onAdd(variants[0], product);
+      backToSearch();
+    } else {
+      setPicking(product);
+    }
+  };
+
+  // Enter: a barcode adds its item at once (that is what a scanner sends); a search with one
+  // product left opens it.
+  const submit = () => {
+    const variant = variantByBarcode(catalog.allVariants, query);
+    const product = variant && productOf(variant.productId);
+    if (variant && product) {
+      onAdd(variant, product);
+      setQuery('');
+      return;
+    }
+    if (/^\d{4,}$/.test(query.trim())) {
+      setUnknownBarcode(query.trim());
+      return;
+    }
+    const matches = matchProducts(catalog.products, query, categoryId);
+    if (matches.length === 1 && matches[0]) pick(matches[0]);
+  };
+
+  const categoryButton = (id: string | null, label: string) => (
+    <Button
+      key={id ?? 'all'}
+      size={touch ? 'lg' : 'compact-md'}
+      radius="xl"
+      variant={categoryId === id ? 'filled' : 'default'}
+      aria-pressed={categoryId === id}
+      onClick={() => {
+        setCategoryId(id);
+      }}
+    >
+      {label}
+    </Button>
+  );
+
+  return (
+    <section className={`${classes.catalog} ${className ?? ''}`} aria-label={t('sell.searchLabel')}>
+      <TextInput
+        ref={searchRef}
+        type="search"
+        aria-label={t('sell.searchLabel')}
+        placeholder={t('sell.searchPlaceholder')}
+        leftSection={<IconSearch size={18} stroke={1.75} />}
+        rightSection={touch ? null : <Kbd size="xs">F2</Kbd>}
+        rightSectionWidth={44}
+        rightSectionPointerEvents="none"
+        value={query}
+        error={unknownBarcode && t('sell.barcodeUnknown', { code: unknownBarcode })}
+        onChange={(event) => {
+          setQuery(event.currentTarget.value);
+          setUnknownBarcode(null);
+        }}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') {
+            event.preventDefault();
+            submit();
+          }
+        }}
+        enterKeyHint="search"
+        autoComplete="off"
+      />
+
+      {catalog.categories.length > 0 && (
+        <div className={classes.chips} role="group" aria-label={t('sell.categories')}>
+          {categoryButton(null, t('sell.allCategories'))}
+          {catalog.categories.map((c) => categoryButton(c.id, localName(c, i18n.language)))}
+        </div>
+      )}
+
+      <div className={classes.results}>
+        {catalog.products.length === 0 ? (
+          <EmptyState
+            icon={IconSearch}
+            title={t('sell.noProductsTitle')}
+            description={t('sell.noProductsBody')}
+          />
+        ) : shown.length === 0 ? (
+          <EmptyState
+            icon={IconSearch}
+            title={t('sell.noResultsTitle', { query: deferredQuery.trim() })}
+            description={t('sell.noResultsBody')}
+          />
+        ) : (
+          <>
+            <ul className={classes.tiles}>
+              {shown.map((product) => (
+                <li key={product.id}>
+                  <ProductTile
+                    product={product}
+                    variants={catalog.variantsOf.get(product.id) ?? []}
+                    stock={stockOf(product)}
+                    onPick={pick}
+                  />
+                </li>
+              ))}
+            </ul>
+            {found.length > shown.length && (
+              <Text size="sm" c={hs('text2')} ta="center" mt="sm">
+                {t('sell.moreResults', { count: MAX_RESULTS })}
+              </Text>
+            )}
+          </>
+        )}
+      </div>
+
+      <VariantPicker
+        product={picking}
+        variants={picking ? (catalog.variantsOf.get(picking.id) ?? []) : []}
+        sizes={catalog.sizes}
+        colours={catalog.colours}
+        onHand={catalog.onHand}
+        onPick={(variant) => {
+          if (picking) onAdd(variant, picking);
+          setPicking(null);
+          backToSearch();
+        }}
+        onClose={() => {
+          setPicking(null);
+          backToSearch();
+        }}
+      />
+    </section>
+  );
+}

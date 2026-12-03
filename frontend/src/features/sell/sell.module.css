@@ -1,0 +1,285 @@
+/* The counter fills the screen under the top bar: cart on the left (40 %), catalog on the right
+   (60 %) from tablets up (plan §12.7.1). Each side scrolls on its own, so the Pay button never moves. */
+.counter {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--mantine-spacing-md);
+  height: calc(100dvh - var(--app-shell-header-height, 0px) - 2 * var(--mantine-spacing-md));
+
+  @mixin larger-than $mantine-breakpoint-md {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  }
+}
+
+/* ---- Catalog ---- */
+
+.catalog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+  min-height: 0;
+}
+
+/* Below md the phone bar covers the bottom of the catalog; leave room for it. */
+.catalogWithBar {
+  padding-bottom: calc(3.5rem + var(--mantine-spacing-md));
+}
+
+/* One row of category chips that scrolls sideways, instead of eating rows on a phone. */
+.chips {
+  display: flex;
+  gap: var(--mantine-spacing-xs);
+  overflow-x: auto;
+  flex-shrink: 0;
+  padding-bottom: rem(2px); /* room for the focus ring */
+  scrollbar-width: thin;
+}
+
+.chips > * {
+  flex-shrink: 0;
+}
+
+.results {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: rem(2px); /* room for the focus ring */
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: var(--mantine-spacing-sm);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: var(--mantine-radius-md);
+  background: var(--hs-surface-2);
+  border: 1px solid transparent;
+  text-align: start;
+
+  @mixin hover {
+    border-color: var(--hs-control-border);
+  }
+}
+
+.photo {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  background: var(--hs-surface);
+  color: var(--hs-text-3);
+}
+
+.photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Out of stock: still tappable (selling below zero is allowed, P8), only quieter. */
+.tile[data-out] .photo {
+  opacity: 0.45;
+}
+
+.tileBody {
+  display: flex;
+  flex-direction: column;
+  gap: rem(2px);
+  flex: 1;
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm) var(--mantine-spacing-sm);
+}
+
+.tileFoot {
+  margin-top: auto;
+  padding-top: rem(4px);
+}
+
+/* ---- Variant picker ---- */
+
+.gridScroll {
+  overflow-x: auto;
+}
+
+.grid {
+  border-collapse: separate;
+  border-spacing: var(--mantine-spacing-xs);
+  margin-inline: calc(-1 * var(--mantine-spacing-xs));
+}
+
+.grid th {
+  font-weight: 500;
+  font-size: var(--mantine-font-size-sm);
+  color: var(--hs-text-2);
+  text-align: start;
+  white-space: nowrap;
+}
+
+.grid thead th {
+  text-align: center;
+}
+
+.cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 4rem;
+  min-height: 3.5rem;
+  padding: rem(4px) var(--mantine-spacing-xs);
+  border-radius: var(--mantine-radius-md);
+  border: 1px solid var(--hs-control-border);
+  background: var(--hs-surface);
+
+  @mixin hover {
+    background: var(--hs-surface-2);
+  }
+}
+
+.cell[data-out] {
+  border-style: dashed;
+}
+
+/* Black would vanish on the dark theme without an outline. */
+.swatch {
+  box-shadow: 0 0 0 1px var(--hs-control-border);
+}
+
+.missing {
+  display: block;
+  text-align: center;
+  color: var(--hs-text-3);
+}
+
+/* ---- Cart ---- */
+
+.cart {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  border-radius: var(--mantine-radius-lg);
+  background: var(--hs-surface-2);
+}
+
+.cartHead {
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  border-bottom: 1px solid var(--hs-border);
+}
+
+.lines {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.line {
+  position: relative;
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  gap: var(--mantine-spacing-sm);
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  border-bottom: 1px solid var(--hs-border);
+}
+
+/* The cart is the confirmation (plan §3a): the line just added glows sage for 0.6 s. */
+.flash {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: var(--mantine-color-sage-4);
+  animation: flash 0.6s ease-out forwards;
+}
+
+@keyframes flash {
+  from {
+    opacity: 0.6;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+.thumb {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  overflow: hidden;
+  border-radius: var(--mantine-radius-sm);
+  background: var(--hs-surface);
+  color: var(--hs-text-3);
+}
+
+.thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.qty {
+  width: 3.5rem;
+}
+
+.qty input {
+  text-align: center;
+}
+
+.totals {
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md) var(--mantine-spacing-md);
+  border-top: 1px solid var(--hs-border);
+}
+
+/* Plan §12.7.1: the total in 40 px tabular figures. */
+.grandTotal {
+  font-size: 2.5rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+/* ---- Phone bar ---- */
+
+.phoneBar {
+  position: fixed;
+  inset-inline: var(--mantine-spacing-md);
+  bottom: var(--mantine-spacing-md);
+  z-index: 2;
+}
+
+.phoneBarButton {
+  width: 100%;
+  height: 3.5rem;
+}
+
+.pulse {
+  display: inline-flex;
+  animation: pulse 0.4s ease-out;
+}
+
+@keyframes pulse {
+  50% {
+    transform: scale(1.06);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flash,
+  .pulse {
+    animation: none;
+  }
+
+  .flash {
+    opacity: 0;
+  }
+}
