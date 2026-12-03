@@ -54,7 +54,7 @@ sequenceDiagram
     T->>DB: COMMIT
 ```
 
-## 2. Offline sale, then sync (planned, plan §8.1 and §8.4)
+## 2. Offline sale, then sync (device store built in 1C.3; the Sell screen comes in 1C.4)
 
 ```mermaid
 sequenceDiagram

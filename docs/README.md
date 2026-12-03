@@ -73,4 +73,5 @@ Every guide here follows the same four headings, so you always know where to loo
 | [`frontend/products.md`](frontend/products.md) | How do the product list and the size × colour grid work? |
 | [`frontend/labels.md`](frontend/labels.md) | How are price tags with barcodes chosen, sized and printed? |
 | [`frontend/brand.md`](frontend/brand.md) | Which logo file goes where? What may not be changed? |
+| [`frontend/offline.md`](frontend/offline.md) | How does a counter keep selling with no network? Where do bill numbers come from? |
 | [`frontend/shop-settings.md`](frontend/shop-settings.md) | How do the shop's details, VAT, bill prefix, logo and this device's counter get set? |

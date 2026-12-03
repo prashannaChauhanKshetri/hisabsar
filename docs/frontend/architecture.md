@@ -74,8 +74,8 @@ story), or the logic to `lib`. If it only makes sense for both features together
 them is probably wrong. Raise it before working around the lint rule.
 
 **Where does a calculation go, for example a cart total?** The authoritative total comes from the server.
-The Sell screen needs an instant total offline, so a *preview* function lives in `lib/` and is
-unit-tested. The server recomputes on sync and rejects mismatches (plan §9).
+The Sell screen needs an instant total offline, so the same maths lives in `lib/bill-maths.ts` and is
+tested on the server's own fixtures. The server recomputes on sync and rejects mismatches (plan §9).
 
 **Why is `routes/` separate from `features/`?** Routes deal in URLs, layouts and loaders. Features deal
 in business screens. A screen can move to another URL without touching the feature.
