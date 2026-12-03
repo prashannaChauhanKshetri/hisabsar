@@ -2,9 +2,12 @@
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any
+from typing import IO, Any
 
+from django.core.files.base import ContentFile
+from django.core.files.storage import default_storage
 from django.db import IntegrityError, transaction
+from uuid_utils.compat import uuid7
 
 from apps.accounts.models import User
 from apps.audit.models import AuditLog
@@ -14,7 +17,16 @@ from apps.inventory.models import StockMovement
 from apps.inventory.services import default_outlet, record_movement
 from apps.tenancy.models import Tenant
 
-from .models import BarcodeSequence, Category, OptionValue, PriceChange, Product, Variant
+from .models import (
+    BarcodeSequence,
+    Category,
+    OptionValue,
+    PriceChange,
+    Product,
+    ProductPhoto,
+    Variant,
+)
+from .photos import prepare_photo
 
 # Internal barcode range: Code 128, digits only (owner's answer A4). Digits because barcode scanners
 # "type" into the computer: with a Nepali keyboard layout active, letters would arrive as other
@@ -276,3 +288,70 @@ def update_variant(
             setattr(variant, name, value)
         variant.save(update_fields=[*changed, "updated_at"])
     return variant
+
+
+MAX_PHOTOS_PER_PRODUCT = 20  # protects the server's disk; a design rarely needs more than a few
+
+
+def add_photo(
+    *,
+    tenant: Tenant,
+    user: User | None,
+    product: Product,
+    upload: IO[bytes],
+    size: int,
+    colour: str = "",
+) -> ProductPhoto:
+    """Add a photo of the product, of one of its colours or of all colours ('')."""
+    colours = set(
+        Variant.objects.for_tenant(tenant).filter(product=product).values_list("colour", flat=True)
+    )
+    if colour and colour not in colours:
+        raise ProblemError(
+            status_code=400,
+            code="validation_error",
+            title=f"{colour} is not a colour of this product",
+        )
+    existing = ProductPhoto.objects.for_tenant(tenant).filter(product=product)
+    if existing.count() >= MAX_PHOTOS_PER_PRODUCT:
+        raise ProblemError(
+            status_code=409, code="too_many_photos", title="This product has 20 photos already"
+        )
+    prepared = prepare_photo(upload, size)
+
+    # One folder per shop and product. Names are random (UUIDv7), so one photo's URL does not
+    # reveal another's.
+    stem = f"tenants/{tenant.pk}/products/{product.pk}/{uuid7()}"
+    image = default_storage.save(f"{stem}.webp", ContentFile(prepared.image))
+    thumb = default_storage.save(f"{stem}-thumb.webp", ContentFile(prepared.thumb))
+    last = existing.order_by("-sort_order").first()
+    try:
+        with transaction.atomic():
+            photo: ProductPhoto = ProductPhoto.objects.create(
+                tenant=tenant,
+                created_by=user,
+                product=product,
+                colour=colour,
+                image=image,
+                thumb=thumb,
+                width=prepared.width,
+                height=prepared.height,
+                sort_order=(last.sort_order + 1) if last else 0,
+            )
+    except Exception:
+        _delete_files(image, thumb)  # the row was not saved, so the files must go too
+        raise
+    return photo
+
+
+def _delete_files(*names: str) -> None:
+    for name in names:
+        default_storage.delete(name)
+
+
+@transaction.atomic
+def delete_photo(*, tenant: Tenant, photo: ProductPhoto) -> None:
+    """Remove a photo. Its files go only once the database change is committed."""
+    names = (photo.image, photo.thumb)
+    ProductPhoto.objects.for_tenant(tenant).filter(pk=photo.pk).delete()
+    transaction.on_commit(lambda: _delete_files(*names))

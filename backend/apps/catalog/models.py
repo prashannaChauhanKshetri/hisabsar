@@ -124,6 +124,29 @@ class PriceChange(TenantModel):
         return f"{self.old_price_npr} → {self.new_price_npr}"
 
 
+class ProductPhoto(TenantModel):
+    """A photo of a product, of one colour or of all (plan §12.7.4: photos per colour).
+
+    Kept as two WebP files made on upload (P5): `image` (long side up to 1600 px) for the product
+    page and `thumb` (400 px) for lists and Sell tiles. The fields hold storage names, so moving
+    from the local disk to Cloudflare R2 changes settings, not data.
+    """
+
+    product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name="photos")
+    colour = models.CharField(max_length=40, blank=True, help_text="'' = all colours")
+    image = models.CharField(max_length=200)
+    thumb = models.CharField(max_length=200)
+    width = models.PositiveIntegerField()
+    height = models.PositiveIntegerField()
+    sort_order = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering: ClassVar = ["sort_order", "id"]
+
+    def __str__(self) -> str:
+        return self.image
+
+
 class BarcodeSequence(TenantModel):
     """The shop's last barcode number. One row per shop, locked while a barcode is taken."""
 

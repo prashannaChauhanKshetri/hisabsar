@@ -6,7 +6,7 @@ from django.db.models.functions import Coalesce
 from apps.inventory.models import StockMovement
 from apps.tenancy.models import Tenant
 
-from .models import Category, OptionValue, PriceChange, Product, Variant
+from .models import Category, OptionValue, PriceChange, Product, ProductPhoto, Variant
 
 
 def options(tenant: Tenant, kind: str | None = None) -> QuerySet[OptionValue]:
@@ -33,12 +33,15 @@ def _variants_with_stock(tenant: Tenant) -> QuerySet[Variant]:
 def products(
     tenant: Tenant, *, search: str = "", category_id: str | None = None, active: bool = True
 ) -> QuerySet[Product]:
-    """Products with their variants and stock: 2 queries however many products (no N+1)."""
+    """Products with variants, stock and photos: 3 queries however many products (no N+1)."""
     qs = (
         Product.objects.for_tenant(tenant)
         .filter(is_active=active)
         .select_related("category")
-        .prefetch_related(Prefetch("variants", queryset=_variants_with_stock(tenant)))
+        .prefetch_related(
+            Prefetch("variants", queryset=_variants_with_stock(tenant)),
+            Prefetch("photos", queryset=ProductPhoto.objects.for_tenant(tenant)),
+        )
     )
     if search:
         # Trigram-indexed "contains" on name and code; a scanned barcode finds its product too.
@@ -55,7 +58,10 @@ def product(tenant: Tenant, product_id: str) -> Product | None:
     found: Product | None = (
         Product.objects.for_tenant(tenant)
         .select_related("category")
-        .prefetch_related(Prefetch("variants", queryset=_variants_with_stock(tenant)))
+        .prefetch_related(
+            Prefetch("variants", queryset=_variants_with_stock(tenant)),
+            Prefetch("photos", queryset=ProductPhoto.objects.for_tenant(tenant)),
+        )
         .filter(pk=product_id)
         .first()
     )
@@ -84,3 +90,8 @@ def price_changes(tenant: Tenant, variant_id: str) -> QuerySet[PriceChange]:
         .select_related("created_by")
         .order_by("-created_at", "-id")
     )
+
+
+def photo(tenant: Tenant, photo_id: str) -> ProductPhoto | None:
+    found: ProductPhoto | None = ProductPhoto.objects.for_tenant(tenant).filter(pk=photo_id).first()
+    return found

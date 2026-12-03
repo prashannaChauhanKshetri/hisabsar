@@ -93,6 +93,13 @@ TIME_ZONE = "Asia/Kathmandu"
 LANGUAGE_CODE = "en"
 USE_I18N = False  # UI text is translated in the frontend; the API returns stable codes
 
+# Uploaded files (product photos, P5). On this machine and the server's disk for now; Cloudflare R2
+# replaces the default storage at deploy time (Phase 0c) without code changes, since all code goes
+# through `default_storage`.
+MEDIA_ROOT = env.path("MEDIA_ROOT", default=BASE_DIR / "media")
+MEDIA_URL = "/media/"
+STORAGES = {"default": {"BACKEND": "django.core.files.storage.FileSystemStorage"}}
+
 REST_FRAMEWORK = {
     # JSON only: no browsable API (smaller attack surface, no static files to serve).
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],

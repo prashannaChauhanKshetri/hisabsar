@@ -44,16 +44,17 @@ const product: Product = {
   description: '',
   isActive: true,
   showOnline: false,
+  photos: [],
   // Made in an order that is not the shop's: M before S, Maroon before Black.
   variants: [variant('M', 'Maroon', 1800, 2), variant('S', 'Black', 1500, 1)],
 };
 
 /** The card links to the product, so it needs a router around it. */
-async function renderCard() {
+async function renderCard(shown: Product = product) {
   const rootRoute = createRootRoute({
     component: () => (
       <ul>
-        <ProductCard product={product} categoryName="Kurta" options={options} />
+        <ProductCard product={shown} categoryName="Kurta" options={options} />
       </ul>
     ),
   });
@@ -91,5 +92,21 @@ describe('ProductCard', () => {
       'href',
       '/products/p1',
     );
+  });
+
+  it('shows the whole-product photo, else the first colour photo', async () => {
+    const photo = (id: string, colour: string) => ({
+      id,
+      colour,
+      url: `/media/${id}.webp`,
+      thumbUrl: `/media/${id}-thumb.webp`,
+      width: 1200,
+      height: 1600,
+    });
+    await renderCard({ ...product, photos: [photo('maroon', 'Maroon'), photo('all', '')] });
+    // Decorative (the name is next to it), so it has an empty alt and no image role.
+    const img = document.querySelector('img');
+    expect(img).toHaveAttribute('src', '/media/all-thumb.webp');
+    expect(img).toHaveAttribute('alt', '');
   });
 });

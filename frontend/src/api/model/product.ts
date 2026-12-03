@@ -5,6 +5,7 @@
  * Generated from the Django code (make schema). Do not edit by hand.
  * OpenAPI spec version: 0.1.0
  */
+import type { Photo } from './photo';
 import type { Variant } from './variant';
 
 export interface Product {
@@ -18,4 +19,5 @@ export interface Product {
   isActive: boolean;
   showOnline: boolean;
   variants: Variant[];
+  photos: Photo[];
 }

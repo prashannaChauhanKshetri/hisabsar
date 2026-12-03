@@ -1,4 +1,5 @@
-import { Badge, Card, ColorSwatch, Group, Stack, Text } from '@mantine/core';
+import { Badge, Card, ColorSwatch, Group, Image, Stack, Text, ThemeIcon } from '@mantine/core';
+import { IconShirt } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 
 import type { Option, Product } from '@/api/model';
@@ -33,65 +34,77 @@ export function ProductCard({ product, categoryName, options }: ProductCardProps
     product.variants.map((v) => v.colour),
     colourOptions,
   );
+  // The whole-product photo first, else the first colour's.
+  const cover = product.photos.find((p) => !p.colour) ?? product.photos[0];
   const name = i18n.language === 'ne' && product.nameNe ? product.nameNe : product.name;
 
   return (
     <Card component="li">
       <Group justify="space-between" align="flex-start" wrap="wrap" gap="md">
-        <Stack gap={4} miw={0}>
-          <Text size="sm" c={hs('text3')} className="hs-num">
-            {product.code}
-          </Text>
-          {/* The one link in the card; its ::after covers the whole card, so a tap anywhere opens it. */}
-          <RouterAnchor
-            to="/products/$productId"
-            params={{ productId: product.id }}
-            fw={600}
-            c={hs('text')}
-            underline="hover"
-            className={classes.cardLink}
-          >
-            {name}
-          </RouterAnchor>
-          <Group gap="xs">
-            {!product.isActive && (
-              <Badge
-                variant="outline"
-                tt="none"
-                styles={{ root: { color: hs('text2'), borderColor: hs('controlBorder') } }}
-              >
-                {t('products.notOnSale')}
-              </Badge>
-            )}
-            {categoryName && (
-              <Badge variant="light" color="teal" tt="none">
-                {categoryName}
-              </Badge>
-            )}
-            {sizes.length > 0 && (
-              <Text size="sm" c={hs('text2')}>
-                {sizes.join(' · ')}
-              </Text>
-            )}
-            {colourNames.map((colour) => {
-              const hex = colourOptions.find((o) => o.value === colour)?.hex;
-              return hex ? (
-                <ColorSwatch
-                  key={colour}
-                  color={hex}
-                  size={16}
-                  title={colour}
-                  role="img"
-                  aria-label={colour}
-                />
-              ) : (
-                <Text key={colour} size="sm" c={hs('text2')}>
-                  {colour}
+        <Group gap="md" wrap="nowrap" align="flex-start" miw={0}>
+          {/* Decorative: the name next to it says what it is (alt=""). */}
+          {cover ? (
+            <Image src={cover.thumbUrl} alt="" w="4rem" h="4rem" radius="md" fit="cover" />
+          ) : (
+            <ThemeIcon size="4rem" radius="md" variant="light" color="teal" aria-hidden>
+              <IconShirt size={28} stroke={1.75} />
+            </ThemeIcon>
+          )}
+          <Stack gap={4} miw={0}>
+            <Text size="sm" c={hs('text3')} className="hs-num">
+              {product.code}
+            </Text>
+            {/* The one link in the card; its ::after covers the whole card, so a tap anywhere opens it. */}
+            <RouterAnchor
+              to="/products/$productId"
+              params={{ productId: product.id }}
+              fw={600}
+              c={hs('text')}
+              underline="hover"
+              className={classes.cardLink}
+            >
+              {name}
+            </RouterAnchor>
+            <Group gap="xs">
+              {!product.isActive && (
+                <Badge
+                  variant="outline"
+                  tt="none"
+                  styles={{ root: { color: hs('text2'), borderColor: hs('controlBorder') } }}
+                >
+                  {t('products.notOnSale')}
+                </Badge>
+              )}
+              {categoryName && (
+                <Badge variant="light" color="teal" tt="none">
+                  {categoryName}
+                </Badge>
+              )}
+              {sizes.length > 0 && (
+                <Text size="sm" c={hs('text2')}>
+                  {sizes.join(' · ')}
                 </Text>
-              );
-            })}
-          </Group>
-        </Stack>
+              )}
+              {colourNames.map((colour) => {
+                const hex = colourOptions.find((o) => o.value === colour)?.hex;
+                return hex ? (
+                  <ColorSwatch
+                    key={colour}
+                    color={hex}
+                    size={16}
+                    title={colour}
+                    role="img"
+                    aria-label={colour}
+                  />
+                ) : (
+                  <Text key={colour} size="sm" c={hs('text2')}>
+                    {colour}
+                  </Text>
+                );
+              })}
+            </Group>
+          </Stack>
+        </Group>
         <Stack gap={4} className={classes.side}>
           <Group gap={4}>
             <MoneyText value={min} fw={600} />

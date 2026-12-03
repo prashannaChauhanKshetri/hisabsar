@@ -3,7 +3,7 @@
 ## What
 
 `src/features/products/`, at `/products`, `/products/new` and `/products/$productId`
-(milestones 1A.4a and 1A.4b of [Phase 1](../plans/phase-1.md)).
+(milestones 1A.4 and 1A.5 of [Phase 1](../plans/phase-1.md)).
 
 | File                                      | Does                                                                                       |
 | ----------------------------------------- | ------------------------------------------------------------------------------------------ |
@@ -45,6 +45,10 @@
 - **Adding sizes or colours later reuses the grid.** Combinations the product already has show as
   "Already added", so only new cells need a price. The server refuses duplicates
   (`variant_exists`) as well.
+- **Photos are per colour** (plan §12.7.4), plus "All colours". The list shows the all-colours
+  photo, else the first colour's. Type and size (5 MB) are checked in the browser first, so a wrong
+  file is refused before a slow upload; the server checks again and never trusts the file name.
+- **Products switched off are kept** and listed under "Not on sale".
 - **After a save the screen shows the server's answer at once** (the saved product goes into the
   query cache), instead of refetching.
 

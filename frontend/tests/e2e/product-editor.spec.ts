@@ -1,26 +1,6 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 
-import { expectNoSeriousA11yIssues, logIn, screenshot } from './helpers';
-
-/** A one-size, one-colour product (Black S, NPR 1,000, 2 in stock), opened from the list. */
-async function createAndOpen(page: Page) {
-  const code = `E2E-${Math.random().toString(36).slice(2, 10).toUpperCase()}`;
-  const name = `Leggings ${code}`;
-  await page.goto('/products/new');
-  await page.getByLabel(/^Design code/).fill(code);
-  await page.getByRole('textbox', { name: 'Name', exact: true }).fill(name);
-  await page.getByText('S', { exact: true }).click();
-  await page.getByText('Black', { exact: true }).click();
-  await page.getByLabel('Price Black S').fill('1000');
-  await page.getByLabel('Stock Black S').fill('2');
-  await page.getByRole('button', { name: 'Save product' }).click();
-  await expect(page).toHaveURL(/\/products$/);
-
-  await page.getByRole('textbox', { name: /^Search by name/ }).fill(code);
-  await page.getByRole('link', { name }).click();
-  await expect(page.getByRole('heading', { name, level: 2 })).toBeVisible();
-  return { code, name };
-}
+import { createAndOpen, expectNoSeriousA11yIssues, logIn, screenshot } from './helpers';
 
 test.describe('product editor', () => {
   test.beforeEach(async ({ page }) => {
