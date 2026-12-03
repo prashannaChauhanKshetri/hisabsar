@@ -1,6 +1,5 @@
 import { createFileRoute, redirect, useRouter } from '@tanstack/react-router';
 
-import { LanguageToggle } from '@/app/shell/LanguageToggle';
 import { LoginScreen } from '@/features/auth/LoginScreen';
 import { safeRedirect } from '@/features/auth/safe-redirect';
 import { sessionQueryOptions } from '@/features/auth/session';
@@ -28,7 +27,6 @@ function LoginRoute() {
   const demo = getDemoLogin(); // dev only; undefined in production
   return (
     <LoginScreen
-      corner={<LanguageToggle />}
       {...(demo ? { demo } : {})}
       onLoggedIn={() => {
         void router.navigate({ href: safeRedirect(target), replace: true });

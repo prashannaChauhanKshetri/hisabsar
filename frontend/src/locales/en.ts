@@ -47,10 +47,6 @@ export const en = {
     on: 'On',
     off: 'Off',
   },
-  language: {
-    switchTo: 'नेपालीमा हेर्नुहोस्',
-    short: 'ने',
-  },
   sync: {
     online: 'Online',
     offline: 'Offline — billing still works',

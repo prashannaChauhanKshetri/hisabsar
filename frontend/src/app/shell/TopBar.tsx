@@ -10,7 +10,6 @@ import { hs } from '@/app/tokens';
 
 import { TOUCH_TARGET, useTouchMode } from '../touch-mode';
 import { DisplayMenu } from './DisplayMenu';
-import { LanguageToggle } from './LanguageToggle';
 import classes from './TopBar.module.css';
 
 /** Current time, refreshed every minute so the date rolls over at Nepal midnight. */
@@ -71,7 +70,6 @@ export function TopBar({ shopName, leading, status }: TopBarProps) {
           )}
         </UnstyledButton>
         {status}
-        <LanguageToggle />
         <DisplayMenu />
       </Group>
     </Group>

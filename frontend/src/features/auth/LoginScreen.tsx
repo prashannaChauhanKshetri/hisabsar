@@ -2,7 +2,6 @@ import {
   Box,
   Button,
   Center,
-  Group,
   Paper,
   PasswordInput,
   Stack,
@@ -12,7 +11,7 @@ import {
 } from '@mantine/core';
 import { isEmail, isNotEmpty, useForm } from '@mantine/form';
 import { useQueryClient } from '@tanstack/react-query';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { getAuthMeQueryKey, useAuthLogin } from '@/api/hisabsar';
@@ -22,8 +21,6 @@ import { tenantSlugFromHost } from '@/lib/tenant';
 
 interface LoginScreenProps {
   onLoggedIn: () => void;
-  /** Slot for page-level controls such as the language switch. */
-  corner?: ReactNode;
   /** Dev only: demo credentials behind a "Fill in" button, so manual checks never fail on typos. */
   demo?: { email: string; password: string };
 }
@@ -32,7 +29,7 @@ interface LoginScreenProps {
  * Email + password login (no 2FA for now: ADR 0011). Errors come from the server's stable problem
  * codes and are shown translated, never as raw server text.
  */
-export function LoginScreen({ onLoggedIn, corner, demo }: LoginScreenProps) {
+export function LoginScreen({ onLoggedIn, demo }: LoginScreenProps) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [capsLock, setCapsLock] = useState(false);
@@ -66,7 +63,6 @@ export function LoginScreen({ onLoggedIn, corner, demo }: LoginScreenProps) {
 
   return (
     <Box mih="100dvh" bg={hs('bg')} p="md">
-      <Group justify="flex-end">{corner}</Group>
       <Center mih="80dvh">
         <Paper withBorder radius="xl" p="xl" w="100%" maw="26rem" bg={hs('surface')}>
           <Stack gap="lg">

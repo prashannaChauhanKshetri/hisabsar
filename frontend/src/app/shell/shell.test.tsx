@@ -69,13 +69,6 @@ describe('app shell', () => {
     expect(screen.getByRole('link', { name: 'Go to Home' })).toHaveAttribute('href', '/');
   });
 
-  it('switches the whole UI to Nepali from the top bar', async () => {
-    await renderAt('/bills');
-    await userEvent.click(screen.getByRole('button', { name: 'नेपालीमा हेर्नुहोस्' }));
-    expect(screen.getByRole('heading', { name: 'बिलहरू अझै बनेको छैन' })).toBeInTheDocument();
-    expect(document.documentElement.lang).toBe('ne');
-  });
-
   it('collapses the sidebar to icons, keeping accessible names, and remembers it', async () => {
     await renderAt('/bills');
     await userEvent.click(screen.getByRole('button', { name: 'Collapse sidebar' }));

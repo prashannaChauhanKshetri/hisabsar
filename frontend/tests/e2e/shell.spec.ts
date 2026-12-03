@@ -61,8 +61,13 @@ test.describe('app shell', () => {
   });
 
   test('Nepali UI with BS and AD dates', async ({ page }) => {
+    // Language lives only in Settings (owner, 2026-12-03); English is the default.
+    await page.goto('/settings');
+    await page
+      .getByRole('radiogroup', { name: 'Language' })
+      .getByText('नेपाली', { exact: true })
+      .click();
     await page.goto('/bills');
-    await page.getByRole('button', { name: 'नेपालीमा हेर्नुहोस्' }).click();
     await page.getByRole('button', { name: 'देखावट सेटिङ' }).click();
     await page.getByText('दुवै', { exact: true }).click();
     await page.keyboard.press('Escape');

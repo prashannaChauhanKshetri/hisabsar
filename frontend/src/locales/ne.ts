@@ -51,10 +51,6 @@ export const ne: Messages<typeof en> = {
     on: 'खोल्ने',
     off: 'बन्द',
   },
-  language: {
-    switchTo: 'View in English',
-    short: 'EN',
-  },
   sync: {
     online: 'अनलाइन',
     offline: 'अफलाइन — बिलिङ चलिरहन्छ',
