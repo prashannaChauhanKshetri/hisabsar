@@ -33,6 +33,7 @@ Every guide here follows the same four headings, so you always know where to loo
 | [`adr/0009-money-in-whole-rupees.md`](adr/0009-money-in-whole-rupees.md) | Why whole rupees instead of paisa, and how is VAT rounded? |
 | [`adr/0010-teal-gold-palette.md`](adr/0010-teal-gold-palette.md) | Where do the teal and gold colours come from, and which shades were adjusted for readability? |
 | [`adr/0011-no-2fa-for-now.md`](adr/0011-no-2fa-for-now.md) | Why is login password-only for now, and what protects it? |
+| [`adr/0012-logo-in-teal-and-gold.md`](adr/0012-logo-in-teal-and-gold.md) | Why is the logo teal and gold, and what changed from the designer's file? |
 | [`plans/phase-0-backend.md`](plans/phase-0-backend.md) | What is built in Phase 0b (Django, RLS, login API, diagrams)? |
 | [`plans/design-refresh.md`](plans/design-refresh.md) | How is the reference design applied (palette, shell, settings, checkout)? |
 
@@ -71,3 +72,4 @@ Every guide here follows the same four headings, so you always know where to loo
 | [`frontend/testing.md`](frontend/testing.md) | Which tests exist, how do I run them, and how are screenshots made? |
 | [`frontend/products.md`](frontend/products.md) | How do the product list and the size × colour grid work? |
 | [`frontend/labels.md`](frontend/labels.md) | How are price tags with barcodes chosen, sized and printed? |
+| [`frontend/brand.md`](frontend/brand.md) | Which logo file goes where? What may not be changed? |
