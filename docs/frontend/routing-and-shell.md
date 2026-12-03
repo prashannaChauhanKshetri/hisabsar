@@ -58,7 +58,7 @@ From left to right:
 
 | Item | Notes |
 | --- | --- |
-| Shop name | With the shop's logo; until one is uploaded (Settings → Shop, 1C.2), its initials on a teal tile (`ShopAvatar`) |
+| Shop name | With the shop's logo (Settings → Shop); until one is uploaded, its initials on a teal tile (`ShopAvatar`). Then this device's counter code (R1) once chosen in Settings → This device |
 | Today's date | In the chosen calendar; rolls over at Nepal midnight |
 | Search | Wide search bar (20–32 rem by screen size); opens Ctrl+K / ⌘K |
 | Sync status | Icon only (owner's choice): green cloud online, crossed cloud offline, arrows while syncing, warning sign on failure. Full words in a tooltip and read out by screen readers. The outbox feeds it from Phase 1 |
@@ -66,7 +66,7 @@ From left to right:
 
 All four display settings are per device.
 
-### Settings (`/settings?section=display|account`)
+### Settings (`/settings?section=display|shop|device|account`)
 
 The reference layout (`docs/design/ref-settings.png`): a sage menu panel on the left, the chosen
 section on the right, one setting per row with a hairline between rows. The section is in the URL, so
@@ -75,11 +75,14 @@ Back and shared links work.
 | Section | Rows |
 | --- | --- |
 | Display | Language, theme, calendar, touch mode, Nepali digits. Changes apply at once and are saved per device |
+| Shop | Needs `settings.edit`. Logo (saved at once), shop details, VAT, bill prefix and footer (one Save). See [shop-settings.md](shop-settings.md) |
+| This device | Needs `sales.create`. Which counter this device is; saved on the device (`lib/device.ts`) |
 | Account | Name, email, shop, and Log out |
 
 Both the top-bar Display menu and this screen render from `components/ui/display-settings.ts`, so
-they always offer the same options. The route composes the sections (`features/settings` and
-`features/auth`), because features never import each other. Tapping a row's label toggles its switch,
+they always offer the same options. The route composes the sections (`features/settings`, `features/shop` and
+`features/auth`), because features never import each other. Sections the user lacks the permission
+for are left out of the menu; the server refuses them anyway. Tapping a row's label toggles its switch,
 which gives a bigger target on touch screens.
 
 ### Keyboard
