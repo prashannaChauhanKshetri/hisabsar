@@ -151,6 +151,12 @@ classDiagram
         +cost_npr
         +is_active
     }
+    class ProductPhoto {
+        +colour  «'' = all»
+        +image
+        +thumb
+        +sort_order
+    }
     class PriceChange {
         <<append-only>>
         +old_price_npr
@@ -170,6 +176,7 @@ classDiagram
 
     Category "0..1" --> "*" Product
     Product "1" --> "1..*" Variant
+    Product "1" --> "0..20" ProductPhoto
     Variant "1" --> "*" PriceChange
     Variant "1" --> "*" StockMovement
     Variant "1" --> "*" StockLevel
@@ -184,6 +191,12 @@ classDiagram
         +create_category(tenant, user, name) Category
         +create_option(tenant, user, kind, value) OptionValue
         +next_barcodes(tenant, count) list~str~
+        +add_photo(tenant, user, product, upload, size, colour) ProductPhoto
+        +delete_photo(tenant, photo)
+    }
+    class Photos {
+        <<module catalog/photos.py>>
+        +prepare_photo(upload, size) PreparedPhoto
     }
     class CatalogSelectors {
         <<module catalog/selectors.py>>
@@ -208,6 +221,7 @@ classDiagram
     CatalogServices ..> InventoryServices : opening stock
     CatalogServices ..> AuditServices : price.changed
     CatalogServices ..> PriceChange : writes
+    CatalogServices ..> Photos : check, rotate, WebP
     CatalogSelectors ..> StockLevel : sums on_hand
 ```
 

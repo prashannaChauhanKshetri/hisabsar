@@ -105,6 +105,7 @@ erDiagram
     CATEGORY |o--o{ PRODUCT : "groups (0..1–N)"
     CATEGORY |o--o{ CATEGORY : "parent of (0..1–N)"
     PRODUCT ||--|{ VARIANT : "size x colour (1–N, at least one)"
+    PRODUCT ||--o{ PRODUCT_PHOTO : "photos (0–N, at most 20)"
     VARIANT ||--o{ PRICE_CHANGE : "price history (append-only)"
     VARIANT ||--o{ STOCK_MOVEMENT : "ledger (append-only)"
     VARIANT ||--o{ STOCK_LEVEL : "on hand per outlet"
@@ -171,6 +172,15 @@ erDiagram
         uuid outlet_id FK "unique with variant_id"
         uuid variant_id FK
         int on_hand "sum of the ledger, may be negative"
+    }
+    PRODUCT_PHOTO {
+        uuid id PK
+        uuid tenant_id FK "RLS"
+        uuid product_id FK
+        string colour "'' = all colours"
+        string image "storage name, WebP up to 1600 px"
+        string thumb "storage name, WebP 400 px"
+        int sort_order
     }
     BARCODE_SEQUENCE {
         uuid id PK

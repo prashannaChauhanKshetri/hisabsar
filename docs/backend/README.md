@@ -12,6 +12,8 @@ API schema the frontend's client is built from.
 | `apps/tenancy` | `Tenant` (global directory), `Outlet`, `Register`; `TenantModel` + scoped manager; the middleware that picks the shop from the host |
 | `apps/accounts` | `User` (email login), `Role` (permission codes), `Membership`; login/me/logout API; `HasPerm` / `IsMember`; lockout; `seed_demo` |
 | `apps/audit` | Append-only `AuditLog` and `record()` |
+| `apps/catalog` | Categories, sizes and colours, products, variants with barcodes, price history, photos; the catalog API |
+| `apps/inventory` | Append-only stock ledger (`StockMovement`) and stock levels |
 
 ## Why it is built this way
 
@@ -74,6 +76,12 @@ atomic block nests inside it.
 lock that pair for 15 minutes, a success resets the count, and the response is 429
 `account_locked`. The login view returns (not raises) its "wrong password" answer: raising would roll
 back the request's transaction, including the record of the failure.
+
+**Where do product photos go?** `prepare_photo` (`apps/catalog/photos.py`) checks the content is a
+real JPG, PNG or WebP (never trusting the name), refuses more than 5 MB or 50 megapixels, turns it
+upright, drops camera data such as GPS, and writes two WebP files through `default_storage`:
+`backend/media/` on this machine, Cloudflare R2 once deployed (P5). In development Django serves
+`/media/`; in production Caddy or R2 does.
 
 **Why no 2FA?** The owner decided against it for now (ADR 0011). Revisit before the app is on the
 internet.
