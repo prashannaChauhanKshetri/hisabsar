@@ -67,6 +67,19 @@ def test_list_search_by_name_code_or_barcode(shops: Any) -> None:
         assert names == ["Cotton Kurta Set"], term
 
 
+def test_products_switched_off_are_listed_on_their_own(shops: Any) -> None:
+    browser = owner()
+    product_id = browser.post("/products", GRID).json()["id"]
+    browser.post("/products", {**GRID, "code": "D-03", "name": "Georgette Dupatta"})
+    assert browser.patch(f"/products/{product_id}", {"isActive": False}).status_code == 200
+
+    def names(query: str) -> list[str]:
+        return [p["name"] for p in browser.get(f"/products{query}").json()["results"]]
+
+    assert names("") == ["Georgette Dupatta"]
+    assert names("?active=false") == ["Cotton Kurta Set"]
+
+
 def test_list_is_paginated_with_a_cursor(shops: Any) -> None:
     browser = owner()
     for i in range(3):
