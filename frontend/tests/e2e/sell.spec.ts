@@ -109,3 +109,70 @@ test('search, tap a product, pick size and colour, and build the bill', async ({
   await page.getByRole('menuitem', { name: new RegExp(name) }).click();
   await expect(cart.getByRole('button', { name: /^Pay NPR 2,160/ })).toBeVisible();
 });
+
+test('pay in cash, see the change, print the 80 mm bill, start the next sale', async ({ page }) => {
+  test.slow();
+  await logIn(page);
+  const { code, name } = await createTwoSizeProduct(page);
+  await chooseCounter(page);
+  await page.waitForTimeout(5_500);
+  await page.goto('/sell');
+
+  await page.getByRole('searchbox', { name: 'Find an item' }).fill(code);
+  await page.getByRole('button', { name: new RegExp(name) }).click();
+  await page.getByRole('button', { name: /^Add S, Black\./ }).click();
+  if (isPhone()) await page.getByRole('button', { name: /^1 item · NPR 1,000 · Pay/ }).click();
+  await page.getByRole('button', { name: /^Pay NPR 1,000/ }).click();
+
+  const checkout = page.getByRole('dialog', { name: 'Checkout' });
+  await expect(checkout.getByText('Amount to pay')).toBeVisible();
+  const complete = checkout.getByRole('button', { name: 'Complete sale' });
+  await expect(complete).toBeDisabled();
+  await expect(checkout.getByText('Enter the cash received')).toBeVisible();
+
+  // Too little cash says how much more is needed.
+  if (isTouch()) {
+    const pad = checkout.getByRole('group', { name: 'Number pad' });
+    for (const key of ['9', '0', '0'])
+      await pad.getByRole('button', { name: key, exact: true }).click();
+  } else {
+    await checkout.getByRole('textbox', { name: 'Cash received' }).fill('900');
+  }
+  await expect(checkout.getByText('NPR 100 more needed')).toBeVisible();
+
+  // A quick amount: the change to give appears, large.
+  await checkout.getByRole('button', { name: 'NPR 1,500' }).click();
+  await expect(checkout.getByText('Change to give')).toBeVisible();
+  await expect(checkout.getByText('NPR 500', { exact: true })).toBeVisible();
+  await expect(complete).toBeEnabled();
+  await screenshot(page, 'checkout-cash');
+  await expectNoSeriousA11yIssues(page);
+  if (isTouch()) expect(await controlsBelowTouchSize(page, '[role=dialog]')).toEqual([]);
+
+  await complete.click();
+  await expect(checkout.getByRole('heading', { name: 'Bill saved' })).toBeVisible();
+  await expect(checkout.getByText(/^[A-Z0-9]{2,6}-R1-\d{4}-\d{6}$/)).toBeVisible();
+  await expect(checkout.getByRole('button', { name: 'New sale' })).toBeFocused();
+  await screenshot(page, 'checkout-done');
+
+  // The print sheet, as the printer gets it (the print dialog itself is stubbed).
+  await page.evaluate(() => {
+    window.print = () => undefined;
+  });
+  await checkout.getByRole('button', { name: 'Print bill' }).click();
+  await page.emulateMedia({ media: 'print' });
+  const sheet = page.locator('[data-print-root]');
+  await expect(sheet).toBeVisible();
+  await expect(sheet).toContainText(`${name} (S, Black)`);
+  await expect(sheet).toContainText('NPR 1,000');
+  await expect(sheet).toContainText('Change');
+  await sheet.screenshot({
+    path: `tests/e2e/screenshots/${test.info().project.name}/bill-80mm.png`,
+  });
+  await page.emulateMedia({ media: 'screen' });
+
+  await checkout.getByRole('button', { name: 'New sale' }).click();
+  await expect(checkout).toBeHidden();
+  if (!isPhone())
+    await expect(page.getByRole('heading', { name: 'The cart is empty' })).toBeVisible();
+});

@@ -13,7 +13,12 @@ test.describe('Settings: shop and this device', () => {
 
   test('the shop section on every device', async ({ page }) => {
     await expect(page.getByRole('heading', { name: 'Shop details' })).toBeVisible();
-    await expect(page.getByText(/^FEM-R1-\d{4}-000001$/)).toBeVisible();
+    // Until the first bill, the prefix field shows an example number; after it, that it is fixed.
+    await expect(
+      page
+        .getByText(/^FEM-R1-\d{4}-000001$/)
+        .or(page.getByText(/^Fixed: bills have already been made/)),
+    ).toBeVisible();
     await screenshot(page, 'settings-shop');
     await page.getByRole('heading', { name: 'Bills' }).scrollIntoViewIfNeeded();
     await screenshot(page, 'settings-shop-bills');

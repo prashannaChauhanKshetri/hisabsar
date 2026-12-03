@@ -5,7 +5,7 @@
 Milestone 1C.4 of [Phase 1C](../plans/phase-1c-sell.md), following its approved §3a. The counter
 screen at `/sell`: search or tap to find an item, pick its size and colour, and build the bill in
 the cart. Everything reads the device's own catalog ([offline.md](offline.md)), so it works with no
-network. Paying is 1C.5.
+network. Milestone 1C.5 adds paying: the checkout panel, the done screen and the 80 mm bill.
 
 | File | Does |
 | --- | --- |
@@ -21,7 +21,14 @@ network. Paying is 1C.5.
 | `features/sell/holds.ts` | Hold, recall (swapping with the cart on screen) and the 24-hour clean-up, in `db.holds` |
 | `features/sell/search.ts` | Barcode lookup and word search |
 | `features/sell/use-sell-catalog.ts` | The live catalog from IndexedDB; stock = last known level − this device's unsent sales |
+| `features/sell/CheckoutPanel.tsx` | Amount to pay, Cash / QR / Split, quick amounts, change, Complete sale; saves to the outbox |
+| `features/sell/payment.ts` | Quick amounts, what is still missing, and the payments to save (pure, unit-tested) |
+| `features/sell/Keypad.tsx` | Number pad for cash on phones and in touch mode |
+| `features/sell/SaleDone.tsx` | Bill number, change to give, Print bill, New sale |
+| `features/sell/BillPrint.tsx`, `bill.module.css` | The 80 mm bill, printed through the browser's print dialog |
 | `lib/option-order.ts` | Sizes and colours in the shop's order (shared with Products) |
+| `lib/money.ts` `formatRupees` | `1,25,000` without "NPR", for the bill's amount column and price ranges |
+| `lib/device.ts` `autoPrint` | Settings → This device → "Print the bill automatically" (off by default, P6) |
 
 ## How it behaves
 
@@ -50,6 +57,28 @@ network. Paying is 1C.5.
 - **Keys** (desktop): F2 search, F4 pay, F8 hold. They work from inside the search box, where the
   cursor usually is. The hints (`F2`, `F4`, `F8`) are hidden in touch mode.
 
+## Checkout (1C.5)
+
+- **Pay** (F4) opens the checkout as a panel over the cart (full screen on phones). Esc or the back
+  arrow returns to the cart with nothing lost.
+- **Top:** the amount to pay, large, with "Estimate · This is not a tax invoice" or "Tax invoice"
+  (the shop's VAT mode). "3 items" opens the lines, discount and VAT.
+- **Cash** (the default): typed on a keyboard, or with the number pad on touch screens. Quick amounts
+  are the exact amount, the next hundred, and the next 500 and 1,000 above: 4,450 → 4,450, 4,500,
+  5,000; 1,000 → 1,000, 1,500, 2,000. **Change to give** sits in the footer, never scrolled away,
+  and is the largest number on the panel.
+- **QR:** one tick, "Customer paid NPR 4,450 by QR" (A12). **Split:** the cash part is typed; the QR
+  part is the rest, ticked the same way. Switching method clears the tick.
+- **Complete sale** is gold and disabled until the payment covers the bill, with the reason under
+  it ("NPR 100 more needed"). Enter completes. The bill is numbered and saved in the outbox in one
+  transaction (`saveSale`), then the cart is cleared. Nothing waits for the network.
+- **Done:** the bill number, the change (large), Print bill, and New sale with the focus (Enter).
+- **The bill** (80 mm): shop name, legal name, address, phone, PAN/VAT No.; Estimate or Tax invoice;
+  bill number, BS date and time, counter; then the items, each name on its own full-width row (it
+  wraps, never cut) above qty, rate and amount in fixed right-aligned columns; subtotal, discount,
+  VAT, total; cash, QR and change; the shop's footer. Only the bill reaches the printer: the print
+  CSS hides the app. With "Print the bill automatically" on, it prints as the sale completes.
+
 ## Why it is built this way
 
 - **Prices are fixed when an item is added:** the price the customer was told. A price changed on
@@ -62,14 +91,23 @@ network. Paying is 1C.5.
 ## How to test
 
 - Unit: `features/sell/sell.test.ts` (cart quantities and discounts, search ranking and barcodes,
-  hold / recall / clean-up on `fake-indexeddb`).
+  hold / recall / clean-up on `fake-indexeddb`), `features/sell/payment.test.ts` (quick amounts,
+  change, short cash, QR tick, split).
 - End to end: `tests/e2e/sell.spec.ts`, on all five projects: no counter; create a two-size product,
   pull it, search, pick M, the announcement, the stock note, a 10 % bill discount, hold and recall,
-  the accessibility scan and the 48 px touch check. Screenshots: `sell-no-counter`, `sell-catalog`,
-  `sell-picker`, `sell-discount`, `sell-cart` and on phones `sell-phone-bar`.
+  the accessibility scan and the 48 px touch check. Checkout: no cash, short cash (typed or on the
+  pad), a quick amount and its change, Complete sale, the bill number, New sale focused, the print
+  sheet under print media, New sale. Screenshots: `sell-no-counter`, `sell-catalog`, `sell-picker`,
+  `sell-discount`, `sell-cart`, `checkout-cash`, `checkout-done`, `bill-80mm`, and on phones
+  `sell-phone-bar`.
 
 ## Questions
 
 - **Can a cashier change a price at the counter?** Not yet: only discounts. A price override would
   need a manager PIN (plan §10.1) and is not in Phase 1.
 - **Why not show stock per size on the tile?** Tiles stay readable on a phone; the picker has it.
+- **Direct printing to a thermal printer without the dialog?** Browsers always show their print
+  dialog unless the device is set up for kiosk printing. That is a set-up step for the counter
+  device (to be written in the hardware test, plan §12.7.12), not app code.
+- **A bill in Nepali?** It follows the screen language today. Ask the owner whether customers should
+  always get English, Nepali, or both.
