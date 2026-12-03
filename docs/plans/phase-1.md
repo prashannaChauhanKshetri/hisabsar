@@ -32,7 +32,7 @@ The owner can do all of this, also with the network unplugged:
 | P4 | Which counter a device is | **The owner picks "this device is R1" in Settings (saved on the device); the server checks the register belongs to the shop.** Formal device pairing with tokens comes with the Cashier role. | Offline bill numbers are per register (plan §8.2), so each device needs a stable register. Pairing protects cashier devices, which don't exist yet. |
 | P5 | Product photos | **Saved on the server's disk now, Cloudflare R2 once deployed (same code path). Resized to WebP on upload, without a background job.** | No job queue exists yet (B5), and resizing a ≤5 MB photo takes well under a second. |
 | P6 | Printing | **Browser printing at exact sizes:** 80 mm bills and label sheets at the chosen mm size, through the printer's driver. Nothing prints automatically unless the shop turns it on (plan §12.5 rule 7). | Works offline with no extra software. Raw printer commands (TSPL/ESC-POS through a local agent) can come later if a printer needs them. |
-| P7 | Opening stock | **Entered in the variant grid when creating a product** (stored as an `OPENING` stock movement). No Excel import. | Stock is kept in a notebook today (your answer). |
+| P7 | Opening stock | **Entered in the variant grid when creating a product** (stored as an `OPENING` stock movement). CSV/XLSX import added on 2026-12-03 as milestone 1G (A15). | Stock is kept in a notebook today (your answer). |
 | P8 | Selling more than the recorded stock | **Allowed, with a warning on the screen and a "negative stock" flag for the owner.** | Plan §8.4: the item is already in the customer's hand. Blocking the sale would be worse. |
 | P9 | Offline model | **Sell is local-first from day one:** the device's catalog copy (IndexedDB) and an outbox, with sync as a separate step. Not built online-first and converted later. | "Never block billing on an API call" is a core rule. Adding offline later means rebuilding Sell. |
 
@@ -45,13 +45,13 @@ The owner can do all of this, also with the network unplugged:
 | 1C | **Sell (local-first)** | Catalog sync to the device and barcode scan (<100 ms, no network). Sell screen in the reference layout: catalog tiles, **variant picker**, cart panel, hold/recall, discounts, payment drawer (cash keypad, QR with last-4, split), success screen, 80 mm bill ("This is not a tax invoice"), outbox, `POST /sync/push` with idempotency keys, bill numbers `FEM-R1-8384-000001`, sync badge wired. |
 | 1D | **Bills, cancel, returns** | Bills list (BS date range, payment method, status), bill detail with a receipt preview, reprint marked COPY, cancel with a reason (keeps its number), **return/exchange** against the original bill (never more than sold). |
 | 1E | **Cash and day close** | Open a shift with a float, cash in/out, expenses. Close with a **denomination counter** (NPR 1000 … coins), QR total against the merchant app, variance with a reason, and a printable summary. |
+| 1G | **Import products** | CSV or XLSX upload (template to download): products, sizes, colours, prices, cost and opening stock. Preview with errors per row before anything is saved; all-or-nothing. Added 2026-12-03 (A15). |
 | 1F | **Hardware test and hardening** | Settings → Hardware test: scan test, test bill, test label. Offline tests: network cut mid-sale, duplicate pushes, 8-hour outbox. Update the diagrams (ER, state and sequence move from "planned" to "built"). |
 
 ## 4. What is not in Phase 1
 
 - Udhaaro and customers (not needed).
 - Stitching orders.
-- Excel import.
 - Cashier and Manager roles, with their discount limits and PIN override.
 - Dynamic QR.
 - Purchases and suppliers (Phase 2).

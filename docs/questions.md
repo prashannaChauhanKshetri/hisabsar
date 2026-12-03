@@ -25,8 +25,12 @@ answer and date, and record anything significant as an ADR.
 | A5 | Label size? | Owner/user chooses: presets (38×25, 50×25) plus custom. | 2026-12-02 |
 | A6 | Bill printer? | 80 mm thermal. | 2026-12-02 |
 | A7 | VAT? | A shop setting the owner chooses (none / included in price / added on top). Femina is PAN-registered, so "none" is the default. | 2026-12-02 |
-| A8 | Current stock records? | Notebook / not recorded: opening stock is entered in the product screen, no import. | 2026-12-02 |
+| A8 | Current stock records? | Notebook / not recorded: opening stock is entered in the product screen (import added later, A15). | 2026-12-02 |
 | A9 | Udhaaro? | No. Phase 1 takes cash and QR only. | 2026-12-02 |
 | A10 | Stitching orders? | No. | 2026-12-02 |
 | A11 | Catalog size? | 200–1,000 designs (up to about 8,000 variants). | 2026-12-02 |
 | A12 | QR payment check? | A single tick, no transaction digits: the QR is printed on the counter. Day close compares the QR total with the merchant app. | 2026-12-02 |
+| A13 | Sell decisions S1–S8 (`plans/phase-1c-sell.md`)? | All as recommended. VAT mode **and rate** are shop settings; no VAT by default, and then the bill is an **Estimate** ("This is not a tax invoice"). | 2026-12-03 |
+| A14 | Barcode scanner at the counter? | **None.** The cashier finds items by search and tap; scanning stays possible if a scanner is added later. | 2026-12-03 |
+| A15 | Import products from a file? | **Yes: CSV and XLSX** (changes A8). Its own milestone, 1G. | 2026-12-03 |
+| A16 | Money reports? | **More money insights for the owner** (and admins later). Every sale stores what is needed from 1C on; the screens come in Phase 2. | 2026-12-03 |
