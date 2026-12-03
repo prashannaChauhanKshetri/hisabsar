@@ -7,6 +7,7 @@ from django.db import connection
 from django.test.utils import CaptureQueriesContext
 
 from apps.accounts.models import Membership, Role, User
+from apps.audit.models import AuditLog
 from apps.core.testing import Browser
 from apps.tenancy.context import tenant_context
 from apps.tenancy.models import Tenant
@@ -117,9 +118,36 @@ def test_price_change_needs_prices_edit_and_is_kept_in_history(
     assert response.status_code == 200
     assert response.json()["priceNpr"] == 2650
 
+    history = browser.get(f"/variants/{variant['id']}/price-changes").json()["results"]
+    assert [(h["oldPriceNpr"], h["newPriceNpr"], h["reason"]) for h in history] == [
+        (2450, 2650, "New stock")
+    ]
+    assert history[0]["changedBy"] == "Sunita Thapa"
+    with tenant_context(shops[0]):
+        audit = AuditLog.objects.for_tenant(shops[0]).get(action="price.changed")
+    assert audit.object_id == variant["id"]
+    assert audit.data == {"old_price_npr": 2450, "new_price_npr": 2650, "reason": "New stock"}
+
     editor = staff_with(shops[0], ["catalog.view", "catalog.edit"])
     denied = editor.patch(f"/variants/{variant['id']}", {"priceNpr": 1})
     assert denied.status_code == 403
+
+
+def test_price_history_is_one_query_and_stays_in_its_shop(shops: Any) -> None:
+    browser = owner()
+    variant_id = browser.post("/products", GRID).json()["variants"][0]["id"]
+    for price in (2500, 2600, 2700):
+        browser.patch(f"/variants/{variant_id}", {"priceNpr": price, "priceReason": "x"})
+    with CaptureQueriesContext(connection) as three:
+        browser.get(f"/variants/{variant_id}/price-changes")
+    browser.patch(f"/variants/{variant_id}", {"priceNpr": 2800})
+    with CaptureQueriesContext(connection) as four:
+        browser.get(f"/variants/{variant_id}/price-changes")
+    assert statements(four) == statements(three), "N+1: queries grow with the history"
+
+    other = Browser(shop="other")
+    assert other.log_in(email="x@other.test").status_code == 200
+    assert other.get(f"/variants/{variant_id}/price-changes").status_code == 404
 
 
 def test_duplicates_answer_409_with_a_code(shops: Any) -> None:

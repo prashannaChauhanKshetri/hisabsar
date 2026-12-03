@@ -28,6 +28,8 @@ from .serializers import (
     MovementPageSerializer,
     MovementSerializer,
     OptionSerializer,
+    PriceChangePageSerializer,
+    PriceChangeSerializer,
     ProductCreateSerializer,
     ProductPageSerializer,
     ProductSerializer,
@@ -322,3 +324,27 @@ class VariantMovementsView(APIView):
             or []
         )
         return paginator.get_paginated_response(MovementSerializer(page, many=True).data)
+
+
+class VariantPriceChangesView(APIView):
+    permission_classes = (PermsByMethod({"GET": CATALOG_VIEW}),)
+
+    @extend_schema(
+        operation_id="variantsPriceChanges",
+        tags=["catalog"],
+        parameters=[
+            OpenApiParameter("cursor", str, required=False),
+            OpenApiParameter("limit", int, required=False),
+        ],
+        responses={200: PriceChangePageSerializer, **problems(404)},
+    )
+    def get(self, request: Request, variant_id: str) -> Response:
+        tenant = _tenant(request)
+        if selectors.variant_with_stock(tenant, variant_id) is None:
+            raise NOT_FOUND
+        paginator = HisabsarCursorPagination()  # UUIDv7 ids: "-id" is newest first
+        page = (
+            paginator.paginate_queryset(selectors.price_changes(tenant, variant_id), request, self)
+            or []
+        )
+        return paginator.get_paginated_response(PriceChangeSerializer(page, many=True).data)

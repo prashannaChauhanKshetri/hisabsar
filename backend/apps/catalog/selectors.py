@@ -6,7 +6,7 @@ from django.db.models.functions import Coalesce
 from apps.inventory.models import StockMovement
 from apps.tenancy.models import Tenant
 
-from .models import Category, OptionValue, Product, Variant
+from .models import Category, OptionValue, PriceChange, Product, Variant
 
 
 def options(tenant: Tenant, kind: str | None = None) -> QuerySet[OptionValue]:
@@ -73,4 +73,14 @@ def movements(tenant: Tenant, variant_id: str) -> QuerySet[StockMovement]:
         StockMovement.objects.for_tenant(tenant)
         .filter(variant_id=variant_id)
         .order_by("-occurred_at", "-id")
+    )
+
+
+def price_changes(tenant: Tenant, variant_id: str) -> QuerySet[PriceChange]:
+    """One variant's price history, newest first, with who changed it (one query)."""
+    return (
+        PriceChange.objects.for_tenant(tenant)
+        .filter(variant_id=variant_id)
+        .select_related("created_by")
+        .order_by("-created_at", "-id")
     )

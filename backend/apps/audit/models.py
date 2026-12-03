@@ -11,6 +11,7 @@ class AuditLog(TenantModel):
     class Action(models.TextChoices):
         LOGIN = "login"
         LOGOUT = "logout"
+        PRICE_CHANGED = "price.changed"
 
     actor = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"

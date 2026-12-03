@@ -7,6 +7,8 @@ from typing import Any
 from django.db import IntegrityError, transaction
 
 from apps.accounts.models import User
+from apps.audit.models import AuditLog
+from apps.audit.services import record
 from apps.core.problems import ProblemError
 from apps.inventory.models import StockMovement
 from apps.inventory.services import default_outlet, record_movement
@@ -170,6 +172,17 @@ def change_price(
         tenant=tenant,
         created_by=user,
         variant=locked,
+        old_price_npr=locked.price_npr,
+        new_price_npr=new_price_npr,
+        reason=reason,
+    )
+    # The audit log is the one place the owner reviews sensitive changes (plan §9).
+    record(
+        tenant=tenant,
+        actor=user,
+        action=AuditLog.Action.PRICE_CHANGED,
+        object_type="variant",
+        object_id=str(locked.pk),
         old_price_npr=locked.price_npr,
         new_price_npr=new_price_npr,
         reason=reason,

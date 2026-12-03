@@ -111,6 +111,21 @@ class MovementSerializer(serializers.Serializer[Any]):
     occurredAt = serializers.DateTimeField(source="occurred_at")
 
 
+class PriceChangeSerializer(serializers.Serializer[Any]):
+    id = serializers.UUIDField()
+    oldPriceNpr = serializers.IntegerField(source="old_price_npr")
+    newPriceNpr = serializers.IntegerField(source="new_price_npr")
+    reason = serializers.CharField()
+    changedBy = serializers.CharField(source="created_by.full_name", default="")
+    changedAt = serializers.DateTimeField(source="created_at")
+
+
+class PriceChangePageSerializer(serializers.Serializer[Any]):
+    next = serializers.URLField(allow_null=True)
+    previous = serializers.URLField(allow_null=True)
+    results = PriceChangeSerializer(many=True)
+
+
 class ProductPageSerializer(serializers.Serializer[Any]):
     """One page of products (cursor pagination: follow `next` until it is null)."""
 

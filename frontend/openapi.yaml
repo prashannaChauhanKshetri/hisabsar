@@ -448,6 +448,41 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
           description: Problem
+  /variants/{variant_id}/price-changes:
+    get:
+      operationId: variantsPriceChanges
+      parameters:
+      - in: query
+        name: cursor
+        schema:
+          type: string
+      - in: query
+        name: limit
+        schema:
+          type: integer
+      - in: path
+        name: variant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - catalog
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PriceChangePage'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
 components:
   schemas:
     Category:
@@ -630,6 +665,51 @@ components:
           minimum: 0
         isActive:
           type: boolean
+    PriceChange:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        oldPriceNpr:
+          type: integer
+        newPriceNpr:
+          type: integer
+        reason:
+          type: string
+        changedBy:
+          type: string
+          default: ''
+        changedAt:
+          type: string
+          format: date-time
+      required:
+      - changedAt
+      - id
+      - newPriceNpr
+      - oldPriceNpr
+      - reason
+    PriceChangePage:
+      type: object
+      properties:
+        next:
+          type:
+          - string
+          - 'null'
+          format: uri
+        previous:
+          type:
+          - string
+          - 'null'
+          format: uri
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PriceChange'
+      required:
+      - next
+      - previous
+      - results
     Problem:
       type: object
       description: RFC 9457 problem details with a stable `code` the frontend translates.
