@@ -1,0 +1,39 @@
+/* Printing: only the label sheet goes to the printer, one page per row of labels. The page size
+   itself is set per print in PrintSheet (an @page rule needs the label size). */
+.printRoot {
+  display: none;
+}
+
+@media print {
+  :global(body > *:not([data-print-root])) {
+    display: none !important;
+  }
+
+  .printRoot {
+    display: block;
+  }
+
+  .page {
+    display: flex;
+    break-after: page;
+    overflow: hidden;
+  }
+
+  .page:last-child {
+    break-after: auto;
+  }
+}
+
+/* On screen: the real-size preview, on a cream "desk" so the white label stands out. */
+.preview {
+  display: flex;
+  justify-content: center;
+  padding: var(--mantine-spacing-lg);
+  background: var(--hs-bg);
+  border-radius: var(--mantine-radius-md);
+  overflow-x: auto;
+}
+
+.paper {
+  box-shadow: 0 0 0 1px var(--hs-border);
+}

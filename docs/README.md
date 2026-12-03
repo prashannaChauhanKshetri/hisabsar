@@ -70,3 +70,4 @@ Every guide here follows the same four headings, so you always know where to loo
 | [`frontend/auth-and-mock-api.md`](frontend/auth-and-mock-api.md) | How does login work today without a backend? What changes when Django arrives? |
 | [`frontend/testing.md`](frontend/testing.md) | Which tests exist, how do I run them, and how are screenshots made? |
 | [`frontend/products.md`](frontend/products.md) | How do the product list and the size × colour grid work? |
+| [`frontend/labels.md`](frontend/labels.md) | How are price tags with barcodes chosen, sized and printed? |
