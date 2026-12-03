@@ -17,6 +17,8 @@ export interface PatchedProductUpdateRequest {
   /** @nullable */
   categoryId?: string | null;
   description?: string;
+  /** @maxLength 60 */
+  fabric?: string;
   isActive?: boolean;
   showOnline?: boolean;
 }

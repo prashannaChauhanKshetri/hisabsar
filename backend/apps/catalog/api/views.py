@@ -145,7 +145,9 @@ class ProductsView(APIView):
         operation_id="productsList",
         tags=["catalog"],
         parameters=[
-            OpenApiParameter("search", str, required=False, description="Name, code or barcode"),
+            OpenApiParameter(
+                "search", str, required=False, description="Name, code, fabric or barcode"
+            ),
             OpenApiParameter("category", str, required=False),
             OpenApiParameter(
                 "active",
@@ -191,6 +193,7 @@ class ProductsView(APIView):
                 name_ne=v["nameNe"],
                 category=_category(request, v["categoryId"]),
                 description=v["description"],
+                fabric=v["fabric"],
                 show_online=v["showOnline"],
                 variants=_variant_inputs(v["variants"]),
             ),
@@ -235,6 +238,7 @@ class ProductDetailView(APIView):
             "name": "name",
             "nameNe": "name_ne",
             "description": "description",
+            "fabric": "fabric",
             "isActive": "is_active",
             "showOnline": "show_online",
         }

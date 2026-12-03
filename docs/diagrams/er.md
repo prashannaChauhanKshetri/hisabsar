@@ -133,6 +133,7 @@ erDiagram
         string code UK "design code, unique per tenant, fixed"
         string name
         string name_ne
+        string fabric "e.g. Cotton; '' = not set"
         uuid category_id FK "nullable"
         bool is_active "soft delete"
     }

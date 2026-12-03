@@ -12,6 +12,6 @@ export type ProductsListParams = {
   category?: string;
   cursor?: string;
   limit?: number;
-  /** Name, code or barcode */
+  /** Name, code, fabric or barcode */
   search?: string;
 };

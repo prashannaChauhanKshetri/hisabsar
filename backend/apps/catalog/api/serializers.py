@@ -77,6 +77,7 @@ class ProductSerializer(serializers.Serializer[Any]):
     nameNe = serializers.CharField(source="name_ne")
     categoryId = serializers.UUIDField(source="category_id", allow_null=True)
     description = serializers.CharField()
+    fabric = serializers.CharField(help_text="What the cloth is, e.g. Cotton; empty if not given")
     isActive = serializers.BooleanField(source="is_active")
     showOnline = serializers.BooleanField(source="show_online")
     variants = VariantSerializer(many=True)
@@ -99,6 +100,7 @@ class ProductCreateSerializer(serializers.Serializer[Any]):
     nameNe = serializers.CharField(max_length=120, required=False, allow_blank=True, default="")
     categoryId = serializers.UUIDField(required=False, allow_null=True, default=None)
     description = serializers.CharField(required=False, allow_blank=True, default="")
+    fabric = serializers.CharField(max_length=60, required=False, allow_blank=True, default="")
     showOnline = serializers.BooleanField(required=False, default=False)
     variants: serializers.ListSerializer[Any] = serializers.ListSerializer(
         child=VariantInputSerializer(), min_length=1, max_length=MAX_VARIANTS_PER_REQUEST
@@ -110,6 +112,7 @@ class ProductUpdateSerializer(serializers.Serializer[Any]):
     nameNe = serializers.CharField(max_length=120, required=False, allow_blank=True)
     categoryId = serializers.UUIDField(required=False, allow_null=True)
     description = serializers.CharField(required=False, allow_blank=True)
+    fabric = serializers.CharField(max_length=60, required=False, allow_blank=True)
     isActive = serializers.BooleanField(required=False)
     showOnline = serializers.BooleanField(required=False)
 

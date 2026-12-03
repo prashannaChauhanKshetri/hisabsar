@@ -58,11 +58,24 @@ def test_create_a_product_from_the_size_colour_grid(shops: Any) -> None:
     assert all(v["barcode"].isdigit() and len(v["barcode"]) == 8 for v in body["variants"])
 
 
-def test_list_search_by_name_code_or_barcode(shops: Any) -> None:
+def test_fabric_is_kept_trimmed_and_can_be_changed(shops: Any) -> None:
     browser = owner()
-    barcode = browser.post("/products", GRID).json()["variants"][0]["barcode"]
+    created = browser.post("/products", {**GRID, "fabric": "  Cotton "}).json()
+    assert created["fabric"] == "Cotton"
+    changed = browser.patch(f"/products/{created['id']}", {"fabric": "Lawn"})
+    assert changed.status_code == 200 and changed.json()["fabric"] == "Lawn"
+    assert browser.post("/products", {**GRID, "code": "B-1"}).json()["fabric"] == ""
+    too_long = browser.post("/products", {**GRID, "code": "B-2", "fabric": "x" * 61})
+    assert too_long.status_code == 400
+
+
+def test_list_search_by_name_code_fabric_or_barcode(shops: Any) -> None:
+    browser = owner()
+    barcode = browser.post("/products", {**GRID, "fabric": "Rayon"}).json()["variants"][0][
+        "barcode"
+    ]
     browser.post("/products", {**GRID, "code": "D-03", "name": "Georgette Dupatta"})
-    for term in ("kurta", "A-12", barcode):
+    for term in ("kurta", "A-12", "rayon", barcode):
         names = [p["name"] for p in browser.get(f"/products?search={term}").json()["results"]]
         assert names == ["Cotton Kurta Set"], term
 

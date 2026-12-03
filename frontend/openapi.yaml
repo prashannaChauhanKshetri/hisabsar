@@ -245,7 +245,7 @@ paths:
         name: search
         schema:
           type: string
-        description: Name, code or barcode
+        description: Name, code, fabric or barcode
       tags:
       - catalog
       security:
@@ -739,6 +739,9 @@ components:
           format: uuid
         description:
           type: string
+        fabric:
+          type: string
+          maxLength: 60
         isActive:
           type: boolean
         showOnline:
@@ -936,6 +939,9 @@ components:
           format: uuid
         description:
           type: string
+        fabric:
+          type: string
+          description: What the cloth is, e.g. Cotton; empty if not given
         isActive:
           type: boolean
         showOnline:
@@ -952,6 +958,7 @@ components:
       - categoryId
       - code
       - description
+      - fabric
       - id
       - isActive
       - name
@@ -982,6 +989,10 @@ components:
         description:
           type: string
           default: ''
+        fabric:
+          type: string
+          default: ''
+          maxLength: 60
         showOnline:
           type: boolean
           default: false

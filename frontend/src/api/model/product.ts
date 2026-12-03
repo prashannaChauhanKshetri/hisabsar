@@ -16,6 +16,8 @@ export interface Product {
   /** @nullable */
   categoryId: string | null;
   description: string;
+  /** What the cloth is, e.g. Cotton; empty if not given */
+  fabric: string;
   isActive: boolean;
   showOnline: boolean;
   variants: Variant[];

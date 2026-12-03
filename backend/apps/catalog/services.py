@@ -51,6 +51,7 @@ class ProductInput:
     category: Category | None = None
     name_ne: str = ""
     description: str = ""
+    fabric: str = ""
     show_online: bool = False
 
 
@@ -101,6 +102,7 @@ def create_product(*, tenant: Tenant, user: User | None, data: ProductInput) -> 
                 name_ne=data.name_ne.strip(),
                 code=data.code.strip(),
                 description=data.description,
+                fabric=data.fabric.strip(),
                 show_online=data.show_online,
             )
     except IntegrityError as exc:
@@ -244,7 +246,15 @@ def create_option(
     return option
 
 
-PRODUCT_EDITABLE = {"name", "name_ne", "category", "description", "is_active", "show_online"}
+PRODUCT_EDITABLE = {
+    "name",
+    "name_ne",
+    "category",
+    "description",
+    "fabric",
+    "is_active",
+    "show_online",
+}
 
 
 @transaction.atomic

@@ -70,6 +70,9 @@ class Product(TenantModel):
     name_ne = models.CharField(max_length=120, blank=True)
     code = models.CharField(max_length=20, help_text="The shop's design code, e.g. A-12")
     description = models.TextField(blank=True)
+    # What the cloth is (cotton, georgette, lawn…): one per design, the same for every size and
+    # colour. Free text; the editor suggests common fabrics so spellings stay consistent.
+    fabric = models.CharField(max_length=60, blank=True, default="", db_default="")
     is_active = models.BooleanField(default=True)  # soft delete (plan §7.1)
     show_online = models.BooleanField(default=False)
 

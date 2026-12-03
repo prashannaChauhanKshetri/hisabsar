@@ -141,6 +141,7 @@ classDiagram
         +code  «fixed»
         +name
         +name_ne
+        +fabric  «free text, may be blank»
         +is_active
     }
     class Variant {

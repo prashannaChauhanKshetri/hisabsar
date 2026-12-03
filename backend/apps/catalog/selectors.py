@@ -45,8 +45,12 @@ def products(
     )
     if search:
         # Trigram-indexed "contains" on name and code; a scanned barcode finds its product too.
+        # Fabric ("cotton") is matched too, unindexed: a shop has at most a few thousand designs.
         qs = qs.filter(
-            Q(name__icontains=search) | Q(code__icontains=search) | Q(variants__barcode=search)
+            Q(name__icontains=search)
+            | Q(code__icontains=search)
+            | Q(fabric__icontains=search)
+            | Q(variants__barcode=search)
         ).distinct()
     if category_id:
         qs = qs.filter(category_id=category_id)

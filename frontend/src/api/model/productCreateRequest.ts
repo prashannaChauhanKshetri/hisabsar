@@ -23,6 +23,8 @@ export interface ProductCreateRequest {
   /** @nullable */
   categoryId?: string | null;
   description?: string;
+  /** @maxLength 60 */
+  fabric?: string;
   showOnline?: boolean;
   variants: VariantInputRequest[];
 }
