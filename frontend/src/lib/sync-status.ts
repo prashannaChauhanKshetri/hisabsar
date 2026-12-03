@@ -1,12 +1,12 @@
-// What the sync badge shows. Phase 0: only the browser's online flag is live. Phase 1's offline
-// outbox (Dexie) will call setPending / setFailed as bills queue up and sync (plan §8.4).
+// What the sync badge shows: the browser's online flag, plus the outbox counts that the sync
+// engine (lib/offline/engine.ts) reports as bills queue up and sync (plan §8.4).
 
 import { create } from 'zustand';
 
 interface SyncState {
-  /** Bills saved on this device and not yet confirmed by the server. */
+  /** Bills saved on this device and not yet confirmed by the server (refused ones included). */
   pending: number;
-  /** The last push failed and will be retried. */
+  /** Pushes keep failing and are being retried, or the server refused a bill. */
   failed: boolean;
   setPending: (pending: number) => void;
   setFailed: (failed: boolean) => void;

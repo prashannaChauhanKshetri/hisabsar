@@ -1,0 +1,97 @@
+// The device's own database (IndexedDB through Dexie): what the counter needs to sell with no
+// network (plan §3, §8.4). IndexedDB is per origin, and the origin is the shop's subdomain, so each
+// shop on a device has its own database.
+
+import { Dexie, type EntityTable } from 'dexie';
+
+import type {
+  SaleInRequest,
+  Shop,
+  SyncCategory,
+  SyncOption,
+  SyncProduct,
+  SyncStock,
+  SyncVariant,
+} from '@/api/model';
+
+/** The highest bill number used on this device for one register and fiscal year. */
+export interface BillCounter {
+  /** `${registerId}:${fiscalYearBs}` */
+  key: string;
+  registerId: string;
+  fiscalYearBs: string;
+  lastSeq: number;
+}
+
+export type OutboxStatus = 'pending' | 'refused';
+
+/** A bill made on this device, kept until the server confirms it. Never dropped silently. */
+export interface OutboxBill {
+  clientUuid: string;
+  registerId: string;
+  sale: SaleInRequest;
+  /** `refused`: the server said no; the bill stays here, marked "needs attention". */
+  status: OutboxStatus;
+  refusedCode: string | null;
+  /** When it was saved on the device (ISO); bills are pushed in this order. */
+  createdAt: string;
+}
+
+/** A cart put aside at the counter (Hold), kept on this device only (plan S6). */
+export interface HeldCart {
+  id: string;
+  createdAt: string;
+  /** The cart as the Sell screen keeps it; its shape belongs to the Sell screen. */
+  cart: unknown;
+}
+
+/** Where the last pull stopped, and for which register (stock is per outlet). */
+export interface PullState {
+  registerId: string;
+  cursor: string;
+  pulledAt: string;
+}
+
+interface MetaRow {
+  key: 'pull' | 'shop';
+  value: PullState | Shop;
+}
+
+export class DeviceDb extends Dexie {
+  categories!: EntityTable<SyncCategory, 'id'>;
+  options!: EntityTable<SyncOption, 'id'>;
+  products!: EntityTable<SyncProduct, 'id'>;
+  variants!: EntityTable<SyncVariant, 'id'>;
+  stock!: EntityTable<SyncStock, 'variantId'>;
+  counters!: EntityTable<BillCounter, 'key'>;
+  outbox!: EntityTable<OutboxBill, 'clientUuid'>;
+  holds!: EntityTable<HeldCart, 'id'>;
+  meta!: EntityTable<MetaRow, 'key'>;
+
+  constructor(name = 'hisabsar') {
+    super(name);
+    // Only indexed fields are listed; every other field is stored as is.
+    this.version(1).stores({
+      categories: 'id',
+      options: 'id',
+      products: 'id, code, categoryId',
+      variants: 'id, productId, barcode',
+      stock: 'variantId',
+      counters: 'key',
+      outbox: 'clientUuid, status, createdAt',
+      holds: 'id, createdAt',
+      meta: 'key',
+    });
+  }
+
+  async pullState(): Promise<PullState | undefined> {
+    return (await this.meta.get('pull'))?.value as PullState | undefined;
+  }
+
+  async shop(): Promise<Shop | undefined> {
+    return (await this.meta.get('shop'))?.value as Shop | undefined;
+  }
+}
+
+/** The one database of this browser tab. */
+export const deviceDb = new DeviceDb();

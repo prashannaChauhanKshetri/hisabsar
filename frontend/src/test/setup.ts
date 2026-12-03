@@ -1,5 +1,7 @@
 // Global test setup for Vitest + jsdom.
 import '@testing-library/jest-dom/vitest';
+// IndexedDB for the device database (Dexie); jsdom has none.
+import 'fake-indexeddb/auto';
 
 import { cleanup } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll } from 'vitest';
