@@ -50,11 +50,13 @@ test.describe('product editor', () => {
 
     const save = page.getByRole('button', { name: 'Save changes' });
     await expect(save).toBeDisabled(); // nothing changed yet
-    await page.getByRole('textbox', { name: 'Name', exact: true }).fill(`Ankle leggings ${code}`);
+    await page
+      .getByRole('textbox', { name: 'Name', exact: true })
+      .fill(`Pakistani lawn kurtha ${code}`);
     await save.click();
     await expect(page.getByText('Changes saved')).toBeVisible();
     await expect(
-      page.getByRole('heading', { name: `Ankle leggings ${code}`, level: 2 }),
+      page.getByRole('heading', { name: `Pakistani lawn kurtha ${code}`, level: 2 }),
     ).toBeVisible();
     await screenshot(page, 'product-details');
     await expectNoSeriousA11yIssues(page);

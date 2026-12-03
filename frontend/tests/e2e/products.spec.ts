@@ -61,7 +61,7 @@ test.describe('products', () => {
     for (const attempt of [1, 2]) {
       await page.goto('/products/new');
       await page.getByLabel(/^Design code/).fill(code);
-      await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Plain leggings');
+      await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Plain kurtha');
       await page.getByLabel('Price', { exact: true }).fill('450');
       await page.getByRole('button', { name: 'Save product' }).click();
       if (attempt === 1) await expect(page).toHaveURL(/\/products$/);

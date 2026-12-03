@@ -35,12 +35,11 @@ COLOURS = [
     ("Green", "#2E6B4F"),
 ]
 # (name, Nepali name). Most of Femina's stock is kurtha, sold as Indian or Pakistani (owner,
-# 2026-12-03); the order here is the order of the category chips on Sell.
+# 2026-12-03; no leggings); the order here is the order of the category chips on Sell.
 CATEGORIES = [
     ("Indian Kurtha", "भारतीय कुर्था"),
     ("Pakistani Kurtha", "पाकिस्तानी कुर्था"),
     ("Saree", "साडी"),
-    ("Leggings", "लेगिङ्स"),
 ]
 
 

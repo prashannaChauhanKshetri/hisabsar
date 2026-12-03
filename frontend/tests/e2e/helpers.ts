@@ -36,7 +36,7 @@ export async function logIn(page: Page, path = '/') {
 /** A one-size, one-colour product (Black S, NPR 1,000, 2 in stock), opened from the list. */
 export async function createAndOpen(page: Page) {
   const code = `E2E-${Math.random().toString(36).slice(2, 10).toUpperCase()}`;
-  const name = `Leggings ${code}`;
+  const name = `Kurtha ${code}`;
   await page.goto('/products/new');
   await page.getByLabel(/^Design code/).fill(code);
   await page.getByRole('textbox', { name: 'Name', exact: true }).fill(name);
