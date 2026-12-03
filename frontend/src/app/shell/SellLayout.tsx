@@ -7,6 +7,8 @@ import { SyncBadge } from '@/components/ui/SyncBadge';
 import { useSession } from '@/features/auth/session';
 import { useDevice } from '@/lib/device';
 
+import { OfflineSync } from '../offline-sync';
+
 import { RouterActionIcon } from '@/components/ui/RouterLinks';
 import { TopBar } from './TopBar';
 
@@ -37,6 +39,7 @@ export function SellLayout({ children }: { children: ReactNode }) {
         />
       </AppShell.Header>
       <AppShell.Main>{children}</AppShell.Main>
+      <OfflineSync />
     </AppShell>
   );
 }

@@ -7,6 +7,8 @@ import { SyncBadge } from '@/components/ui/SyncBadge';
 import { useSession } from '@/features/auth/session';
 import { useDevice } from '@/lib/device';
 
+import { OfflineSync } from '../offline-sync';
+
 import { AppSpotlight } from './AppSpotlight';
 import { BottomTabs } from './BottomTabs';
 import { Sidebar } from './Sidebar';
@@ -51,6 +53,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
       </AppShell.Header>
       <Sidebar />
       <AppShell.Main>{children}</AppShell.Main>
+      <OfflineSync />
       <BottomTabs />
       <AppSpotlight />
     </AppShell>
