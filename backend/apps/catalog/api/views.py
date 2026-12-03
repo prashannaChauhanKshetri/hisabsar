@@ -4,6 +4,7 @@ from typing import Any
 
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import status
+from rest_framework.parsers import MultiPartParser
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -28,6 +29,8 @@ from .serializers import (
     MovementPageSerializer,
     MovementSerializer,
     OptionSerializer,
+    PhotoSerializer,
+    PhotoUploadSerializer,
     PriceChangePageSerializer,
     PriceChangeSerializer,
     ProductCreateSerializer,
@@ -355,3 +358,49 @@ class VariantPriceChangesView(APIView):
             or []
         )
         return paginator.get_paginated_response(PriceChangeSerializer(page, many=True).data)
+
+
+class ProductPhotosView(APIView):
+    permission_classes = (PermsByMethod({"POST": CATALOG_EDIT}),)
+    parser_classes = (MultiPartParser,)
+
+    @extend_schema(
+        operation_id="productsPhotosCreate",
+        tags=["catalog"],
+        request={"multipart/form-data": PhotoUploadSerializer},
+        responses={201: PhotoSerializer, **problems(400, 404, 409, 413)},
+    )
+    def post(self, request: Request, product_id: str) -> Response:
+        tenant = _tenant(request)
+        product = selectors.product(tenant, product_id)
+        if product is None:
+            raise NOT_FOUND
+        data = PhotoUploadSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        upload = data.validated_data["file"]
+        photo = services.add_photo(
+            tenant=tenant,
+            user=request.user,  # type: ignore[arg-type]
+            product=product,
+            upload=upload,
+            size=upload.size,
+            colour=data.validated_data["colour"],
+        )
+        return Response(PhotoSerializer(photo).data, status=status.HTTP_201_CREATED)
+
+
+class PhotoDetailView(APIView):
+    permission_classes = (PermsByMethod({"DELETE": CATALOG_EDIT}),)
+
+    @extend_schema(
+        operation_id="photosDelete",
+        tags=["catalog"],
+        responses={204: None, **problems(404)},
+    )
+    def delete(self, request: Request, photo_id: str) -> Response:
+        tenant = _tenant(request)
+        photo = selectors.photo(tenant, photo_id)
+        if photo is None:
+            raise NOT_FOUND
+        services.delete_photo(tenant=tenant, photo=photo)
+        return Response(status=status.HTTP_204_NO_CONTENT)

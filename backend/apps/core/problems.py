@@ -29,6 +29,9 @@ PROBLEM_CODES = (
     "variant_exists",
     "no_outlet",
     "already_exists",
+    "invalid_image",
+    "image_too_large",
+    "too_many_photos",
     "error",
 )
 

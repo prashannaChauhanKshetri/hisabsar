@@ -34,6 +34,8 @@ import type {
   OptionsListParams,
   PatchedProductUpdateRequest,
   PatchedVariantUpdateRequest,
+  Photo,
+  PhotoUploadRequest,
   PriceChangePage,
   Problem,
   Product,
@@ -666,6 +668,74 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       return useMutation(getOptionsCreateMutationOptions(options), queryClient);
     }
 
+export const getPhotosDeleteUrl = (photoId: string,) => {
+
+
+
+
+  return `/photos/${photoId}`
+}
+
+export const photosDelete = async (photoId: string, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getPhotosDeleteUrl(photoId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getPhotosDeleteMutationKey = () => ['photosDelete'] as const;
+
+export const getPhotosDeleteMutationOptions = <TError = ErrorType<Problem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof photosDelete>>, TError,PhotosDeleteMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof photosDelete>>, TError,PhotosDeleteMutationVariables, TContext> => {
+
+const mutationKey = getPhotosDeleteMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof photosDelete>>, PhotosDeleteMutationVariables> = (props) => {
+          const {photoId} = props ?? {};
+
+          return  photosDelete(photoId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PhotosDeleteMutationResult = NonNullable<Awaited<ReturnType<typeof photosDelete>>>
+
+    export type PhotosDeleteMutationError = ErrorType<Problem>
+    export type PhotosDeleteMutationVariables = {photoId: string}
+
+    export const usePhotosDelete = <TError = ErrorType<Problem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof photosDelete>>, TError,PhotosDeleteMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof photosDelete>>,
+        TError,
+        PhotosDeleteMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPhotosDeleteMutationOptions(options), queryClient);
+    }
+
 export const getProductsListUrl = (params?: ProductsListParams,) => {
   const normalizedParams = new URLSearchParams();
 
@@ -996,6 +1066,80 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getProductsUpdateMutationOptions(options), queryClient);
+    }
+
+export const getProductsPhotosCreateUrl = (productId: string,) => {
+
+
+
+
+  return `/products/${productId}/photos`
+}
+
+export const productsPhotosCreate = async (productId: string,
+    photoUploadRequest: PhotoUploadRequest, options?: Parameters<typeof apiFetch>[1]): Promise<Photo> => {
+    const formData = new FormData();
+formData.append(`file`, photoUploadRequest.file);
+if(photoUploadRequest.colour !== undefined) {
+ formData.append(`colour`, photoUploadRequest.colour);
+ }
+
+  return apiFetch<Photo>(getProductsPhotosCreateUrl(productId),
+  {
+    ...options,
+    method: 'POST'
+    ,
+    body: formData
+  }
+);}
+
+
+
+
+
+export const getProductsPhotosCreateMutationKey = () => ['productsPhotosCreate'] as const;
+
+export const getProductsPhotosCreateMutationOptions = <TError = ErrorType<Problem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof productsPhotosCreate>>, TError,ProductsPhotosCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof productsPhotosCreate>>, TError,ProductsPhotosCreateMutationVariables, TContext> => {
+
+const mutationKey = getProductsPhotosCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof productsPhotosCreate>>, ProductsPhotosCreateMutationVariables> = (props) => {
+          const {productId,data} = props ?? {};
+
+          return  productsPhotosCreate(productId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ProductsPhotosCreateMutationResult = NonNullable<Awaited<ReturnType<typeof productsPhotosCreate>>>
+    export type ProductsPhotosCreateMutationBody = PhotoUploadRequest
+    export type ProductsPhotosCreateMutationError = ErrorType<Problem>
+    export type ProductsPhotosCreateMutationVariables = {productId: string;data: PhotoUploadRequest}
+
+    export const useProductsPhotosCreate = <TError = ErrorType<Problem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof productsPhotosCreate>>, TError,ProductsPhotosCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof productsPhotosCreate>>,
+        TError,
+        ProductsPhotosCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getProductsPhotosCreateMutationOptions(options), queryClient);
     }
 
 export const getProductsAddVariantsUrl = (productId: string,) => {

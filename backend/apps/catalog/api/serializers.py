@@ -2,6 +2,7 @@
 
 from typing import Any
 
+from django.core.files.storage import default_storage
 from rest_framework import serializers
 
 from apps.inventory.models import StockMovement
@@ -47,6 +48,28 @@ class VariantSerializer(serializers.Serializer[Any]):
         return data
 
 
+class PhotoSerializer(serializers.Serializer[Any]):
+    """URLs come from the storage: /media/... on the local disk, the R2 address once deployed."""
+
+    id = serializers.UUIDField()
+    colour = serializers.CharField()
+    url = serializers.SerializerMethodField()
+    thumbUrl = serializers.SerializerMethodField()
+    width = serializers.IntegerField()
+    height = serializers.IntegerField()
+
+    def get_url(self, photo: Any) -> str:
+        return str(default_storage.url(photo.image))
+
+    def get_thumbUrl(self, photo: Any) -> str:  # camelCase is the wire name
+        return str(default_storage.url(photo.thumb))
+
+
+class PhotoUploadSerializer(serializers.Serializer[Any]):
+    file = serializers.FileField()
+    colour = serializers.CharField(max_length=40, required=False, allow_blank=True, default="")
+
+
 class ProductSerializer(serializers.Serializer[Any]):
     id = serializers.UUIDField()
     code = serializers.CharField()
@@ -57,6 +80,7 @@ class ProductSerializer(serializers.Serializer[Any]):
     isActive = serializers.BooleanField(source="is_active")
     showOnline = serializers.BooleanField(source="show_online")
     variants = VariantSerializer(many=True)
+    photos = PhotoSerializer(many=True)
 
 
 class VariantInputSerializer(serializers.Serializer[Any]):

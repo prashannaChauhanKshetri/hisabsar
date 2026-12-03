@@ -31,6 +31,8 @@ __pycache__/
 .pytest_cache/
 htmlcov/
 .coverage
+# Uploaded photos on this machine (product photos, P5): data, not code
+backend/media/
 frontend/tests/e2e/screenshots/
 
 # Design reference images: local only (third-party work, not ours to publish)

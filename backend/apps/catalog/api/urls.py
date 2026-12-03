@@ -12,6 +12,12 @@ urlpatterns = [
         views.ProductVariantsView.as_view(),
         name="product-variants",
     ),
+    path(
+        "products/<uuid:product_id>/photos",
+        views.ProductPhotosView.as_view(),
+        name="product-photos",
+    ),
+    path("photos/<uuid:photo_id>", views.PhotoDetailView.as_view(), name="photo"),
     path("variants/<uuid:variant_id>", views.VariantDetailView.as_view(), name="variant"),
     path(
         "variants/<uuid:variant_id>/movements",

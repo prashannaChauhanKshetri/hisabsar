@@ -197,6 +197,29 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
           description: Problem
+  /photos/{photo_id}:
+    delete:
+      operationId: photosDelete
+      parameters:
+      - in: path
+        name: photo_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - catalog
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
   /products:
     get:
       operationId: productsList
@@ -324,6 +347,57 @@ paths:
                 $ref: '#/components/schemas/Problem'
           description: Problem
         '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /products/{product_id}/photos:
+    post:
+      operationId: productsPhotosCreate
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - catalog
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PhotoUploadRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Photo'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '413':
           content:
             application/problem+json:
               schema:
@@ -688,6 +762,45 @@ components:
           minimum: 0
         isActive:
           type: boolean
+    Photo:
+      type: object
+      description: 'URLs come from the storage: /media/... on the local disk, the
+        R2 address once deployed.'
+      properties:
+        id:
+          type: string
+          format: uuid
+        colour:
+          type: string
+        url:
+          type: string
+          readOnly: true
+        thumbUrl:
+          type: string
+          readOnly: true
+        width:
+          type: integer
+        height:
+          type: integer
+      required:
+      - colour
+      - height
+      - id
+      - thumbUrl
+      - url
+      - width
+    PhotoUploadRequest:
+      type: object
+      properties:
+        file:
+          type: string
+          format: binary
+        colour:
+          type: string
+          default: ''
+          maxLength: 40
+      required:
+      - file
     PriceChange:
       type: object
       properties:
@@ -771,6 +884,9 @@ components:
       - variant_exists
       - no_outlet
       - already_exists
+      - invalid_image
+      - image_too_large
+      - too_many_photos
       - error
       type: string
       description: |-
@@ -787,6 +903,9 @@ components:
         * `variant_exists` - variant_exists
         * `no_outlet` - no_outlet
         * `already_exists` - already_exists
+        * `invalid_image` - invalid_image
+        * `image_too_large` - image_too_large
+        * `too_many_photos` - too_many_photos
         * `error` - error
     ProblemErrorItem:
       type: object
@@ -825,6 +944,10 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Variant'
+        photos:
+          type: array
+          items:
+            $ref: '#/components/schemas/Photo'
       required:
       - categoryId
       - code
@@ -833,6 +956,7 @@ components:
       - isActive
       - name
       - nameNe
+      - photos
       - showOnline
       - variants
     ProductCreateRequest:

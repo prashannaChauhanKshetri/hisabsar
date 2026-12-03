@@ -28,6 +28,15 @@ class Browser:
             f"/api/v1{path}", data or {}, format="json", HTTP_X_CSRFTOKEN=self._token()
         )
 
+    def upload(self, path: str, data: dict[str, Any]) -> Any:
+        """multipart/form-data, as a browser sends a file."""
+        return self.client.post(
+            f"/api/v1{path}", data, format="multipart", HTTP_X_CSRFTOKEN=self._token()
+        )
+
+    def delete(self, path: str) -> Any:
+        return self.client.delete(f"/api/v1{path}", HTTP_X_CSRFTOKEN=self._token())
+
     def patch(self, path: str, data: dict[str, Any]) -> Any:
         return self.client.patch(
             f"/api/v1{path}", data, format="json", HTTP_X_CSRFTOKEN=self._token()

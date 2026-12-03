@@ -19,6 +19,8 @@ export * from './optionsListKind';
 export * from './optionsListParams';
 export * from './patchedProductUpdateRequest';
 export * from './patchedVariantUpdateRequest';
+export * from './photo';
+export * from './photoUploadRequest';
 export * from './priceChange';
 export * from './priceChangePage';
 export * from './problem';

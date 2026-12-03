@@ -44,6 +44,7 @@ const product: Product = {
   description: '',
   isActive: true,
   showOnline: false,
+  photos: [],
   // Made in an order that is not the shop's: M before S, Maroon before Black.
   variants: [variant('M', 'Maroon', 1800, 2), variant('S', 'Black', 1500, 1)],
 };

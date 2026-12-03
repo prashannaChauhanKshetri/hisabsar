@@ -20,6 +20,9 @@
  * * `variant_exists` - variant_exists
  * * `no_outlet` - no_outlet
  * * `already_exists` - already_exists
+ * * `invalid_image` - invalid_image
+ * * `image_too_large` - image_too_large
+ * * `too_many_photos` - too_many_photos
  * * `error` - error
  */
 export type ProblemCode = typeof ProblemCode[keyof typeof ProblemCode];
@@ -39,5 +42,8 @@ export const ProblemCode = {
   variant_exists: 'variant_exists',
   no_outlet: 'no_outlet',
   already_exists: 'already_exists',
+  invalid_image: 'invalid_image',
+  image_too_large: 'image_too_large',
+  too_many_photos: 'too_many_photos',
   error: 'error',
 } as const;
