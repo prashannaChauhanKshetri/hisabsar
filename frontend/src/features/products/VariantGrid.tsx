@@ -1,6 +1,7 @@
 import { NumberInput, Stack, Table, Text } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 
+import { hs } from '@/app/tokens';
 import { MoneyInput } from '@/components/ui/MoneyInput';
 
 import { type Cell, cellKey } from './variant-grid';
@@ -10,13 +11,15 @@ interface VariantGridProps {
   colours: string[];
   cells: Record<string, Cell>;
   onChange: (key: string, cell: Cell) => void;
+  /** Cells the product already has (when adding sizes or colours later): shown, not editable. */
+  existing?: Set<string>;
 }
 
 /**
  * Colours down, sizes across, as a shop owner writes it in the notebook. Each cell takes the
  * selling price and today's stock. No sizes and no colours = one row for a single item.
  */
-export function VariantGrid({ sizes, colours, cells, onChange }: VariantGridProps) {
+export function VariantGrid({ sizes, colours, cells, onChange, existing }: VariantGridProps) {
   const { t } = useTranslation();
   const columns = sizes.length ? sizes : [''];
   const rows = colours.length ? colours : [''];
@@ -44,6 +47,15 @@ export function VariantGrid({ sizes, colours, cells, onChange }: VariantGridProp
                 const key = cellKey(size, colour);
                 const cell = cells[key] ?? { priceNpr: null, openingQty: null };
                 const where = [colour, size].filter(Boolean).join(' ');
+                if (existing?.has(key)) {
+                  return (
+                    <Table.Td key={key}>
+                      <Text size="sm" c={hs('text3')}>
+                        {t('products.alreadyAdded')}
+                      </Text>
+                    </Table.Td>
+                  );
+                }
                 return (
                   <Table.Td key={key}>
                     <Stack gap="xs">

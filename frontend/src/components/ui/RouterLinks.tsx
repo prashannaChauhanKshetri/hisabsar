@@ -7,7 +7,9 @@
 
 import {
   ActionIcon,
+  Anchor,
   Button,
+  type AnchorProps as MantineAnchorProps,
   NavLink,
   type ActionIconProps,
   type ButtonProps,
@@ -27,6 +29,10 @@ function ButtonAnchor(props: AnchorProps<ButtonProps>) {
   return <Button component="a" {...props} />;
 }
 
+function AnchorAnchor(props: AnchorProps<MantineAnchorProps>) {
+  return <Anchor component="a" {...props} />;
+}
+
 function ActionIconAnchor(props: AnchorProps<ActionIconProps>) {
   return <ActionIcon component="a" {...props} />;
 }
@@ -34,3 +40,4 @@ function ActionIconAnchor(props: AnchorProps<ActionIconProps>) {
 export const RouterNavLink = createLink(NavLinkAnchor);
 export const RouterButton = createLink(ButtonAnchor);
 export const RouterActionIcon = createLink(ActionIconAnchor);
+export const RouterAnchor = createLink(AnchorAnchor);

@@ -21,3 +21,12 @@ export function createQueryClient(): QueryClient {
     },
   });
 }
+
+// Every request goes through apiFetch, which throws only ApiError (aborts are not reported as
+// errors by TanStack Query). Registering it types `error.code` for every query, including the
+// hand-written ones (e.g. infinite lists), not only Orval's generated hooks.
+declare module '@tanstack/react-query' {
+  interface Register {
+    defaultError: ApiError;
+  }
+}

@@ -2,19 +2,25 @@
 
 ## What
 
-`src/features/products/`, at `/products` and `/products/new` (milestone 1A.4a of
-[Phase 1](../plans/phase-1.md)).
+`src/features/products/`, at `/products`, `/products/new` and `/products/$productId`
+(milestones 1A.4a and 1A.4b of [Phase 1](../plans/phase-1.md)).
 
-| File | Does |
-| --- | --- |
-| `ProductsScreen.tsx` | The list: search (name, design code or a scanned barcode), category filter, "Load more" |
-| `ProductCard.tsx` | One product: code, name, category, sizes, colour swatches, price range, stock |
-| `NewProductScreen.tsx` | Details, sizes × colours, then a price and opening stock per cell |
-| `OptionPicker.tsx` / `CategorySelect.tsx` | Pick sizes, colours or a category, or add a new one without leaving the form |
-| `VariantGrid.tsx` | The grid: colours down, sizes across |
-| `variant-grid.ts` | The grid's rules as pure functions (cells, "same price for all", missing prices, payload) |
-| `api.ts` | `useProductPages`: the generated `productsList` call, page by page |
-| `components/ui/MoneyInput.tsx` | Shared amount input: whole rupees, lakh grouping, never a fraction or negative |
+| File                                      | Does                                                                                       |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `ProductsScreen.tsx`                      | The list: search (name, design code or a scanned barcode), category filter, "Load more"    |
+| `ProductCard.tsx`                         | One product: code, name, category, sizes, colour swatches, price range, stock              |
+| `NewProductScreen.tsx`                    | Details, sizes × colours, then a price and opening stock per cell                          |
+| `OptionPicker.tsx` / `CategorySelect.tsx` | Pick sizes, colours or a category, or add a new one without leaving the form               |
+| `VariantGrid.tsx`                         | The grid: colours down, sizes across                                                       |
+| `variant-grid.ts`                         | The grid's rules as pure functions (cells, "same price for all", missing prices, payload)  |
+| `ProductEditorScreen.tsx`                 | One product: tabs "Sizes and colours" and "Details"                                        |
+| `VariantsTable.tsx`                       | Each variant's barcode, price, cost, stock, "on sale" and history; stacked rows on a phone |
+| `VariantMoneyDialog.tsx`                  | Change a price (with a reason) or a cost                                                   |
+| `VariantHistoryDrawer.tsx`                | One variant's stock movements and price changes                                            |
+| `AddVariantsPanel.tsx`                    | New sizes or colours later, with the same grid                                             |
+| `ProductDetailsForm.tsx`                  | Name, Nepali name, category, on sale                                                       |
+| `api.ts`                                  | Paged lists (products, movements, price changes) and cache updates after a save            |
+| `components/ui/MoneyInput.tsx`            | Shared amount input: whole rupees, lakh grouping, never a fraction or negative             |
 
 ## Why it is built this way
 
@@ -32,6 +38,16 @@
 - **The list is a real `<ul>`,** so screen readers announce the count and tests can scope to one
   product.
 
+- **A price change asks for a reason** and is kept forever (append-only price history, plus an
+  audit log entry). Bills (from milestone 1C) store the price actually charged, so a change never alters an old bill.
+- **Products and variants are switched off, never deleted** ("On sale"): bills and stock history
+  still point at them.
+- **Adding sizes or colours later reuses the grid.** Combinations the product already has show as
+  "Already added", so only new cells need a price. The server refuses duplicates
+  (`variant_exists`) as well.
+- **After a save the screen shows the server's answer at once** (the saved product goes into the
+  query cache), instead of refetching.
+
 ## How
 
 Add a size or colour from the form (type it, press Enter or "+"); new ones go to the end of the
@@ -39,13 +55,16 @@ shop's order. The demo seed (`make seed`) has S–XXL, Free size, six colours an
 
 ```bash
 make db-up migrate seed
-make e2e   # tests/e2e/products.spec.ts: add a product, find it, duplicate code, touch targets
+make e2e   # products.spec.ts and product-editor.spec.ts
 ```
 
 ## Questions
 
-**Why is there no edit screen yet?** Editing, price changes with a reason, adding sizes or colours
-later and the stock history come in 1A.4b.
+**Why can the design code not be edited?** It is printed on price tags and bills. Changing it would
+make old tags and bills point at nothing.
+
+**Where are stock adjustments?** On the Stock screen (plan §12.7.5), not here. The history drawer
+already shows every movement, including sales once Sell exists.
 
 **Why not one cost per cell?** Shops usually buy a design at one price. A different cost per
 variant can be set later in the editor.

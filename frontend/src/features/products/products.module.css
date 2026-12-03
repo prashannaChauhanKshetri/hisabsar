@@ -7,3 +7,11 @@
     align-items: flex-end;
   }
 }
+
+/* Stretched link: the card is one big target for touch, but stays a single link for screen
+   readers and the keyboard. */
+.cardLink::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}

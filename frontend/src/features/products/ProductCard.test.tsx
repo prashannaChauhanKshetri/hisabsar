@@ -1,4 +1,10 @@
 import { render, screen } from '@testing-library/react';
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRouter,
+  RouterProvider,
+} from '@tanstack/react-router';
 
 import type { Option, Product, Variant } from '@/api/model';
 import '@/app/i18n';
@@ -42,28 +48,48 @@ const product: Product = {
   variants: [variant('M', 'Maroon', 1800, 2), variant('S', 'Black', 1500, 1)],
 };
 
-function renderCard() {
-  render(
-    <Providers env="test">
+/** The card links to the product, so it needs a router around it. */
+async function renderCard() {
+  const rootRoute = createRootRoute({
+    component: () => (
       <ul>
         <ProductCard product={product} categoryName="Kurta" options={options} />
       </ul>
+    ),
+  });
+  const router = createRouter({
+    routeTree: rootRoute,
+    history: createMemoryHistory({ initialEntries: ['/'] }),
+  });
+  render(
+    <Providers env="test">
+      <RouterProvider router={router} />
     </Providers>,
   );
+  await screen.findByRole('link', { name: 'Cotton kurta' });
 }
 
 describe('ProductCard', () => {
-  it('lists sizes and colours in the shop order, whatever order the variants were made in', () => {
-    renderCard();
+  it('lists sizes and colours in the shop order, whatever order the variants were made in', async () => {
+    await renderCard();
     expect(screen.getByText('S · M')).toBeInTheDocument();
     const swatches = screen.getAllByRole('img').map((el) => el.getAttribute('aria-label'));
     expect(swatches).toEqual(['Black', 'Maroon']);
   });
 
-  it('shows the price range and the total stock', () => {
-    renderCard();
+  it('shows the price range and the total stock', async () => {
+    await renderCard();
     expect(screen.getByText('NPR 1,500')).toBeInTheDocument();
     expect(screen.getByText('NPR 1,800')).toBeInTheDocument();
     expect(screen.getByText('3 in stock · 2 variants')).toBeInTheDocument();
+  });
+
+  it('opens the product: one link, to its own page', async () => {
+    await renderCard();
+    expect(screen.getAllByRole('link')).toHaveLength(1);
+    expect(screen.getByRole('link', { name: 'Cotton kurta' })).toHaveAttribute(
+      'href',
+      '/products/p1',
+    );
   });
 });
