@@ -14,6 +14,7 @@ API schema the frontend's client is built from.
 | `apps/audit` | Append-only `AuditLog` and `record()` |
 | `apps/catalog` | Categories, sizes and colours, products, variants with barcodes, price history, photos; the catalog API |
 | `apps/inventory` | Append-only stock ledger (`StockMovement`) and stock levels |
+| `apps/sales` | Append-only `Sale`, `SaleLine`, `Payment`; `BillSequence` per register and fiscal year; pure `compute_bill`; `POST /sync/push` |
 
 ## Why it is built this way
 

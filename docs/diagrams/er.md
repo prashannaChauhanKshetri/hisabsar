@@ -195,6 +195,81 @@ later renames an option. `OPTION_VALUE` only lists choices and their order.
 
 **Every price change** also writes a `price.changed` entry in `AUDIT_LOG`.
 
+## 1c. Built (Phase 1C.1: sales)
+
+```mermaid
+erDiagram
+    TENANT ||--o{ SALE : "bills (1–N)"
+    OUTLET ||--o{ SALE : "sold at"
+    REGISTER ||--o{ SALE : "numbered by"
+    REGISTER ||--o{ BILL_SEQUENCE : "one per fiscal year"
+    SALE ||--|{ SALE_LINE : "items (1–N, at least one)"
+    SALE ||--|{ PAYMENT : "paid by (1–N, one per method)"
+    VARIANT ||--o{ SALE_LINE : "sold as"
+    SALE ||--o{ STOCK_MOVEMENT : "kind SALE, one per line"
+
+    SALE {
+        uuid id PK
+        uuid tenant_id FK "RLS, append-only"
+        uuid outlet_id FK
+        uuid register_id FK
+        uuid client_uuid UK "made by the device; idempotency key"
+        string bill_no UK "FEM-R1-8384-000125"
+        string fiscal_year_bs "8384 = 2083/84"
+        int seq "unique with register and fiscal year"
+        string kind "SALE (RETURN, EXCHANGE in 1D)"
+        string status "COMPLETED (CANCELLED in 1D)"
+        string vat_mode "none | included | added"
+        int vat_rate_bp "1300 = 13%"
+        bigint subtotal_npr
+        bigint discount_npr
+        bigint vat_npr
+        bigint total_npr "recomputed by the server"
+        timestamptz billed_at "device time, as printed"
+    }
+    SALE_LINE {
+        uuid id PK
+        uuid tenant_id FK "RLS, append-only"
+        uuid sale_id FK
+        uuid variant_id FK
+        int position "unique with sale_id"
+        string product_name "copied: the bill never changes"
+        string product_code
+        string size
+        string colour
+        int qty "at least 1"
+        bigint unit_price_npr
+        bigint unit_cost_npr "nullable; for profit"
+        bigint line_discount_npr
+        bigint bill_discount_npr "this line's share"
+        bigint vat_npr
+        bigint total_npr
+    }
+    PAYMENT {
+        uuid id PK
+        uuid tenant_id FK "RLS, append-only"
+        uuid sale_id FK
+        string method "CASH | QR_STATIC; unique with sale_id"
+        bigint amount_npr
+        bigint tendered_npr "cash handed over"
+        bigint change_npr
+    }
+    BILL_SEQUENCE {
+        uuid id PK
+        uuid tenant_id FK "RLS"
+        uuid register_id FK "unique with fiscal_year_bs"
+        string fiscal_year_bs
+        int last_seq "highest number received"
+    }
+```
+
+**Why lines copy the name, code, size and colour:** a bill reprinted next year must read exactly as
+it did at the counter, even after the product is renamed.
+
+**Bill numbers are made on the device**, so it can bill offline. The server checks the number has
+the expected shape and refuses a second bill with the same number. `BILL_SEQUENCE` remembers the
+highest number received per register and fiscal year.
+
 ## 2. Planned full schema (plan §7.2; key fields only)
 
 ```mermaid

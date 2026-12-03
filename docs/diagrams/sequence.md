@@ -82,6 +82,44 @@ sequenceDiagram
     P->>I: delete from outbox
 ```
 
+## 2b. Sync push on the server (built, 1C.1)
+
+The device side (outbox, badge) arrives with the Sell screen in 1C.4; this is what the server does
+today with `POST /api/v1/sync/push`.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant P as POS
+    participant V as SyncPushView
+    participant S as sales.services
+    participant DB as PostgreSQL (RLS)
+
+    P->>V: register_id + bills in order
+    V->>DB: register active in this shop?
+    alt no
+        V-->>P: 400 unknown_register
+    end
+    loop each bill, in its own savepoint
+        S->>DB: client_uuid seen before?
+        alt yes
+            S-->>V: duplicate (safe to forget)
+        else no
+            S->>S: bill number shape, variants exist,<br/>recompute totals, payments add up
+            alt a check fails
+                S-->>V: refused + code (keep it, show it)
+            else all good
+                S->>DB: sale, lines, payments,<br/>stock movements (SALE), bill sequence
+                S-->>V: saved
+            end
+        end
+    end
+    V-->>P: 200 one result per bill
+```
+
+One bad bill never blocks the ones behind it. If two pushes of the same bill race, the unique
+`client_uuid` makes the second one a duplicate rather than a second sale.
+
 ## 3. Bill numbers never collide (planned, plan §8.2)
 
 ```mermaid

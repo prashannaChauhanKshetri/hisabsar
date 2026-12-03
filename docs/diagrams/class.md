@@ -226,5 +226,68 @@ classDiagram
     CatalogSelectors ..> StockLevel : sums on_hand
 ```
 
-All of these inherit `TenantModel` (diagram above), so each has a `tenant` and row-level security.
+## Sales (Phase 1C.1, built)
 
+```mermaid
+classDiagram
+    direction TB
+
+    class Sale {
+        <<append-only>>
+        +client_uuid
+        +bill_no
+        +fiscal_year_bs
+        +seq
+        +vat_mode
+        +subtotal_npr
+        +discount_npr
+        +vat_npr
+        +total_npr
+        +billed_at
+    }
+    class SaleLine {
+        <<append-only>>
+        +position
+        +product_name
+        +qty
+        +unit_price_npr
+        +unit_cost_npr
+        +line_discount_npr
+        +bill_discount_npr
+        +vat_npr
+        +total_npr
+    }
+    class Payment {
+        <<append-only>>
+        +method  «CASH | QR_STATIC»
+        +amount_npr
+        +tendered_npr
+        +change_npr
+    }
+    class BillSequence {
+        +fiscal_year_bs
+        +last_seq
+    }
+    Sale "1" --> "1..*" SaleLine
+    Sale "1" --> "1..*" Payment
+    SaleLine "*" --> "1" Variant
+    Register "1" --> "*" Sale
+    Register "1" --> "*" BillSequence
+
+    class Pricing {
+        <<module sales/pricing.py, pure>>
+        +compute_bill(lines, bill_discount, vat_mode, vat_rate_bp) BillAmounts
+        +half_up(numerator, denominator) int
+        +spread(amount, weights) list~int~
+    }
+    class SalesServices {
+        <<module sales/services.py>>
+        +push_sales(tenant, user, register, sales) list~PushResult~
+        +record_sale(tenant, user, register, data) Sale
+    }
+    SalesServices ..> Pricing : recomputes totals
+    SalesServices ..> InventoryServices : record_movements(kind SALE)
+```
+
+`compute_bill` has no database access. Its cases live in `shared/bill-fixtures.json`; the POS will
+run the same file in 1C.4, so the till and the server cannot disagree on a total.
