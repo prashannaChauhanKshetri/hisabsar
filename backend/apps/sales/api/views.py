@@ -1,8 +1,9 @@
 """Sales endpoints. Views only translate HTTP: rules live in services (plan §11)."""
 
 from typing import Any
+from uuid import UUID
 
-from drf_spectacular.utils import extend_schema
+from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework.parsers import MultiPartParser
 from rest_framework.permissions import AllowAny
 from rest_framework.request import Request
@@ -25,6 +26,7 @@ from .serializers import (
     ShopBrandSerializer,
     ShopSerializer,
     ShopUpdateSerializer,
+    SyncPullSerializer,
     SyncPushResponseSerializer,
     SyncPushSerializer,
     logo_url,
@@ -47,6 +49,21 @@ SHOP_WIRE_NAMES = {
 def _tenant(request: Request) -> Tenant:
     tenant: Tenant = request.tenant  # type: ignore[attr-defined]  # set by TenantMiddleware
     return tenant
+
+
+def _register(tenant: Tenant, register_id: Any) -> Register:
+    """The counter a device says it is: active and in this shop, or the request is refused."""
+    register: Register | None = (
+        Register.objects.for_tenant(tenant)
+        .select_related("outlet")
+        .filter(pk=register_id, is_active=True)
+        .first()
+    )
+    if register is None:
+        raise ProblemError(
+            status_code=400, code="unknown_register", title="This counter is not in the shop"
+        )
+    return register
 
 
 def _discount(raw: dict[str, Any] | None) -> Discount | None:
@@ -100,16 +117,7 @@ class SyncPushView(APIView):
         data = SyncPushSerializer(data=request.data)
         data.is_valid(raise_exception=True)
         tenant = _tenant(request)
-        register = (
-            Register.objects.for_tenant(tenant)
-            .select_related("outlet")
-            .filter(pk=data.validated_data["registerId"], is_active=True)
-            .first()
-        )
-        if register is None:
-            raise ProblemError(
-                status_code=400, code="unknown_register", title="This counter is not in the shop"
-            )
+        register = _register(tenant, data.validated_data["registerId"])
         results = services.push_sales(
             tenant=tenant,
             user=request.user,  # type: ignore[arg-type]
@@ -119,25 +127,26 @@ class SyncPushView(APIView):
         return Response(SyncPushResponseSerializer({"results": results}).data)
 
 
-def _shop_payload(tenant: Tenant) -> dict[str, Any]:
+def _shop(tenant: Tenant) -> dict[str, Any]:
+    """The shop as ShopSerializer reads it: Tenant columns plus the bill settings."""
     settings = shop_settings(tenant)
-    return dict(
-        ShopSerializer(
-            {
-                "name": tenant.name,
-                "legal_name": tenant.legal_name,
-                "pan_vat_no": tenant.pan_vat_no,
-                "phone": tenant.phone,
-                "address": tenant.address,
-                "vat_mode": settings.vat_mode,
-                "vat_rate_bp": settings.vat_rate_bp,
-                "bill_prefix": settings.bill_prefix,
-                "bill_prefix_locked": selectors.bill_prefix_locked(tenant),
-                "bill_footer": settings.bill_footer,
-                "logo_url": logo_url(tenant.logo),
-            }
-        ).data
-    )
+    return {
+        "name": tenant.name,
+        "legal_name": tenant.legal_name,
+        "pan_vat_no": tenant.pan_vat_no,
+        "phone": tenant.phone,
+        "address": tenant.address,
+        "vat_mode": settings.vat_mode,
+        "vat_rate_bp": settings.vat_rate_bp,
+        "bill_prefix": settings.bill_prefix,
+        "bill_prefix_locked": selectors.bill_prefix_locked(tenant),
+        "bill_footer": settings.bill_footer,
+        "logo_url": logo_url(tenant.logo),
+    }
+
+
+def _shop_payload(tenant: Tenant) -> dict[str, Any]:
+    return dict(ShopSerializer(_shop(tenant)).data)
 
 
 class ShopView(APIView):
@@ -249,3 +258,56 @@ class RegistersView(APIView):
     def get(self, request: Request) -> Response:
         registers = selectors.active_registers(_tenant(request))
         return Response(RegisterSerializer(registers, many=True).data)
+
+
+class SyncPullView(APIView):
+    """The device's copy of the catalog, stock and bill settings (plan §3, §8.4)."""
+
+    permission_classes = (HasPerm(SALES_CREATE),)
+
+    @extend_schema(
+        operation_id="syncPull",
+        tags=["sync"],
+        parameters=[
+            OpenApiParameter("register", str, required=True, description="This device's counter"),
+            OpenApiParameter(
+                "cursor", str, required=False, description="From the last pull; empty = everything"
+            ),
+        ],
+        responses={200: SyncPullSerializer, **problems(400, 403)},
+        description=(
+            "Rows changed since the cursor, up to 500 of each kind per page. Pull again with the "
+            "returned cursor while hasMore is true. Rows are only ever changed, never deleted: "
+            "isActive=false means not on sale. The shop and this register's bill numbers come on "
+            "every page."
+        ),
+    )
+    def get(self, request: Request) -> Response:
+        tenant = _tenant(request)
+        try:
+            register_id = UUID(request.query_params.get("register", ""))
+        except ValueError:
+            raise ProblemError(
+                status_code=400, code="unknown_register", title="This counter is not in the shop"
+            ) from None
+        register = _register(tenant, register_id)
+        page = selectors.sync_pull(
+            tenant=tenant,
+            register=register,
+            cursor=selectors.PullCursor.decode(request.query_params.get("cursor")),
+        )
+        return Response(
+            SyncPullSerializer(
+                {
+                    "cursor": page.cursor.encode(),
+                    "has_more": page.has_more,
+                    "shop": _shop(tenant),
+                    "categories": page.categories,
+                    "options": page.options,
+                    "products": page.products,
+                    "variants": page.variants,
+                    "stock": page.stock,
+                    "bill_sequences": page.bill_sequences,
+                }
+            ).data
+        )

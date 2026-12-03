@@ -7,6 +7,7 @@ from typing import IO, Any
 from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
 from django.db import IntegrityError, transaction
+from django.utils import timezone
 from uuid_utils.compat import uuid7
 
 from apps.accounts.models import User
@@ -348,10 +349,16 @@ def add_photo(
                 height=prepared.height,
                 sort_order=(last.sort_order + 1) if last else 0,
             )
+            _touch(tenant, product.pk)
     except Exception:
         _delete_files(image, thumb)  # the row was not saved, so the files must go too
         raise
     return photo
+
+
+def _touch(tenant: Tenant, product_id: Any) -> None:
+    """A photo change is a product change for counters: their next pull sees the new cover."""
+    Product.objects.for_tenant(tenant).filter(pk=product_id).update(updated_at=timezone.now())
 
 
 def _delete_files(*names: str) -> None:
@@ -364,4 +371,5 @@ def delete_photo(*, tenant: Tenant, photo: ProductPhoto) -> None:
     """Remove a photo. Its files go only once the database change is committed."""
     names = (photo.image, photo.thumb)
     ProductPhoto.objects.for_tenant(tenant).filter(pk=photo.pk).delete()
+    _touch(tenant, photo.product_id)
     transaction.on_commit(lambda: _delete_files(*names))

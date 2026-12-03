@@ -614,6 +614,48 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
           description: Problem
+  /sync/pull:
+    get:
+      operationId: syncPull
+      description: 'Rows changed since the cursor, up to 500 of each kind per page.
+        Pull again with the returned cursor while hasMore is true. Rows are only ever
+        changed, never deleted: isActive=false means not on sale. The shop and this
+        register''s bill numbers come on every page.'
+      parameters:
+      - in: query
+        name: cursor
+        schema:
+          type: string
+        description: From the last pull; empty = everything
+      - in: query
+        name: register
+        schema:
+          type: string
+        description: This device's counter
+        required: true
+      tags:
+      - sync
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SyncPull'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
   /sync/push:
     post:
       operationId: syncPush
@@ -1551,6 +1593,139 @@ components:
         * `saved` - saved
         * `duplicate` - duplicate
         * `refused` - refused
+    SyncBillSequence:
+      type: object
+      properties:
+        fiscalYearBs:
+          type: string
+          description: 8384 = 2083/84
+        lastSeq:
+          type: integer
+      required:
+      - fiscalYearBs
+      - lastSeq
+    SyncCategory:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        nameNe:
+          type: string
+        sortOrder:
+          type: integer
+          description: Order of the chips on Sell
+      required:
+      - id
+      - name
+      - nameNe
+      - sortOrder
+    SyncOption:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          $ref: '#/components/schemas/OptionKindEnum'
+        value:
+          type: string
+        hex:
+          type: string
+        sortOrder:
+          type: integer
+      required:
+      - hex
+      - id
+      - kind
+      - sortOrder
+      - value
+    SyncProduct:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        name:
+          type: string
+        nameNe:
+          type: string
+        categoryId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        fabric:
+          type: string
+        isActive:
+          type: boolean
+          description: 'False: not on sale'
+        thumbUrl:
+          type:
+          - string
+          - 'null'
+          readOnly: true
+          description: Tile photo; null when there is none
+      required:
+      - categoryId
+      - code
+      - fabric
+      - id
+      - isActive
+      - name
+      - nameNe
+      - thumbUrl
+    SyncPull:
+      type: object
+      description: One page of changes. Store them, then pull again with `cursor`
+        while `hasMore` is true.
+      properties:
+        cursor:
+          type: string
+          description: Send back as ?cursor= on the next pull
+        hasMore:
+          type: boolean
+        shop:
+          $ref: '#/components/schemas/Shop'
+        categories:
+          type: array
+          items:
+            $ref: '#/components/schemas/SyncCategory'
+        options:
+          type: array
+          items:
+            $ref: '#/components/schemas/SyncOption'
+        products:
+          type: array
+          items:
+            $ref: '#/components/schemas/SyncProduct'
+        variants:
+          type: array
+          items:
+            $ref: '#/components/schemas/SyncVariant'
+        stock:
+          type: array
+          items:
+            $ref: '#/components/schemas/SyncStock'
+        billSequences:
+          type: array
+          items:
+            $ref: '#/components/schemas/SyncBillSequence'
+          description: This register's highest bill numbers
+      required:
+      - billSequences
+      - categories
+      - cursor
+      - hasMore
+      - options
+      - products
+      - shop
+      - stock
+      - variants
     SyncPushRequest:
       type: object
       properties:
@@ -1575,6 +1750,50 @@ components:
             $ref: '#/components/schemas/PushResult'
       required:
       - results
+    SyncStock:
+      type: object
+      properties:
+        variantId:
+          type: string
+          format: uuid
+        onHand:
+          type: integer
+          description: May be below zero (P8)
+      required:
+      - onHand
+      - variantId
+    SyncVariant:
+      type: object
+      description: 'No cost price: the device never needs it, and the server records
+        it at the time of sale.'
+      properties:
+        id:
+          type: string
+          format: uuid
+        productId:
+          type: string
+          format: uuid
+        size:
+          type: string
+        colour:
+          type: string
+        barcode:
+          type: string
+        priceNpr:
+          type: integer
+        lowStockLevel:
+          type: integer
+        isActive:
+          type: boolean
+      required:
+      - barcode
+      - colour
+      - id
+      - isActive
+      - lowStockLevel
+      - priceNpr
+      - productId
+      - size
     Tenant:
       type: object
       properties:

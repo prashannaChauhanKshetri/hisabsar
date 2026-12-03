@@ -48,6 +48,8 @@ import type {
   Session,
   Shop,
   ShopBrand,
+  SyncPull,
+  SyncPullParams,
   SyncPushRequest,
   SyncPushResponse,
   Variant,
@@ -1751,6 +1753,114 @@ export const useShopLogoDestroy = <TError = ErrorType<Problem>,
       > => {
       return useMutation(getShopLogoDestroyMutationOptions(options), queryClient);
     }
+
+export const getSyncPullUrl = (params: SyncPullParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/sync/pull?${stringifiedParams}` : `/sync/pull`
+}
+
+/**
+ * Rows changed since the cursor, up to 500 of each kind per page. Pull again with the returned cursor while hasMore is true. Rows are only ever changed, never deleted: isActive=false means not on sale. The shop and this register's bill numbers come on every page.
+ */
+export const syncPull = async (params: SyncPullParams, options?: Parameters<typeof apiFetch>[1]): Promise<SyncPull> => {
+
+  return apiFetch<SyncPull>(getSyncPullUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getSyncPullQueryKey = (params?: SyncPullParams,) => {
+    return [
+    `/sync/pull`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getSyncPullQueryOptions = <TData = Awaited<ReturnType<typeof syncPull>>, TError = ErrorType<Problem>>(params: SyncPullParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof syncPull>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getSyncPullQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof syncPull>>> = ({ signal }) => syncPull(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof syncPull>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type SyncPullQueryResult = NonNullable<Awaited<ReturnType<typeof syncPull>>>
+export type SyncPullQueryError = ErrorType<Problem>
+
+
+/** Rows changed since the cursor, up to 500 of each kind per page. Pull again with the returned cursor while hasMore is true. Rows are only ever changed, never deleted: isActive=false means not on sale. The shop and this register's bill numbers come on every page. */
+export function useSyncPull<TData = Awaited<ReturnType<typeof syncPull>>, TError = ErrorType<Problem>>(
+ params: SyncPullParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof syncPull>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof syncPull>>,
+          TError,
+          Awaited<ReturnType<typeof syncPull>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Rows changed since the cursor, up to 500 of each kind per page. Pull again with the returned cursor while hasMore is true. Rows are only ever changed, never deleted: isActive=false means not on sale. The shop and this register's bill numbers come on every page. */
+export function useSyncPull<TData = Awaited<ReturnType<typeof syncPull>>, TError = ErrorType<Problem>>(
+ params: SyncPullParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof syncPull>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof syncPull>>,
+          TError,
+          Awaited<ReturnType<typeof syncPull>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Rows changed since the cursor, up to 500 of each kind per page. Pull again with the returned cursor while hasMore is true. Rows are only ever changed, never deleted: isActive=false means not on sale. The shop and this register's bill numbers come on every page. */
+export function useSyncPull<TData = Awaited<ReturnType<typeof syncPull>>, TError = ErrorType<Problem>>(
+ params: SyncPullParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof syncPull>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Rows changed since the cursor, up to 500 of each kind per page. Pull again with the returned cursor while hasMore is true. Rows are only ever changed, never deleted: isActive=false means not on sale. The shop and this register's bill numbers come on every page. */
+export function useSyncPull<TData = Awaited<ReturnType<typeof syncPull>>, TError = ErrorType<Problem>>(
+ params: SyncPullParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof syncPull>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getSyncPullQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getSyncPushUrl = () => {
 

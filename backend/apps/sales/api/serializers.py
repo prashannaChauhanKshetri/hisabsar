@@ -5,6 +5,8 @@ from typing import Any
 from django.core.files.storage import default_storage
 from rest_framework import serializers
 
+from apps.catalog.models import OptionValue
+
 from ..models import Payment, Sale
 from ..pricing import MAX_VAT_RATE_BP
 from ..services import REFUSAL_CODES
@@ -144,3 +146,79 @@ class RegisterSerializer(serializers.Serializer[Any]):
     code = serializers.CharField(help_text="Printed in bill numbers, e.g. R1")
     name = serializers.CharField()
     outletName = serializers.CharField(source="outlet.name")
+
+
+# --- GET /sync/pull: what a counter device keeps for selling offline ---
+
+
+class SyncCategorySerializer(serializers.Serializer[Any]):
+    id = serializers.UUIDField()
+    name = serializers.CharField()
+    nameNe = serializers.CharField(source="name_ne")
+    sortOrder = serializers.IntegerField(
+        source="sort_order", help_text="Order of the chips on Sell"
+    )
+
+
+class SyncOptionSerializer(serializers.Serializer[Any]):
+    id = serializers.UUIDField()
+    kind = serializers.ChoiceField(choices=OptionValue.Kind.choices)
+    value = serializers.CharField()
+    hex = serializers.CharField()
+    sortOrder = serializers.IntegerField(source="sort_order")
+
+
+class SyncProductSerializer(serializers.Serializer[Any]):
+    id = serializers.UUIDField()
+    code = serializers.CharField()
+    name = serializers.CharField()
+    nameNe = serializers.CharField(source="name_ne")
+    categoryId = serializers.UUIDField(source="category_id", allow_null=True)
+    fabric = serializers.CharField()
+    isActive = serializers.BooleanField(source="is_active", help_text="False: not on sale")
+    thumbUrl = serializers.SerializerMethodField(help_text="Tile photo; null when there is none")
+
+    def get_thumbUrl(self, product: Any) -> str | None:  # camelCase is the wire name
+        # The whole-product photo first, else the first colour's (photos are prefetched, ordered).
+        photos = list(product.photos.all())
+        cover = next((p for p in photos if not p.colour), photos[0] if photos else None)
+        return str(default_storage.url(cover.thumb)) if cover else None
+
+
+class SyncVariantSerializer(serializers.Serializer[Any]):
+    """No cost price: the device never needs it, and the server records it at the time of sale."""
+
+    id = serializers.UUIDField()
+    productId = serializers.UUIDField(source="product_id")
+    size = serializers.CharField()
+    colour = serializers.CharField()
+    barcode = serializers.CharField()
+    priceNpr = serializers.IntegerField(source="price_npr")
+    lowStockLevel = serializers.IntegerField(source="low_stock_level")
+    isActive = serializers.BooleanField(source="is_active")
+
+
+class SyncStockSerializer(serializers.Serializer[Any]):
+    variantId = serializers.UUIDField(source="variant_id")
+    onHand = serializers.IntegerField(source="on_hand", help_text="May be below zero (P8)")
+
+
+class SyncBillSequenceSerializer(serializers.Serializer[Any]):
+    fiscalYearBs = serializers.CharField(source="fiscal_year_bs", help_text="8384 = 2083/84")
+    lastSeq = serializers.IntegerField(source="last_seq")
+
+
+class SyncPullSerializer(serializers.Serializer[Any]):
+    """One page of changes. Store them, then pull again with `cursor` while `hasMore` is true."""
+
+    cursor = serializers.CharField(help_text="Send back as ?cursor= on the next pull")
+    hasMore = serializers.BooleanField(source="has_more")
+    shop = ShopSerializer()
+    categories = SyncCategorySerializer(many=True)
+    options = SyncOptionSerializer(many=True)
+    products = SyncProductSerializer(many=True)
+    variants = SyncVariantSerializer(many=True)
+    stock = SyncStockSerializer(many=True)
+    billSequences = SyncBillSequenceSerializer(
+        many=True, source="bill_sequences", help_text="This register's highest bill numbers"
+    )

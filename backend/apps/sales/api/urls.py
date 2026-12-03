@@ -4,6 +4,7 @@ from . import views
 
 urlpatterns = [
     path("sync/push", views.SyncPushView.as_view(), name="sync-push"),
+    path("sync/pull", views.SyncPullView.as_view(), name="sync-pull"),
     path("shop", views.ShopView.as_view(), name="shop"),
     path("shop/logo", views.ShopLogoView.as_view(), name="shop-logo"),
     path("shop/brand", views.ShopBrandView.as_view(), name="shop-brand"),

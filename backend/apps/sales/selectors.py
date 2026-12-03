@@ -1,10 +1,22 @@
-"""Reads for selling: the counters a device can be, and whether the bill series has started."""
+"""Reads for selling: the counters a device can be, whether the bill series has started, and the
+catalog a counter device keeps for selling offline."""
 
-from django.db.models import QuerySet
+import json
+from base64 import urlsafe_b64decode, urlsafe_b64encode
+from dataclasses import dataclass, fields
+from datetime import UTC, datetime, timedelta
+from typing import Any
+from uuid import UUID
 
+from django.db.models import Q, QuerySet
+from django.utils import timezone
+
+from apps.catalog.models import Category, OptionValue, Product, Variant
+from apps.core.problems import ProblemError
+from apps.inventory.models import StockLevel
 from apps.tenancy.models import Register, Tenant
 
-from .models import Sale
+from .models import BillSequence, Sale
 
 
 def bill_prefix_locked(tenant: Tenant) -> bool:
@@ -18,4 +30,110 @@ def active_registers(tenant: Tenant) -> QuerySet[Register]:
         .filter(is_active=True)
         .select_related("outlet")
         .order_by("code")
+    )
+
+
+# --- GET /sync/pull: the device's copy of the catalog (plan §3, §8.4) ---
+
+PULL_PAGE_SIZE = 500  # rows of each kind per page; ~8,000 variants (A11) take 16 pages
+# Rows changed in the last few seconds wait for the next pull: a write still committing may carry
+# an earlier time than one already visible, and the cursor must never step over it.
+PULL_LAG = timedelta(seconds=5)
+_START = (datetime.min.replace(tzinfo=UTC), UUID(int=0))
+
+Position = tuple[datetime, UUID]
+
+
+@dataclass(frozen=True)
+class PullCursor:
+    """Where each kind of row was left: (updated_at, id) of the last one sent."""
+
+    categories: Position = _START
+    options: Position = _START
+    products: Position = _START
+    variants: Position = _START
+    stock: Position = _START
+
+    def encode(self) -> str:
+        raw = {k: [ts.isoformat(), str(pk)] for k, (ts, pk) in self.__dict__.items()}
+        return urlsafe_b64encode(json.dumps(raw).encode()).decode().rstrip("=")
+
+    @classmethod
+    def decode(cls, text: str | None) -> "PullCursor":
+        """An empty cursor means "everything". A cursor that does not parse is refused."""
+        if not text:
+            return cls()
+        try:
+            raw = json.loads(urlsafe_b64decode(text + "=" * (-len(text) % 4)))
+            positions = {
+                field.name: (datetime.fromisoformat(raw[field.name][0]), UUID(raw[field.name][1]))
+                for field in fields(cls)
+            }
+        except (ValueError, KeyError, TypeError, IndexError):
+            raise ProblemError(
+                status_code=400, code="validation_error", title="The sync cursor is not valid"
+            ) from None
+        return cls(**positions)
+
+
+@dataclass(frozen=True)
+class PullPage:
+    categories: list[Category]
+    options: list[OptionValue]
+    products: list[Product]
+    variants: list[Variant]
+    stock: list[StockLevel]
+    bill_sequences: list[BillSequence]
+    cursor: PullCursor
+    has_more: bool
+
+
+def _changed_since(qs: QuerySet[Any], position: Position, until: datetime) -> list[Any]:
+    ts, pk = position
+    after = Q(updated_at__gt=ts) | Q(updated_at=ts, id__gt=pk)
+    return list(
+        qs.filter(after, updated_at__lte=until).order_by("updated_at", "id")[:PULL_PAGE_SIZE]
+    )
+
+
+def _next(rows: list[Any], position: Position) -> Position:
+    return (rows[-1].updated_at, rows[-1].pk) if rows else position
+
+
+def sync_pull(*, tenant: Tenant, register: Register, cursor: PullCursor) -> PullPage:
+    """Everything the counter needs to sell offline that changed since `cursor`, in pages.
+
+    Cost prices are left out: the device does not need them, and the server records the cost at
+    the time of sale itself. Stock is the register's own outlet only.
+    """
+    until = timezone.now() - PULL_LAG
+    categories = _changed_since(Category.objects.for_tenant(tenant), cursor.categories, until)
+    options = _changed_since(OptionValue.objects.for_tenant(tenant), cursor.options, until)
+    products = _changed_since(
+        Product.objects.for_tenant(tenant).prefetch_related("photos"), cursor.products, until
+    )
+    variants = _changed_since(Variant.objects.for_tenant(tenant), cursor.variants, until)
+    stock = _changed_since(
+        StockLevel.objects.for_tenant(tenant).filter(outlet_id=register.outlet_id),
+        cursor.stock,
+        until,
+    )
+    pages = (categories, options, products, variants, stock)
+    return PullPage(
+        categories=categories,
+        options=options,
+        products=products,
+        variants=variants,
+        stock=stock,
+        # The device takes the higher of its own counter and this, so a wiped device never
+        # reuses a bill number the server has already seen.
+        bill_sequences=list(BillSequence.objects.for_tenant(tenant).filter(register=register)),
+        cursor=PullCursor(
+            categories=_next(categories, cursor.categories),
+            options=_next(options, cursor.options),
+            products=_next(products, cursor.products),
+            variants=_next(variants, cursor.variants),
+            stock=_next(stock, cursor.stock),
+        ),
+        has_more=any(len(rows) == PULL_PAGE_SIZE for rows in pages),
     )
