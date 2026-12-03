@@ -35,7 +35,17 @@ export default defineConfig({
     // Real API in dev (VITE_API_MOCK=off): forward /api to Django. changeOrigin stays false so Django
     // sees the original Host (femina.localhost:5173), which is how it knows the shop (plan §6), and
     // the browser's Origin matches it for the CSRF check.
-    proxy: { '/api': { target: 'http://localhost:8000', changeOrigin: false } },
+    // /media: product photos, served by Django in development (Caddy or R2 in production).
+    proxy: {
+      '/api': { target: 'http://localhost:8000', changeOrigin: false },
+      '/media': { target: 'http://localhost:8000', changeOrigin: false },
+    },
+  },
+  // Routes are code-split, so Vite's first scan from index.html misses libraries used only inside a
+  // route (e.g. @mantine/dropzone). Found later, they make Vite re-bundle and reload the page in the
+  // middle of a test. Scanning every app source up front avoids that.
+  optimizeDeps: {
+    entries: ['index.html', 'src/**/*.{ts,tsx}', '!src/**/*.{test,stories}.{ts,tsx}'],
   },
   preview: { port: 4173, strictPort: true },
   build: { target: 'es2023', sourcemap: true },

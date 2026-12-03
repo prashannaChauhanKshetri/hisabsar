@@ -10,6 +10,7 @@ import { RouterActionIcon, RouterButton } from '@/components/ui/RouterLinks';
 
 import { AddVariantsPanel } from './AddVariantsPanel';
 import { ProductDetailsForm } from './ProductDetailsForm';
+import { ProductPhotos } from './ProductPhotos';
 import { type ProductPermissions, VariantsTable } from './VariantsTable';
 
 interface ProductEditorScreenProps extends ProductPermissions {
@@ -63,6 +64,7 @@ export function ProductEditorScreen({ productId, ...permissions }: ProductEditor
       <Tabs defaultValue="variants" keepMounted={false}>
         <Tabs.List mb="lg">
           <Tabs.Tab value="variants">{t('products.tabVariants')}</Tabs.Tab>
+          <Tabs.Tab value="photos">{t('products.tabPhotos')}</Tabs.Tab>
           <Tabs.Tab value="details">{t('products.tabDetails')}</Tabs.Tab>
         </Tabs.List>
         <Tabs.Panel value="variants">
@@ -78,6 +80,9 @@ export function ProductEditorScreen({ productId, ...permissions }: ProductEditor
               />
             )}
           </Stack>
+        </Tabs.Panel>
+        <Tabs.Panel value="photos">
+          <ProductPhotos product={p} options={options.data ?? []} canEdit={permissions.canEdit} />
         </Tabs.Panel>
         <Tabs.Panel value="details">
           {/* Keyed by the saved product, so the form restarts from the server's values. */}
