@@ -40,9 +40,12 @@ and reaches the server when the network allows, exactly once.
 - **The bill is laid out properly:** fixed 80 mm columns, right-aligned tabular amounts, names that
   wrap instead of being cut, clear rules between header, lines and totals. Tested by a screenshot
   of the print sheet, not only by its text.
-- **No barcode scanner at the counter.** Sell is built for **search and tap**: the search box takes
-  a name, a design code (`A-12`) or a barcode, and tapping a product opens the size × colour picker.
-  A scanner still works if one is added later (it types the barcode and Enter).
+- **No hardware barcode scanner yet: the phone camera scans for now** (owner, 2026-12-03). Sell is
+  built for **search and tap**: the search box takes a name, a design code (`A-12`) or a barcode, and
+  tapping a product opens the size × colour picker. A **Scan** button opens the phone's camera and
+  reads the Code 128 tags we print (1D labels); a read barcode goes through the same lookup as typed
+  text. The decoder is bundled with the app, so scanning works offline. A USB/Bluetooth scanner added
+  later needs no new code: it types the barcode and Enter into the same search box.
 - **Money insights for the owner.** The screens are Phase 2 (dashboard and reports), but from 1C.1
   every sale line stores what they need, so no history is lost: the **cost at the time of sale**
   (for profit and margin), the list price and the discount given, and each payment's method. Planned

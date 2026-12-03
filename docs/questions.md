@@ -31,6 +31,8 @@ answer and date, and record anything significant as an ADR.
 | A11 | Catalog size? | 200–1,000 designs (up to about 8,000 variants). | 2026-12-02 |
 | A12 | QR payment check? | A single tick, no transaction digits: the QR is printed on the counter. Day close compares the QR total with the merchant app. | 2026-12-02 |
 | A13 | Sell decisions S1–S8 (`plans/phase-1c-sell.md`)? | All as recommended. VAT mode **and rate** are shop settings; no VAT by default, and then the bill is an **Estimate** ("This is not a tax invoice"). | 2026-12-03 |
-| A14 | Barcode scanner at the counter? | **None.** The cashier finds items by search and tap; scanning stays possible if a scanner is added later. | 2026-12-03 |
+| A14 | Barcode scanner at the counter? | **The phone camera for now; a hardware scanner later.** The cashier finds items by search and tap, or scans a tag with the phone. A scanner added later types into the same search box. | 2026-12-03 |
 | A15 | Import products from a file? | **Yes: CSV and XLSX** (changes A8). Its own milestone, 1G. | 2026-12-03 |
 | A16 | Money reports? | **More money insights for the owner** (and admins later). Every sale stores what is needed from 1C on; the screens come in Phase 2. | 2026-12-03 |
+| A17 | App language? | **English.** Nepali is chosen per device in Settings → Display; no quick switch in the top bar or on the login page. | 2026-12-03 |
+| A18 | Logo? | The designer's bookmark S, **recoloured to teal and gold**, English lockup only (ADR 0012). | 2026-12-03 |
