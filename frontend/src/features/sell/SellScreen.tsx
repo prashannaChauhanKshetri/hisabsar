@@ -2,6 +2,7 @@ import { Center, Drawer, Loader, VisuallyHidden } from '@mantine/core';
 import { useHotkeys, useMediaQuery } from '@mantine/hooks';
 import { IconCloudDownload, IconDeviceDesktop, IconLock } from '@tabler/icons-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 
 import type { SyncProduct, SyncVariant } from '@/api/model';
@@ -9,16 +10,19 @@ import { useTouchMode } from '@/app/touch-mode';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { RouterButton } from '@/components/ui/RouterLinks';
 import { BillMathsError, computeBill } from '@/lib/bill-maths';
-import { useDevice } from '@/lib/device';
+import { type DeviceRegister, useDevice } from '@/lib/device';
 import { formatNpr } from '@/lib/money';
 import { deviceDb } from '@/lib/offline/db';
 import { usePreferences } from '@/lib/preferences';
 
+import { BillPrint } from './BillPrint';
 import { itemCount, useCart } from './cart-store';
 import { type BillState, CartPanel } from './CartPanel';
 import { CatalogPanel } from './CatalogPanel';
+import { CheckoutPanel, type CompletedSale } from './CheckoutPanel';
 import { holdCart, pruneHolds, recallCart, useHeldCarts } from './holds';
 import { PhoneCartBar } from './PhoneCartBar';
+import { SaleDone } from './SaleDone';
 import { localName } from './search';
 import classes from './sell.module.css';
 import { type SellCatalog, useSellCatalog } from './use-sell-catalog';
@@ -64,7 +68,7 @@ export function SellScreen({ canSell }: { canSell: boolean }) {
         description={t('sell.waitingBody')}
       />
     );
-  return <Counter catalog={catalog} />;
+  return <Counter catalog={catalog} register={register} />;
 }
 
 function billOf(
@@ -86,7 +90,7 @@ function billOf(
   }
 }
 
-function Counter({ catalog }: { catalog: SellCatalog }) {
+function Counter({ catalog, register }: { catalog: SellCatalog; register: DeviceRegister }) {
   const { t, i18n } = useTranslation();
   const touch = useTouchMode();
   const nepaliDigits = usePreferences((s) => s.nepaliDigits);
@@ -102,6 +106,10 @@ function Counter({ catalog }: { catalog: SellCatalog }) {
   const searchRef = useRef<HTMLInputElement>(null);
   const [cartOpen, setCartOpen] = useState(false);
   const [announcement, setAnnouncement] = useState('');
+  const autoPrint = useDevice((s) => s.autoPrint);
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [done, setDone] = useState<CompletedSale | null>(null);
+  const [printing, setPrinting] = useState<CompletedSale | null>(null);
 
   const bill = useMemo(() => billOf(lines, billDiscount, catalog), [lines, billDiscount, catalog]);
   const count = itemCount(lines);
@@ -153,19 +161,48 @@ function Counter({ catalog }: { catalog: SellCatalog }) {
   };
 
   const pay = () => {
-    // Checkout (1C.5) opens here.
+    if (!bill.amounts) return;
+    setCartOpen(false);
+    setCheckoutOpen(true);
+  };
+
+  /** Only the bill goes to the printer (see bill.module.css); it is taken away afterwards. */
+  const print = (sale: CompletedSale) => {
+    flushSync(() => {
+      setPrinting(sale);
+    });
+    window.addEventListener(
+      'afterprint',
+      () => {
+        setPrinting(null);
+      },
+      { once: true },
+    );
+    window.print();
+  };
+
+  const completed = (sale: CompletedSale) => {
+    setDone(sale);
+    clear();
+    if (autoPrint) print(sale);
+  };
+
+  const newSale = () => {
+    setDone(null);
+    setCheckoutOpen(false);
+    if (!touch) searchRef.current?.focus();
   };
 
   useHotkeys(
     [
       ['F2', () => searchRef.current?.focus()],
+      ['F4', pay],
       [
-        'F4',
+        'F8',
         () => {
-          if (bill.amounts) pay();
+          if (!checkoutOpen) hold();
         },
       ],
-      ['F8', hold],
     ],
     // Function keys work from inside the search box too: that is where the cursor usually is.
     [],
@@ -228,6 +265,50 @@ function Counter({ catalog }: { catalog: SellCatalog }) {
           </Drawer.Content>
         </Drawer.Root>
       )}
+      <Drawer.Root
+        opened={checkoutOpen}
+        // Esc or a tap outside: back to the cart with nothing lost, or after a sale, the next one.
+        onClose={
+          done
+            ? newSale
+            : () => {
+                setCheckoutOpen(false);
+              }
+        }
+        position="left"
+        size={wide ? '40%' : '100%'}
+      >
+        <Drawer.Overlay />
+        <Drawer.Content aria-label={t('checkout.title')}>
+          <Drawer.Body p={0} h="100%">
+            {done ? (
+              <SaleDone
+                sale={done}
+                onPrint={() => {
+                  print(done);
+                }}
+                onNewSale={newSale}
+              />
+            ) : (
+              bill.amounts && (
+                <CheckoutPanel
+                  amounts={bill.amounts}
+                  lines={lines}
+                  billDiscount={billDiscount}
+                  shop={catalog.shop}
+                  register={register}
+                  touch={touch}
+                  onBack={() => {
+                    setCheckoutOpen(false);
+                  }}
+                  onCompleted={completed}
+                />
+              )
+            )}
+          </Drawer.Body>
+        </Drawer.Content>
+      </Drawer.Root>
+      {printing && <BillPrint sale={printing} shop={catalog.shop} registerCode={register.code} />}
       <VisuallyHidden role="status" aria-live="polite">
         {announcement}
       </VisuallyHidden>

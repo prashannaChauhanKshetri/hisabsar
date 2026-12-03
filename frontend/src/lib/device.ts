@@ -14,6 +14,9 @@ export interface DeviceRegister {
 interface DeviceState {
   register: DeviceRegister | null;
   setRegister: (register: DeviceRegister | null) => void;
+  /** Print the bill as soon as a sale completes (plan P6). Off by default: not every counter has a printer. */
+  autoPrint: boolean;
+  setAutoPrint: (autoPrint: boolean) => void;
 }
 
 export const useDevice = create<DeviceState>()(
@@ -22,6 +25,10 @@ export const useDevice = create<DeviceState>()(
       register: null,
       setRegister: (register) => {
         set({ register });
+      },
+      autoPrint: false,
+      setAutoPrint: (autoPrint) => {
+        set({ autoPrint });
       },
     }),
     { name: 'hs-device', version: 1 },

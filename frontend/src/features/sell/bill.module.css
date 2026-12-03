@@ -1,0 +1,111 @@
+/* The 80 mm bill (owner, 2026-12-03): fixed columns, right-aligned tabular amounts, names that wrap
+   instead of being cut, clear rules between header, lines and totals. Sizes are in print units
+   (mm, pt) and the colours plain black on white because this is thermal paper, not a themed screen. */
+
+.printRoot {
+  display: none;
+}
+
+@media print {
+  :global(body > *:not([data-print-root])) {
+    display: none !important;
+  }
+
+  :global(body) {
+    background: white;
+  }
+
+  .printRoot {
+    display: block;
+  }
+}
+
+.bill {
+  width: 72mm;
+  color: black;
+  font-family: var(--mantine-font-family);
+  font-size: 9pt;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+
+.center {
+  text-align: center;
+}
+
+.logo {
+  display: block;
+  max-width: 24mm;
+  max-height: 18mm;
+  margin: 0 auto 1mm;
+  object-fit: contain;
+}
+
+.shopName {
+  font-size: 12pt;
+  font-weight: 700;
+}
+
+.kind {
+  font-size: 10pt;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.rule {
+  border: 0;
+  border-top: 0.3mm dashed black;
+  margin: 2mm 0;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.table th {
+  font-weight: 600;
+  text-align: start;
+  border-bottom: 0.2mm solid black;
+  padding-bottom: 0.5mm;
+}
+
+.table td {
+  vertical-align: top;
+  padding-top: 0.6mm;
+}
+
+.colQty {
+  width: 9mm;
+}
+
+.colRate {
+  width: 17mm;
+}
+
+.colAmount {
+  width: 19mm;
+}
+
+.num,
+.table th.num {
+  text-align: end;
+  white-space: nowrap;
+}
+
+/* The item name has the whole width to itself and wraps. */
+.itemName {
+  overflow-wrap: anywhere;
+}
+
+.muted {
+  font-size: 8pt;
+}
+
+.total td {
+  font-size: 12pt;
+  font-weight: 700;
+  padding-top: 1mm;
+}

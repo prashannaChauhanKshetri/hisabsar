@@ -283,3 +283,46 @@
     opacity: 0;
   }
 }
+
+/* ---- Checkout ---- */
+
+.checkout {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--hs-surface-2);
+}
+
+.checkoutBody {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--mantine-spacing-md);
+}
+
+.foldRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 3rem; /* 48 px: a touch target everywhere */
+  padding-block: var(--mantine-spacing-xs);
+  border-block: 1px solid var(--hs-border);
+  color: var(--hs-text-2);
+}
+
+.cashInput {
+  font-size: var(--mantine-font-size-xl);
+  font-weight: 600;
+}
+
+/* Change to give: the largest number on the panel once the cash covers the bill (plan §3a). */
+.change {
+  font-size: 3.5rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.doneIcon {
+  color: var(--hs-success);
+}

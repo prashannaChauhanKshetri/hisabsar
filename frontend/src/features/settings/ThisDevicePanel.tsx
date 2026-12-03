@@ -1,5 +1,5 @@
-import { Alert, Card, Select, Skeleton, Stack, Text } from '@mantine/core';
-import { IconAlertTriangle } from '@tabler/icons-react';
+import { Alert, Card, Divider, Select, Skeleton, Stack, Switch, Text } from '@mantine/core';
+import { IconAlertTriangle, IconCheck } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 
 import { useRegistersList } from '@/api/hisabsar';
@@ -13,6 +13,8 @@ export function ThisDevicePanel() {
   const registers = useRegistersList();
   const register = useDevice((s) => s.register);
   const setRegister = useDevice((s) => s.setRegister);
+  const autoPrint = useDevice((s) => s.autoPrint);
+  const setAutoPrint = useDevice((s) => s.setAutoPrint);
 
   if (registers.isPending) return <Skeleton h="10rem" radius="lg" aria-busy />;
   if (registers.isError) return <ErrorAlert>{t(`errors.${registers.error.code}`)}</ErrorAlert>;
@@ -54,6 +56,20 @@ export function ThisDevicePanel() {
         <Text size="sm" c={hs('text2')}>
           {t('device.oneDeviceOneRegister')}
         </Text>
+        <Divider />
+        <Switch
+          size="lg"
+          label={t('device.autoPrint')}
+          description={t('device.autoPrintHelp')}
+          checked={autoPrint}
+          onChange={(event) => {
+            setAutoPrint(event.currentTarget.checked);
+          }}
+          // A check mark in the thumb: "on" never depends on colour alone.
+          thumbIcon={
+            autoPrint ? <IconCheck size={12} stroke={3} color="var(--hs-on-primary)" /> : null
+          }
+        />
       </Stack>
     </Card>
   );

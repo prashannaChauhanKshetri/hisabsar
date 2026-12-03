@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import type { SyncProduct, SyncVariant } from '@/api/model';
 import { hs } from '@/app/tokens';
-import { formatNpr } from '@/lib/money';
+import { formatNpr, formatRupees } from '@/lib/money';
 import { usePreferences } from '@/lib/preferences';
 
 import { localName } from './search';
@@ -45,7 +45,7 @@ export function ProductTile({ product, variants, stock, onPick }: ProductTilePro
         <Text size="sm" fw={600} c={hs('text')} className={`hs-num ${classes.tileFoot ?? ''}`}>
           {formatNpr(min, { nepaliDigits })}
           {/* A range keeps one "NPR": NPR 1,000–1,200. */}
-          {max !== min && `–${formatNpr(max, { nepaliDigits }).replace(/^NPR /, '')}`}
+          {max !== min && `–${formatRupees(max, { nepaliDigits })}`}
         </Text>
         <Text size="xs" c={stock <= 0 ? hs('warningText') : hs('text2')}>
           {stock <= 0 ? t('sell.outOfStock') : t('sell.left', { count: stock })}
