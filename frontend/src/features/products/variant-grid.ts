@@ -1,6 +1,7 @@
 // The size x colour grid as data: which cells exist, and what gets sent to the API.
 // Pure functions, so the rules are unit-tested without rendering anything.
 
+import { rankIn } from '@/lib/option-order';
 import type { Option, Variant, VariantInputRequest } from '@/api/model';
 
 export interface Cell {
@@ -62,19 +63,7 @@ export function newPairs(pairs: [string, string][], existing: Set<string>): [str
   return pairs.filter(([size, colour]) => !existing.has(cellKey(size, colour)));
 }
 
-/** Position in the shop's own list (S before M before L); unknown values go last. */
-function rankIn(options: Option[]) {
-  return (value: string) => {
-    const i = options.findIndex((o) => o.value === value);
-    return i === -1 ? options.length : i;
-  };
-}
-
-/** Distinct values in the shop's own order, not in the order the variants were made. */
-export function inShopOrder(values: string[], options: Option[]): string[] {
-  const rank = rankIn(options);
-  return [...new Set(values.filter(Boolean))].sort((a, b) => rank(a) - rank(b));
-}
+export { inShopOrder } from '@/lib/option-order';
 
 /** Variants grouped by colour, then by size, each in the shop's order. */
 export function sortVariants(variants: Variant[], options: Option[]): Variant[] {

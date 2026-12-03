@@ -90,7 +90,7 @@ Scan / tap ──► cart (device) ──► Pay ──► bill saved in Indexed
 
 ## 3a. Adding to the cart and checking out: how it looks and feels (owner, 2026-12-03: "properly managed, no AI slop")
 
-**For approval.** Built in 1C.4 and 1C.5. Every part works in light and dark mode, in touch mode
+**Approved by the owner 2026-12-03.** Built in 1C.4 and 1C.5. Every part works in light and dark mode, in touch mode
 (48 px targets), on phones, in English and Nepali, and from the keyboard.
 
 **When an item is added, the cart itself is the confirmation. There are no pop-up toasts.**
