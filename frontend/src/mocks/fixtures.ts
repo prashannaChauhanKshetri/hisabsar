@@ -38,7 +38,7 @@ export const OWNER_PERMISSIONS = [
 
 export const OWNER_SESSION: Session = {
   user: { id: DEMO_OWNER.id, fullName: DEMO_OWNER.fullName, email: DEMO_OWNER.email },
-  tenant: { ...DEMO_TENANT },
+  tenant: { ...DEMO_TENANT, logoUrl: null },
   permissions: [...OWNER_PERMISSIONS],
 };
 

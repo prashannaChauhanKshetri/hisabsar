@@ -284,6 +284,14 @@ classDiagram
         <<module sales/services.py>>
         +push_sales(tenant, user, register, sales) list~PushResult~
         +record_sale(tenant, user, register, data) Sale
+        +update_shop(tenant, user, changes) Tenant
+        +set_shop_logo(tenant, user, upload, size) Tenant
+        +remove_shop_logo(tenant, user) Tenant
+    }
+    class SalesSelectors {
+        <<module sales/selectors.py>>
+        +bill_prefix_locked(tenant) bool
+        +active_registers(tenant) QuerySet~Register~
     }
     SalesServices ..> Pricing : recomputes totals
     SalesServices ..> InventoryServices : record_movements(kind SALE)

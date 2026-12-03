@@ -33,6 +33,8 @@ PROBLEM_CODES = (
     "image_too_large",
     "too_many_photos",
     "unknown_register",
+    "bill_prefix_locked",
+    "pan_required",
     "error",
 )
 

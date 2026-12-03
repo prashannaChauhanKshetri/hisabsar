@@ -2,6 +2,7 @@
 
 from typing import Any
 
+from django.core.files.storage import default_storage
 from rest_framework import serializers
 
 
@@ -19,6 +20,10 @@ class UserSerializer(serializers.Serializer[Any]):
 class TenantSerializer(serializers.Serializer[Any]):
     slug = serializers.CharField()
     name = serializers.CharField()
+    logoUrl = serializers.SerializerMethodField()
+
+    def get_logoUrl(self, tenant: Any) -> str | None:  # camelCase is the wire name
+        return str(default_storage.url(tenant.logo)) if tenant.logo else None
 
 
 class SessionSerializer(serializers.Serializer[Any]):

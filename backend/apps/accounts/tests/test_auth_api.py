@@ -42,7 +42,7 @@ def test_owner_logs_in_and_sees_the_session(shops: tuple[Tenant, Tenant]) -> Non
     body = response.json()
     assert body["user"]["fullName"] == "Sunita Thapa"
     assert body["user"]["email"] == "owner@femina.test"
-    assert body["tenant"] == {"slug": "femina", "name": "Femina"}
+    assert body["tenant"] == {"slug": "femina", "name": "Femina", "logoUrl": None}
     assert "sales.create" in body["permissions"]
     assert browser.me().json() == body
 

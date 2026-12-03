@@ -86,6 +86,8 @@ export const en = {
     image_too_large: 'This photo is over 5 MB. Use a smaller one.',
     too_many_photos: 'This product already has 20 photos. Delete one first.',
     unknown_register: 'This counter is not set up in the shop, or it was turned off.',
+    bill_prefix_locked: 'The bill prefix cannot change once the first bill has been made.',
+    pan_required: 'Add your PAN/VAT number before turning VAT on.',
   },
   userMenu: {
     logOut: 'Log out',

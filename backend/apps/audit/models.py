@@ -12,6 +12,9 @@ class AuditLog(TenantModel):
         LOGIN = "login"
         LOGOUT = "logout"
         PRICE_CHANGED = "price.changed"
+        SHOP_UPDATED = "shop.updated"
+        SHOP_LOGO_CHANGED = "shop.logo_changed"
+        SHOP_LOGO_REMOVED = "shop.logo_removed"
 
     actor = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"

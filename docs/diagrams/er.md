@@ -40,7 +40,8 @@ erDiagram
         string name
         string pan_vat_no
         string status "active | suspended"
-        jsonb settings
+        jsonb settings "vat_mode, vat_rate_bp, bill_prefix, bill_footer"
+        string logo "storage name of a 400 px WebP; '' = initials"
     }
     OUTLET {
         uuid id PK

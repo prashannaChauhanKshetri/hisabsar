@@ -1,4 +1,4 @@
-"""Recording bills sent by counter devices (plan §8.1 step 6, §8.4).
+"""Recording bills sent by counter devices (plan §8.1 step 6, §8.4), and the shop's bill settings.
 
 `push_sales` takes the device's outbox in order and answers per bill: saved, duplicate (already
 here: the push was a retry) or refused with a stable code. A refused bill stays on the device as
@@ -7,23 +7,31 @@ here: the push was a retry) or refused with a stable code. A refused bill stays 
 
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Literal
+from typing import IO, Any, Literal
 from uuid import UUID
 
+from django.core.files.base import ContentFile
+from django.core.files.storage import default_storage
 from django.db import IntegrityError, transaction
 from django.db.models import F
 from django.db.models.functions import Greatest
 from django.utils import timezone
+from uuid_utils.compat import uuid7
 
 from apps.accounts.models import User
+from apps.audit.models import AuditLog
+from apps.audit.services import record as audit
 from apps.catalog.models import Variant
+from apps.catalog.photos import prepare_photo
 from apps.core.bsdate import fiscal_year_of
+from apps.core.problems import ProblemError
 from apps.inventory.models import StockMovement
 from apps.inventory.services import MovementLine, record_movements
 from apps.tenancy.models import Register, Tenant
 
 from .models import BillSequence, Payment, Sale, SaleLine
 from .pricing import BillAmounts, Discount, LineInput, PricingError, VatMode, compute_bill
+from .selectors import bill_prefix_locked
 from .shop_settings import shop_settings
 
 RefusalCode = Literal[
@@ -267,3 +275,90 @@ def record_sale(*, tenant: Tenant, user: User, register: Register, data: SaleIn)
         register=register, fiscal_year_bs=fiscal_year.code
     ).update(last_seq=Greatest(F("last_seq"), data.seq), updated_at=timezone.now())
     return sale
+
+
+# --- The shop's details and bill settings (Settings → Shop, 1C.2) ---
+
+# Tenant columns and `Tenant.settings` keys the owner may change. Everything else (slug, status)
+# belongs to the platform.
+SHOP_FIELDS = frozenset({"name", "legal_name", "pan_vat_no", "phone", "address"})
+BILL_SETTINGS = frozenset({"vat_mode", "vat_rate_bp", "bill_prefix", "bill_footer"})
+
+
+@transaction.atomic
+def update_shop(*, tenant: Tenant, user: User, changes: dict[str, Any]) -> Tenant:
+    """Change the shop's details and bill settings. `changes` holds only what was sent.
+
+    Rules: the bill prefix is fixed once a bill exists (S2), and VAT needs the shop's PAN, since a
+    tax invoice must show it (2a).
+    """
+    unknown = set(changes) - SHOP_FIELDS - BILL_SETTINGS
+    assert not unknown, unknown  # noqa: S101 (the serializer only passes known fields)
+    shop: Tenant = Tenant.objects.select_for_update().get(pk=tenant.pk)
+    current = shop_settings(shop)
+
+    prefix = changes.get("bill_prefix", current.bill_prefix)
+    if prefix != current.bill_prefix and bill_prefix_locked(shop):
+        raise ProblemError(
+            status_code=409,
+            code="bill_prefix_locked",
+            title="The bill prefix cannot change once a bill has been made",
+        )
+    vat_mode = changes.get("vat_mode", current.vat_mode)
+    pan = changes.get("pan_vat_no", shop.pan_vat_no)
+    if vat_mode != "none" and not pan:
+        raise ProblemError(
+            status_code=400, code="pan_required", title="Add the shop's PAN/VAT number to use VAT"
+        )
+
+    changed = sorted(
+        key
+        for key, value in changes.items()
+        if value != (getattr(shop, key) if key in SHOP_FIELDS else getattr(current, key))
+    )
+    if not changed:
+        return shop
+    for key in changed:
+        if key in SHOP_FIELDS:
+            setattr(shop, key, changes[key])
+        else:
+            shop.settings = {**(shop.settings or {}), key: changes[key]}
+    shop.save(update_fields=[*(SHOP_FIELDS & set(changed)), "settings", "updated_at"])
+    audit(tenant=shop, actor=user, action=AuditLog.Action.SHOP_UPDATED, fields=changed)
+    return shop
+
+
+def set_shop_logo(*, tenant: Tenant, user: User, upload: IO[bytes], size: int) -> Tenant:
+    """Replace the logo with an uploaded picture, kept as one small WebP (transparency kept)."""
+    prepared = prepare_photo(upload, size)  # same checks as product photos
+    # A new random name each time, so browsers never show a cached old logo.
+    name = default_storage.save(
+        f"tenants/{tenant.pk}/logo/{uuid7()}.webp", ContentFile(prepared.thumb)
+    )
+    try:
+        with transaction.atomic():
+            shop: Tenant = Tenant.objects.select_for_update().get(pk=tenant.pk)
+            old = shop.logo
+            shop.logo = name
+            shop.save(update_fields=["logo", "updated_at"])
+            audit(tenant=shop, actor=user, action=AuditLog.Action.SHOP_LOGO_CHANGED)
+    except Exception:
+        default_storage.delete(name)  # the row was not saved, so the file must go too
+        raise
+    if old:
+        transaction.on_commit(lambda: default_storage.delete(old))
+    return shop
+
+
+@transaction.atomic
+def remove_shop_logo(*, tenant: Tenant, user: User) -> Tenant:
+    """Back to the initials. The file goes once the change is committed."""
+    shop: Tenant = Tenant.objects.select_for_update().get(pk=tenant.pk)
+    old = shop.logo
+    if not old:
+        return shop
+    shop.logo = ""
+    shop.save(update_fields=["logo", "updated_at"])
+    audit(tenant=shop, actor=user, action=AuditLog.Action.SHOP_LOGO_REMOVED)
+    transaction.on_commit(lambda: default_storage.delete(old))
+    return shop

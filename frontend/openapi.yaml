@@ -448,6 +448,172 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
           description: Problem
+  /registers:
+    get:
+      operationId: registersList
+      description: The shop's counters, so a device can say which one it is (P4).
+      tags:
+      - shop
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Register'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /shop:
+    get:
+      operationId: shopRetrieve
+      description: 'Settings → Shop: what the bill says about the shop, VAT, and bill
+        numbers (1C.2).'
+      tags:
+      - shop
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Shop'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+    patch:
+      operationId: shopUpdate
+      description: Send only what changed. 409 bill_prefix_locked once a bill exists;
+        400 pan_required when VAT is turned on without a PAN/VAT number.
+      tags:
+      - shop
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedShopUpdateRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Shop'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /shop/brand:
+    get:
+      operationId: shopBrand
+      description: |-
+        Public on purpose: the login page shows the shop's name and logo before anyone signs in.
+        Both are already on the shop's sign and its bills; nothing else is returned.
+      tags:
+      - shop
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShopBrand'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /shop/logo:
+    post:
+      operationId: shopLogoCreate
+      description: A JPG, PNG or WebP up to 5 MB; kept as a 400 px WebP. Replaces
+        the old logo.
+      tags:
+      - shop
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LogoUploadRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Shop'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '413':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+    delete:
+      operationId: shopLogoDestroy
+      description: Back to the shop's initials.
+      tags:
+      - shop
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Shop'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
   /sync/push:
     post:
       operationId: syncPush
@@ -662,6 +828,14 @@ components:
       required:
       - email
       - password
+    LogoUploadRequest:
+      type: object
+      properties:
+        file:
+          type: string
+          format: binary
+      required:
+      - file
     Movement:
       type: object
       properties:
@@ -803,6 +977,42 @@ components:
           type: boolean
         showOnline:
           type: boolean
+    PatchedShopUpdateRequest:
+      type: object
+      description: Send only what changed. Text is trimmed; the prefix is upper-cased.
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        legalName:
+          type: string
+          maxLength: 200
+        panVatNo:
+          oneOf:
+          - type: string
+            pattern: ^[0-9]{9}$
+          - type: string
+            maxLength: 0
+        phone:
+          type: string
+          maxLength: 20
+        address:
+          type: string
+          maxLength: 250
+        vatMode:
+          $ref: '#/components/schemas/VatMode'
+        vatRateBp:
+          type: integer
+          maximum: 5000
+          minimum: 0
+        billPrefix:
+          type: string
+          minLength: 1
+          maxLength: 6
+        billFooter:
+          type: string
+          maxLength: 200
     PatchedVariantUpdateRequest:
       type: object
       properties:
@@ -973,6 +1183,8 @@ components:
       - image_too_large
       - too_many_photos
       - unknown_register
+      - bill_prefix_locked
+      - pan_required
       - error
       type: string
       description: |-
@@ -993,6 +1205,8 @@ components:
         * `image_too_large` - image_too_large
         * `too_many_photos` - too_many_photos
         * `unknown_register` - unknown_register
+        * `bill_prefix_locked` - bill_prefix_locked
+        * `pan_required` - pan_required
         * `error` - error
     ProblemErrorItem:
       type: object
@@ -1164,6 +1378,24 @@ components:
       - clientUuid
       - code
       - status
+    Register:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+          description: Printed in bill numbers, e.g. R1
+        name:
+          type: string
+        outletName:
+          type: string
+      required:
+      - code
+      - id
+      - name
+      - outletName
     SaleInRequest:
       type: object
       properties:
@@ -1253,6 +1485,62 @@ components:
       - permissions
       - tenant
       - user
+    Shop:
+      type: object
+      description: What a bill shows about the shop (S5), and how bills are numbered
+        and taxed.
+      properties:
+        name:
+          type: string
+        legalName:
+          type: string
+        panVatNo:
+          type: string
+        phone:
+          type: string
+        address:
+          type: string
+        vatMode:
+          $ref: '#/components/schemas/VatMode'
+        vatRateBp:
+          type: integer
+          description: 1300 = 13 %
+        billPrefix:
+          type: string
+        billPrefixLocked:
+          type: boolean
+          description: 'True once a bill exists: the prefix is fixed'
+        billFooter:
+          type: string
+        logoUrl:
+          type:
+          - string
+          - 'null'
+      required:
+      - address
+      - billFooter
+      - billPrefix
+      - billPrefixLocked
+      - legalName
+      - logoUrl
+      - name
+      - panVatNo
+      - phone
+      - vatMode
+      - vatRateBp
+    ShopBrand:
+      type: object
+      description: The little the login page may show before anyone signs in.
+      properties:
+        name:
+          type: string
+        logoUrl:
+          type:
+          - string
+          - 'null'
+      required:
+      - logoUrl
+      - name
     StatusEnum:
       enum:
       - saved
@@ -1294,7 +1582,13 @@ components:
           type: string
         name:
           type: string
+        logoUrl:
+          type:
+          - string
+          - 'null'
+          readOnly: true
       required:
+      - logoUrl
       - name
       - slug
     TotalsRequest:

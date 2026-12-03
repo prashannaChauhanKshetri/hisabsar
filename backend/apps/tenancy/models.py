@@ -29,6 +29,8 @@ class Tenant(BaseModel):
     address = models.CharField(max_length=250, blank=True)
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.ACTIVE)
     settings = models.JSONField(default=dict, blank=True)
+    # Storage name of the shop's logo (WebP, long side 400 px); '' = none, the initials show.
+    logo = models.CharField(max_length=200, blank=True, default="", db_default="")
 
     def __str__(self) -> str:
         return self.slug

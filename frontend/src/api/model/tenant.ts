@@ -9,4 +9,6 @@
 export interface Tenant {
   slug: string;
   name: string;
+  /** @nullable */
+  readonly logoUrl: string | null;
 }

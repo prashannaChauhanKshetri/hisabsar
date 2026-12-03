@@ -28,11 +28,13 @@ import type {
   Category,
   CategoryRequest,
   LoginRequest,
+  LogoUploadRequest,
   MovementPage,
   Option,
   OptionRequest,
   OptionsListParams,
   PatchedProductUpdateRequest,
+  PatchedShopUpdateRequest,
   PatchedVariantUpdateRequest,
   Photo,
   PhotoUploadRequest,
@@ -42,7 +44,10 @@ import type {
   ProductCreateRequest,
   ProductPage,
   ProductsListParams,
+  Register,
   Session,
+  Shop,
+  ShopBrand,
   SyncPushRequest,
   SyncPushResponse,
   Variant,
@@ -1211,6 +1216,540 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getProductsAddVariantsMutationOptions(options), queryClient);
+    }
+
+export const getRegistersListUrl = () => {
+
+
+
+
+  return `/registers`
+}
+
+/**
+ * The shop's counters, so a device can say which one it is (P4).
+ */
+export const registersList = async ( options?: Parameters<typeof apiFetch>[1]): Promise<Register[]> => {
+
+  return apiFetch<Register[]>(getRegistersListUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getRegistersListQueryKey = () => {
+    return [
+    `/registers`
+    ] as const;
+    }
+
+
+export const getRegistersListQueryOptions = <TData = Awaited<ReturnType<typeof registersList>>, TError = ErrorType<Problem>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof registersList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getRegistersListQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof registersList>>> = ({ signal }) => registersList({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof registersList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type RegistersListQueryResult = NonNullable<Awaited<ReturnType<typeof registersList>>>
+export type RegistersListQueryError = ErrorType<Problem>
+
+
+/** The shop's counters, so a device can say which one it is (P4). */
+export function useRegistersList<TData = Awaited<ReturnType<typeof registersList>>, TError = ErrorType<Problem>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof registersList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof registersList>>,
+          TError,
+          Awaited<ReturnType<typeof registersList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** The shop's counters, so a device can say which one it is (P4). */
+export function useRegistersList<TData = Awaited<ReturnType<typeof registersList>>, TError = ErrorType<Problem>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof registersList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof registersList>>,
+          TError,
+          Awaited<ReturnType<typeof registersList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** The shop's counters, so a device can say which one it is (P4). */
+export function useRegistersList<TData = Awaited<ReturnType<typeof registersList>>, TError = ErrorType<Problem>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof registersList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** The shop's counters, so a device can say which one it is (P4). */
+export function useRegistersList<TData = Awaited<ReturnType<typeof registersList>>, TError = ErrorType<Problem>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof registersList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getRegistersListQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getShopRetrieveUrl = () => {
+
+
+
+
+  return `/shop`
+}
+
+/**
+ * Settings → Shop: what the bill says about the shop, VAT, and bill numbers (1C.2).
+ */
+export const shopRetrieve = async ( options?: Parameters<typeof apiFetch>[1]): Promise<Shop> => {
+
+  return apiFetch<Shop>(getShopRetrieveUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getShopRetrieveQueryKey = () => {
+    return [
+    `/shop`
+    ] as const;
+    }
+
+
+export const getShopRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof shopRetrieve>>, TError = ErrorType<Problem>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof shopRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getShopRetrieveQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof shopRetrieve>>> = ({ signal }) => shopRetrieve({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof shopRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ShopRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof shopRetrieve>>>
+export type ShopRetrieveQueryError = ErrorType<Problem>
+
+
+/** Settings → Shop: what the bill says about the shop, VAT, and bill numbers (1C.2). */
+export function useShopRetrieve<TData = Awaited<ReturnType<typeof shopRetrieve>>, TError = ErrorType<Problem>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof shopRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof shopRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof shopRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Settings → Shop: what the bill says about the shop, VAT, and bill numbers (1C.2). */
+export function useShopRetrieve<TData = Awaited<ReturnType<typeof shopRetrieve>>, TError = ErrorType<Problem>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof shopRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof shopRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof shopRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Settings → Shop: what the bill says about the shop, VAT, and bill numbers (1C.2). */
+export function useShopRetrieve<TData = Awaited<ReturnType<typeof shopRetrieve>>, TError = ErrorType<Problem>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof shopRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Settings → Shop: what the bill says about the shop, VAT, and bill numbers (1C.2). */
+export function useShopRetrieve<TData = Awaited<ReturnType<typeof shopRetrieve>>, TError = ErrorType<Problem>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof shopRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getShopRetrieveQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getShopUpdateUrl = () => {
+
+
+
+
+  return `/shop`
+}
+
+/**
+ * Send only what changed. 409 bill_prefix_locked once a bill exists; 400 pan_required when VAT is turned on without a PAN/VAT number.
+ */
+export const shopUpdate = async (patchedShopUpdateRequest?: PatchedShopUpdateRequest, options?: Parameters<typeof apiFetch>[1]): Promise<Shop> => {
+
+  return apiFetch<Shop>(getShopUpdateUrl(),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(patchedShopUpdateRequest)
+  }
+);}
+
+
+
+
+
+export const getShopUpdateMutationKey = () => ['shopUpdate'] as const;
+
+export const getShopUpdateMutationOptions = <TError = ErrorType<Problem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof shopUpdate>>, TError,ShopUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof shopUpdate>>, TError,ShopUpdateMutationVariables, TContext> => {
+
+const mutationKey = getShopUpdateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof shopUpdate>>, ShopUpdateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  shopUpdate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ShopUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof shopUpdate>>>
+    export type ShopUpdateMutationBody = PatchedShopUpdateRequest | undefined
+    export type ShopUpdateMutationError = ErrorType<Problem>
+    export type ShopUpdateMutationVariables = {data?: PatchedShopUpdateRequest}
+
+    /** Send only what changed. 409 bill_prefix_locked once a bill exists; 400 pan_required when VAT is turned on without a PAN/VAT number. */
+export const useShopUpdate = <TError = ErrorType<Problem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof shopUpdate>>, TError,ShopUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof shopUpdate>>,
+        TError,
+        ShopUpdateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getShopUpdateMutationOptions(options), queryClient);
+    }
+
+export const getShopBrandUrl = () => {
+
+
+
+
+  return `/shop/brand`
+}
+
+/**
+ * Public on purpose: the login page shows the shop's name and logo before anyone signs in.
+ * Both are already on the shop's sign and its bills; nothing else is returned.
+ */
+export const shopBrand = async ( options?: Parameters<typeof apiFetch>[1]): Promise<ShopBrand> => {
+
+  return apiFetch<ShopBrand>(getShopBrandUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getShopBrandQueryKey = () => {
+    return [
+    `/shop/brand`
+    ] as const;
+    }
+
+
+export const getShopBrandQueryOptions = <TData = Awaited<ReturnType<typeof shopBrand>>, TError = ErrorType<Problem>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof shopBrand>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getShopBrandQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof shopBrand>>> = ({ signal }) => shopBrand({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof shopBrand>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ShopBrandQueryResult = NonNullable<Awaited<ReturnType<typeof shopBrand>>>
+export type ShopBrandQueryError = ErrorType<Problem>
+
+
+/**
+ * Public on purpose: the login page shows the shop's name and logo before anyone signs in.
+ * Both are already on the shop's sign and its bills; nothing else is returned.
+ */
+export function useShopBrand<TData = Awaited<ReturnType<typeof shopBrand>>, TError = ErrorType<Problem>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof shopBrand>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof shopBrand>>,
+          TError,
+          Awaited<ReturnType<typeof shopBrand>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Public on purpose: the login page shows the shop's name and logo before anyone signs in.
+ * Both are already on the shop's sign and its bills; nothing else is returned.
+ */
+export function useShopBrand<TData = Awaited<ReturnType<typeof shopBrand>>, TError = ErrorType<Problem>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof shopBrand>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof shopBrand>>,
+          TError,
+          Awaited<ReturnType<typeof shopBrand>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Public on purpose: the login page shows the shop's name and logo before anyone signs in.
+ * Both are already on the shop's sign and its bills; nothing else is returned.
+ */
+export function useShopBrand<TData = Awaited<ReturnType<typeof shopBrand>>, TError = ErrorType<Problem>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof shopBrand>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Public on purpose: the login page shows the shop's name and logo before anyone signs in.
+ * Both are already on the shop's sign and its bills; nothing else is returned.
+ */
+export function useShopBrand<TData = Awaited<ReturnType<typeof shopBrand>>, TError = ErrorType<Problem>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof shopBrand>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getShopBrandQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getShopLogoCreateUrl = () => {
+
+
+
+
+  return `/shop/logo`
+}
+
+/**
+ * A JPG, PNG or WebP up to 5 MB; kept as a 400 px WebP. Replaces the old logo.
+ */
+export const shopLogoCreate = async (logoUploadRequest: LogoUploadRequest, options?: Parameters<typeof apiFetch>[1]): Promise<Shop> => {
+    const formData = new FormData();
+formData.append(`file`, logoUploadRequest.file);
+
+  return apiFetch<Shop>(getShopLogoCreateUrl(),
+  {
+    ...options,
+    method: 'POST'
+    ,
+    body: formData
+  }
+);}
+
+
+
+
+
+export const getShopLogoCreateMutationKey = () => ['shopLogoCreate'] as const;
+
+export const getShopLogoCreateMutationOptions = <TError = ErrorType<Problem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof shopLogoCreate>>, TError,ShopLogoCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof shopLogoCreate>>, TError,ShopLogoCreateMutationVariables, TContext> => {
+
+const mutationKey = getShopLogoCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof shopLogoCreate>>, ShopLogoCreateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  shopLogoCreate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ShopLogoCreateMutationResult = NonNullable<Awaited<ReturnType<typeof shopLogoCreate>>>
+    export type ShopLogoCreateMutationBody = LogoUploadRequest
+    export type ShopLogoCreateMutationError = ErrorType<Problem>
+    export type ShopLogoCreateMutationVariables = {data: LogoUploadRequest}
+
+    /** A JPG, PNG or WebP up to 5 MB; kept as a 400 px WebP. Replaces the old logo. */
+export const useShopLogoCreate = <TError = ErrorType<Problem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof shopLogoCreate>>, TError,ShopLogoCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof shopLogoCreate>>,
+        TError,
+        ShopLogoCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getShopLogoCreateMutationOptions(options), queryClient);
+    }
+
+export const getShopLogoDestroyUrl = () => {
+
+
+
+
+  return `/shop/logo`
+}
+
+/**
+ * Back to the shop's initials.
+ */
+export const shopLogoDestroy = async ( options?: Parameters<typeof apiFetch>[1]): Promise<Shop> => {
+
+  return apiFetch<Shop>(getShopLogoDestroyUrl(),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getShopLogoDestroyMutationKey = () => ['shopLogoDestroy'] as const;
+
+export const getShopLogoDestroyMutationOptions = <TError = ErrorType<Problem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof shopLogoDestroy>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof shopLogoDestroy>>, TError,void, TContext> => {
+
+const mutationKey = getShopLogoDestroyMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof shopLogoDestroy>>, void> = () => {
+
+
+          return  shopLogoDestroy(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ShopLogoDestroyMutationResult = NonNullable<Awaited<ReturnType<typeof shopLogoDestroy>>>
+
+    export type ShopLogoDestroyMutationError = ErrorType<Problem>
+
+
+    /** Back to the shop's initials. */
+export const useShopLogoDestroy = <TError = ErrorType<Problem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof shopLogoDestroy>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof shopLogoDestroy>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getShopLogoDestroyMutationOptions(options), queryClient);
     }
 
 export const getSyncPushUrl = () => {

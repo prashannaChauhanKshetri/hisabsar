@@ -1,4 +1,4 @@
-"""The shop's sales settings, kept in `Tenant.settings` (plan §7.2). Editing them arrives in 1C.2.
+"""The shop's sales settings, kept in `Tenant.settings` (plan §7.2), edited in Settings → Shop.
 
 Defaults are what Femina starts with (A7, A13): no VAT, and a bill prefix from the shop's address.
 """
@@ -12,6 +12,7 @@ from .pricing import MAX_VAT_RATE_BP, VAT_MODES, VatMode
 
 BILL_PREFIX = re.compile(r"^[A-Z0-9]{2,6}$")
 DEFAULT_VAT_RATE_BP = 1300  # 13 %, Nepal's standard rate; the owner can change it
+BILL_FOOTER_MAX = 200
 
 
 @dataclass(frozen=True)
@@ -19,6 +20,7 @@ class ShopSettings:
     vat_mode: VatMode
     vat_rate_bp: int
     bill_prefix: str  # "FEM" in FEM-R1-8384-000001; fixed once the first bill exists (S2)
+    bill_footer: str  # printed under the totals, e.g. a thank-you line
 
 
 def default_bill_prefix(slug: str) -> str:
@@ -31,8 +33,10 @@ def shop_settings(tenant: Tenant) -> ShopSettings:
     mode = raw.get("vat_mode", "none")
     rate = raw.get("vat_rate_bp", DEFAULT_VAT_RATE_BP)
     prefix = raw.get("bill_prefix", "")
+    footer = raw.get("bill_footer", "")
     return ShopSettings(
         vat_mode=mode if mode in VAT_MODES else "none",
         vat_rate_bp=rate if isinstance(rate, int) and 0 <= rate <= MAX_VAT_RATE_BP else 0,
         bill_prefix=prefix if BILL_PREFIX.match(prefix) else default_bill_prefix(tenant.slug),
+        bill_footer=footer[:BILL_FOOTER_MAX] if isinstance(footer, str) else "",
     )
