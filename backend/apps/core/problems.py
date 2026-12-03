@@ -32,6 +32,7 @@ PROBLEM_CODES = (
     "invalid_image",
     "image_too_large",
     "too_many_photos",
+    "unknown_register",
     "error",
 )
 

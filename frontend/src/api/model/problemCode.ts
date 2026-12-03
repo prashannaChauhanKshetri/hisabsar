@@ -23,6 +23,7 @@
  * * `invalid_image` - invalid_image
  * * `image_too_large` - image_too_large
  * * `too_many_photos` - too_many_photos
+ * * `unknown_register` - unknown_register
  * * `error` - error
  */
 export type ProblemCode = typeof ProblemCode[keyof typeof ProblemCode];
@@ -45,5 +46,6 @@ export const ProblemCode = {
   invalid_image: 'invalid_image',
   image_too_large: 'image_too_large',
   too_many_photos: 'too_many_photos',
+  unknown_register: 'unknown_register',
   error: 'error',
 } as const;

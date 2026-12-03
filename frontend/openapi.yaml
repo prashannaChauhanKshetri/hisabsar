@@ -448,6 +448,41 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
           description: Problem
+  /sync/push:
+    post:
+      operationId: syncPush
+      description: 'Bills in the order they were made. Each is answered on its own:
+        saved, duplicate (already received; safe to forget) or refused with a code
+        (keep it and show it).'
+      tags:
+      - sync
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SyncPushRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SyncPushResponse'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
   /variants/{variant_id}:
     patch:
       operationId: variantsUpdate
@@ -592,6 +627,26 @@ components:
           maxLength: 80
       required:
       - name
+    DiscountRequest:
+      type: object
+      properties:
+        type:
+          $ref: '#/components/schemas/DiscountType'
+        value:
+          type: integer
+          minimum: 0
+          description: Rupees, or a whole percent 0-100
+      required:
+      - type
+      - value
+    DiscountType:
+      enum:
+      - npr
+      - percent
+      type: string
+      description: |-
+        * `npr` - Npr
+        * `percent` - Percent
     LoginRequest:
       type: object
       properties:
@@ -670,6 +725,8 @@ components:
       - next
       - previous
       - results
+    NullEnum:
+      type: 'null'
     Option:
       type: object
       properties:
@@ -765,6 +822,31 @@ components:
           minimum: 0
         isActive:
           type: boolean
+    PaymentInRequest:
+      type: object
+      properties:
+        method:
+          $ref: '#/components/schemas/PaymentMethod'
+        amountNpr:
+          type: integer
+          minimum: 1
+        tenderedNpr:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+          description: Cash handed over
+      required:
+      - amountNpr
+      - method
+    PaymentMethod:
+      enum:
+      - CASH
+      - QR_STATIC
+      type: string
+      description: |-
+        * `CASH` - Cash
+        * `QR_STATIC` - Qr Static
     Photo:
       type: object
       description: 'URLs come from the storage: /media/... on the local disk, the
@@ -890,6 +972,7 @@ components:
       - invalid_image
       - image_too_large
       - too_many_photos
+      - unknown_register
       - error
       type: string
       description: |-
@@ -909,6 +992,7 @@ components:
         * `invalid_image` - invalid_image
         * `image_too_large` - image_too_large
         * `too_many_photos` - too_many_photos
+        * `unknown_register` - unknown_register
         * `error` - error
     ProblemErrorItem:
       type: object
@@ -1027,6 +1111,131 @@ components:
       - next
       - previous
       - results
+    PushRefusalCode:
+      enum:
+      - bill_number_invalid
+      - bill_number_taken
+      - unknown_variant
+      - invalid_discount
+      - invalid_sale
+      - totals_mismatch
+      - payments_mismatch
+      type: string
+      description: |-
+        * `bill_number_invalid` - bill_number_invalid
+        * `bill_number_taken` - bill_number_taken
+        * `unknown_variant` - unknown_variant
+        * `invalid_discount` - invalid_discount
+        * `invalid_sale` - invalid_sale
+        * `totals_mismatch` - totals_mismatch
+        * `payments_mismatch` - payments_mismatch
+    PushResult:
+      type: object
+      properties:
+        clientUuid:
+          type: string
+          format: uuid
+        status:
+          $ref: '#/components/schemas/StatusEnum'
+        saleId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        billNo:
+          type:
+          - string
+          - 'null'
+        code:
+          description: |-
+            Why a bill was refused
+
+            * `bill_number_invalid` - bill_number_invalid
+            * `bill_number_taken` - bill_number_taken
+            * `unknown_variant` - unknown_variant
+            * `invalid_discount` - invalid_discount
+            * `invalid_sale` - invalid_sale
+            * `totals_mismatch` - totals_mismatch
+            * `payments_mismatch` - payments_mismatch
+          oneOf:
+          - $ref: '#/components/schemas/PushRefusalCode'
+          - $ref: '#/components/schemas/NullEnum'
+      required:
+      - clientUuid
+      - code
+      - status
+    SaleInRequest:
+      type: object
+      properties:
+        clientUuid:
+          type: string
+          format: uuid
+          description: Made by the device; sending it again is safe
+        billNo:
+          type: string
+          minLength: 1
+          maxLength: 40
+        seq:
+          type: integer
+          maximum: 999999
+          minimum: 1
+        billedAt:
+          type: string
+          format: date-time
+        vatMode:
+          $ref: '#/components/schemas/VatMode'
+        vatRateBp:
+          type: integer
+          maximum: 5000
+          minimum: 0
+        billDiscount:
+          oneOf:
+          - $ref: '#/components/schemas/DiscountRequest'
+          - type: 'null'
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/SaleLineInRequest'
+          maxItems: 200
+          minItems: 1
+        payments:
+          type: array
+          items:
+            $ref: '#/components/schemas/PaymentInRequest'
+          maxItems: 2
+        totals:
+          $ref: '#/components/schemas/TotalsRequest'
+      required:
+      - billNo
+      - billedAt
+      - clientUuid
+      - lines
+      - payments
+      - seq
+      - totals
+      - vatMode
+      - vatRateBp
+    SaleLineInRequest:
+      type: object
+      properties:
+        variantId:
+          type: string
+          format: uuid
+        qty:
+          type: integer
+          maximum: 999
+          minimum: 1
+        unitPriceNpr:
+          type: integer
+          minimum: 0
+        discount:
+          oneOf:
+          - $ref: '#/components/schemas/DiscountRequest'
+          - type: 'null'
+      required:
+      - qty
+      - unitPriceNpr
+      - variantId
     Session:
       type: object
       description: Who is logged in, to which shop, and what they may do (the UI checks
@@ -1044,6 +1253,40 @@ components:
       - permissions
       - tenant
       - user
+    StatusEnum:
+      enum:
+      - saved
+      - duplicate
+      - refused
+      type: string
+      description: |-
+        * `saved` - saved
+        * `duplicate` - duplicate
+        * `refused` - refused
+    SyncPushRequest:
+      type: object
+      properties:
+        registerId:
+          type: string
+          format: uuid
+        sales:
+          type: array
+          items:
+            $ref: '#/components/schemas/SaleInRequest'
+          maxItems: 50
+          minItems: 1
+      required:
+      - registerId
+      - sales
+    SyncPushResponse:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PushResult'
+      required:
+      - results
     Tenant:
       type: object
       properties:
@@ -1054,6 +1297,26 @@ components:
       required:
       - name
       - slug
+    TotalsRequest:
+      type: object
+      properties:
+        subtotalNpr:
+          type: integer
+          minimum: 0
+        discountNpr:
+          type: integer
+          minimum: 0
+        vatNpr:
+          type: integer
+          minimum: 0
+        totalNpr:
+          type: integer
+          minimum: 0
+      required:
+      - discountNpr
+      - subtotalNpr
+      - totalNpr
+      - vatNpr
     User:
       type: object
       properties:
@@ -1140,6 +1403,16 @@ components:
             $ref: '#/components/schemas/VariantInputRequest'
       required:
       - variants
+    VatMode:
+      enum:
+      - none
+      - included
+      - added
+      type: string
+      description: |-
+        * `none` - None
+        * `included` - Included
+        * `added` - Added
   securitySchemes:
     cookieAuth:
       type: apiKey

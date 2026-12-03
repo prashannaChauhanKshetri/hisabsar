@@ -89,6 +89,7 @@ export const ne: Messages<typeof en> = {
     invalid_image: 'यो फाइल प्रयोग गर्न मिल्ने फोटो होइन। JPG, PNG वा WebP फोटो राख्नुहोस्।',
     image_too_large: 'यो फोटो ५ MB भन्दा ठूलो छ। सानो फोटो राख्नुहोस्।',
     too_many_photos: 'यो सामानमा पहिले नै २० फोटो छन्। पहिले एउटा मेटाउनुहोस्।',
+    unknown_register: 'यो काउन्टर पसलमा सेट गरिएको छैन, वा बन्द गरिएको छ।',
   },
   userMenu: {
     logOut: 'लग आउट',

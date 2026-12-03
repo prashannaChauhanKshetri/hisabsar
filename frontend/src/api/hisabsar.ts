@@ -43,6 +43,8 @@ import type {
   ProductPage,
   ProductsListParams,
   Session,
+  SyncPushRequest,
+  SyncPushResponse,
   Variant,
   VariantsAddRequest,
   VariantsMovementsParams,
@@ -1209,6 +1211,78 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getProductsAddVariantsMutationOptions(options), queryClient);
+    }
+
+export const getSyncPushUrl = () => {
+
+
+
+
+  return `/sync/push`
+}
+
+/**
+ * Bills in the order they were made. Each is answered on its own: saved, duplicate (already received; safe to forget) or refused with a code (keep it and show it).
+ */
+export const syncPush = async (syncPushRequest: SyncPushRequest, options?: Parameters<typeof apiFetch>[1]): Promise<SyncPushResponse> => {
+
+  return apiFetch<SyncPushResponse>(getSyncPushUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(syncPushRequest)
+  }
+);}
+
+
+
+
+
+export const getSyncPushMutationKey = () => ['syncPush'] as const;
+
+export const getSyncPushMutationOptions = <TError = ErrorType<Problem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof syncPush>>, TError,SyncPushMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof syncPush>>, TError,SyncPushMutationVariables, TContext> => {
+
+const mutationKey = getSyncPushMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof syncPush>>, SyncPushMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  syncPush(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SyncPushMutationResult = NonNullable<Awaited<ReturnType<typeof syncPush>>>
+    export type SyncPushMutationBody = SyncPushRequest
+    export type SyncPushMutationError = ErrorType<Problem>
+    export type SyncPushMutationVariables = {data: SyncPushRequest}
+
+    /** Bills in the order they were made. Each is answered on its own: saved, duplicate (already received; safe to forget) or refused with a code (keep it and show it). */
+export const useSyncPush = <TError = ErrorType<Problem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof syncPush>>, TError,SyncPushMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof syncPush>>,
+        TError,
+        SyncPushMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSyncPushMutationOptions(options), queryClient);
     }
 
 export const getVariantsUpdateUrl = (variantId: string,) => {

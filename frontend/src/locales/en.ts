@@ -85,6 +85,7 @@ export const en = {
     invalid_image: 'This file is not a photo we can use. Use a JPG, PNG or WebP photo.',
     image_too_large: 'This photo is over 5 MB. Use a smaller one.',
     too_many_photos: 'This product already has 20 photos. Delete one first.',
+    unknown_register: 'This counter is not set up in the shop, or it was turned off.',
   },
   userMenu: {
     logOut: 'Log out',
