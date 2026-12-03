@@ -34,7 +34,14 @@ COLOURS = [
     ("Pink", "#E58FA8"),
     ("Green", "#2E6B4F"),
 ]
-CATEGORIES = ["Kurta", "Saree", "Leggings"]
+# (name, Nepali name). Most of Femina's stock is kurtha, sold as Indian or Pakistani (owner,
+# 2026-12-03); the order here is the order of the category chips on Sell.
+CATEGORIES = [
+    ("Indian Kurtha", "भारतीय कुर्था"),
+    ("Pakistani Kurtha", "पाकिस्तानी कुर्था"),
+    ("Saree", "साडी"),
+    ("Leggings", "लेगिङ्स"),
+]
 
 
 class Command(BaseCommand):
@@ -91,8 +98,12 @@ class Command(BaseCommand):
                         value=colour,
                         defaults={"hex": hex_colour, "sort_order": order},
                     )
-                for name in CATEGORIES:
-                    Category.objects.for_tenant(tenant).get_or_create(tenant=tenant, name=name)
+                for order, (name, name_ne) in enumerate(CATEGORIES):
+                    Category.objects.for_tenant(tenant).update_or_create(
+                        tenant=tenant,
+                        name=name,
+                        defaults={"name_ne": name_ne, "sort_order": order},
+                    )
 
         self.stdout.write(
             self.style.SUCCESS(

@@ -20,7 +20,7 @@ test.describe('products', () => {
     await page.getByLabel(/^Design code/).fill(code);
     await page.getByRole('textbox', { name: 'Name', exact: true }).fill(`Cotton kurta ${code}`);
     await page.getByRole('combobox', { name: 'Category' }).click();
-    await page.getByRole('option', { name: 'Kurta' }).click();
+    await page.getByRole('option', { name: 'Indian Kurtha' }).click();
     for (const option of ['S', 'M', 'Black', 'Maroon']) {
       await page.getByText(option, { exact: true }).click();
     }

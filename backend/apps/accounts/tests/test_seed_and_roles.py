@@ -27,7 +27,12 @@ def test_seed_creates_the_demo_shop_and_can_run_twice() -> None:
         sizes = OptionValue.objects.for_tenant(femina).filter(kind="size")
         assert list(sizes.values_list("value", flat=True))[:3] == ["S", "M", "L"]
         assert OptionValue.objects.for_tenant(femina).filter(kind="colour").count() == 6
-        assert Category.objects.for_tenant(femina).count() == 3
+        assert list(Category.objects.for_tenant(femina).values_list("name", flat=True)) == [
+            "Indian Kurtha",
+            "Pakistani Kurtha",
+            "Saree",
+            "Leggings",
+        ]
 
 
 def test_roles_accept_only_known_permission_codes() -> None:
