@@ -1,0 +1,229 @@
+{
+  "about": "Bill maths cases that the backend (apps/sales/pricing.py) and the device (src/lib/bill-maths.ts) must both pass. Whole rupees only (ADR 0009). Per line: gross = price x qty; minus the line discount; minus its share of the bill discount (largest remainder, ties to the bigger line, then the earlier one); then VAT per line, rounded half up. Totals are sums of the lines.",
+  "cases": [
+    {
+      "name": "one line, no discount, no VAT",
+      "vatMode": "none",
+      "vatRateBp": 1300,
+      "billDiscount": null,
+      "lines": [{ "unitPriceNpr": 1500, "qty": 2, "discount": null }],
+      "expected": {
+        "lines": [
+          { "grossNpr": 3000, "lineDiscountNpr": 0, "billDiscountNpr": 0, "netNpr": 3000, "vatNpr": 0, "totalNpr": 3000 }
+        ],
+        "subtotalNpr": 3000,
+        "discountNpr": 0,
+        "vatNpr": 0,
+        "totalNpr": 3000
+      }
+    },
+    {
+      "name": "line discount in rupees",
+      "vatMode": "none",
+      "vatRateBp": 1300,
+      "billDiscount": null,
+      "lines": [{ "unitPriceNpr": 2450, "qty": 1, "discount": { "type": "npr", "value": 200 } }],
+      "expected": {
+        "lines": [
+          { "grossNpr": 2450, "lineDiscountNpr": 200, "billDiscountNpr": 0, "netNpr": 2250, "vatNpr": 0, "totalNpr": 2250 }
+        ],
+        "subtotalNpr": 2450,
+        "discountNpr": 200,
+        "vatNpr": 0,
+        "totalNpr": 2250
+      }
+    },
+    {
+      "name": "line percent discount: 100.5 rounds half up to 101",
+      "vatMode": "none",
+      "vatRateBp": 1300,
+      "billDiscount": null,
+      "lines": [{ "unitPriceNpr": 1005, "qty": 1, "discount": { "type": "percent", "value": 10 } }],
+      "expected": {
+        "lines": [
+          { "grossNpr": 1005, "lineDiscountNpr": 101, "billDiscountNpr": 0, "netNpr": 904, "vatNpr": 0, "totalNpr": 904 }
+        ],
+        "subtotalNpr": 1005,
+        "discountNpr": 101,
+        "vatNpr": 0,
+        "totalNpr": 904
+      }
+    },
+    {
+      "name": "bill discount in rupees, spread by largest remainder",
+      "vatMode": "none",
+      "vatRateBp": 1300,
+      "billDiscount": { "type": "npr", "value": 100 },
+      "lines": [
+        { "unitPriceNpr": 1000, "qty": 1, "discount": null },
+        { "unitPriceNpr": 500, "qty": 1, "discount": null },
+        { "unitPriceNpr": 250, "qty": 1, "discount": null }
+      ],
+      "expected": {
+        "lines": [
+          { "grossNpr": 1000, "lineDiscountNpr": 0, "billDiscountNpr": 57, "netNpr": 943, "vatNpr": 0, "totalNpr": 943 },
+          { "grossNpr": 500, "lineDiscountNpr": 0, "billDiscountNpr": 29, "netNpr": 471, "vatNpr": 0, "totalNpr": 471 },
+          { "grossNpr": 250, "lineDiscountNpr": 0, "billDiscountNpr": 14, "netNpr": 236, "vatNpr": 0, "totalNpr": 236 }
+        ],
+        "subtotalNpr": 1750,
+        "discountNpr": 100,
+        "vatNpr": 0,
+        "totalNpr": 1650
+      }
+    },
+    {
+      "name": "bill percent discount: 399.9 rounds to 400, then spread",
+      "vatMode": "none",
+      "vatRateBp": 1300,
+      "billDiscount": { "type": "percent", "value": 10 },
+      "lines": [
+        { "unitPriceNpr": 1500, "qty": 2, "discount": null },
+        { "unitPriceNpr": 999, "qty": 1, "discount": null }
+      ],
+      "expected": {
+        "lines": [
+          { "grossNpr": 3000, "lineDiscountNpr": 0, "billDiscountNpr": 300, "netNpr": 2700, "vatNpr": 0, "totalNpr": 2700 },
+          { "grossNpr": 999, "lineDiscountNpr": 0, "billDiscountNpr": 100, "netNpr": 899, "vatNpr": 0, "totalNpr": 899 }
+        ],
+        "subtotalNpr": 3999,
+        "discountNpr": 400,
+        "vatNpr": 0,
+        "totalNpr": 3599
+      }
+    },
+    {
+      "name": "line and bill discount together: the bill discount is on what is left",
+      "vatMode": "none",
+      "vatRateBp": 1300,
+      "billDiscount": { "type": "npr", "value": 50 },
+      "lines": [
+        { "unitPriceNpr": 600, "qty": 1, "discount": { "type": "npr", "value": 100 } },
+        { "unitPriceNpr": 500, "qty": 1, "discount": null }
+      ],
+      "expected": {
+        "lines": [
+          { "grossNpr": 600, "lineDiscountNpr": 100, "billDiscountNpr": 25, "netNpr": 475, "vatNpr": 0, "totalNpr": 475 },
+          { "grossNpr": 500, "lineDiscountNpr": 0, "billDiscountNpr": 25, "netNpr": 475, "vatNpr": 0, "totalNpr": 475 }
+        ],
+        "subtotalNpr": 1100,
+        "discountNpr": 150,
+        "vatNpr": 0,
+        "totalNpr": 950
+      }
+    },
+    {
+      "name": "VAT included in the price, 13 %",
+      "vatMode": "included",
+      "vatRateBp": 1300,
+      "billDiscount": null,
+      "lines": [
+        { "unitPriceNpr": 1130, "qty": 1, "discount": null },
+        { "unitPriceNpr": 1000, "qty": 1, "discount": null }
+      ],
+      "expected": {
+        "lines": [
+          { "grossNpr": 1130, "lineDiscountNpr": 0, "billDiscountNpr": 0, "netNpr": 1130, "vatNpr": 130, "totalNpr": 1130 },
+          { "grossNpr": 1000, "lineDiscountNpr": 0, "billDiscountNpr": 0, "netNpr": 1000, "vatNpr": 115, "totalNpr": 1000 }
+        ],
+        "subtotalNpr": 2130,
+        "discountNpr": 0,
+        "vatNpr": 245,
+        "totalNpr": 2130
+      }
+    },
+    {
+      "name": "VAT added on top, 13 %: 6.5 rounds half up to 7",
+      "vatMode": "added",
+      "vatRateBp": 1300,
+      "billDiscount": null,
+      "lines": [
+        { "unitPriceNpr": 1000, "qty": 1, "discount": null },
+        { "unitPriceNpr": 50, "qty": 1, "discount": null }
+      ],
+      "expected": {
+        "lines": [
+          { "grossNpr": 1000, "lineDiscountNpr": 0, "billDiscountNpr": 0, "netNpr": 1000, "vatNpr": 130, "totalNpr": 1130 },
+          { "grossNpr": 50, "lineDiscountNpr": 0, "billDiscountNpr": 0, "netNpr": 50, "vatNpr": 7, "totalNpr": 57 }
+        ],
+        "subtotalNpr": 1050,
+        "discountNpr": 0,
+        "vatNpr": 137,
+        "totalNpr": 1187
+      }
+    },
+    {
+      "name": "VAT added after a bill discount; a tie in the spread goes to the earlier line",
+      "vatMode": "added",
+      "vatRateBp": 1300,
+      "billDiscount": { "type": "npr", "value": 1 },
+      "lines": [
+        { "unitPriceNpr": 1000, "qty": 1, "discount": null },
+        { "unitPriceNpr": 1000, "qty": 1, "discount": null }
+      ],
+      "expected": {
+        "lines": [
+          { "grossNpr": 1000, "lineDiscountNpr": 0, "billDiscountNpr": 1, "netNpr": 999, "vatNpr": 130, "totalNpr": 1129 },
+          { "grossNpr": 1000, "lineDiscountNpr": 0, "billDiscountNpr": 0, "netNpr": 1000, "vatNpr": 130, "totalNpr": 1130 }
+        ],
+        "subtotalNpr": 2000,
+        "discountNpr": 1,
+        "vatNpr": 260,
+        "totalNpr": 2259
+      }
+    },
+    {
+      "name": "a 100 % line discount makes a free line",
+      "vatMode": "added",
+      "vatRateBp": 1300,
+      "billDiscount": null,
+      "lines": [
+        { "unitPriceNpr": 800, "qty": 1, "discount": { "type": "percent", "value": 100 } },
+        { "unitPriceNpr": 500, "qty": 1, "discount": null }
+      ],
+      "expected": {
+        "lines": [
+          { "grossNpr": 800, "lineDiscountNpr": 800, "billDiscountNpr": 0, "netNpr": 0, "vatNpr": 0, "totalNpr": 0 },
+          { "grossNpr": 500, "lineDiscountNpr": 0, "billDiscountNpr": 0, "netNpr": 500, "vatNpr": 65, "totalNpr": 565 }
+        ],
+        "subtotalNpr": 1300,
+        "discountNpr": 800,
+        "vatNpr": 65,
+        "totalNpr": 565
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "a line discount bigger than the line",
+      "vatMode": "none",
+      "vatRateBp": 1300,
+      "billDiscount": null,
+      "lines": [{ "unitPriceNpr": 500, "qty": 1, "discount": { "type": "npr", "value": 501 } }],
+      "error": "invalid_discount"
+    },
+    {
+      "name": "a percent over 100",
+      "vatMode": "none",
+      "vatRateBp": 1300,
+      "billDiscount": null,
+      "lines": [{ "unitPriceNpr": 500, "qty": 1, "discount": { "type": "percent", "value": 101 } }],
+      "error": "invalid_discount"
+    },
+    {
+      "name": "a bill discount bigger than the bill",
+      "vatMode": "none",
+      "vatRateBp": 1300,
+      "billDiscount": { "type": "npr", "value": 1001 },
+      "lines": [{ "unitPriceNpr": 1000, "qty": 1, "discount": null }],
+      "error": "invalid_discount"
+    },
+    {
+      "name": "no lines",
+      "vatMode": "none",
+      "vatRateBp": 1300,
+      "billDiscount": null,
+      "lines": [],
+      "error": "invalid_sale"
+    }
+  ]
+}
