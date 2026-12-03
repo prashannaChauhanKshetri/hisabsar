@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { expectNoSeriousA11yIssues, logIn, screenshot } from './helpers';
+import { controlsBelowTouchSize, expectNoSeriousA11yIssues, logIn, screenshot } from './helpers';
 
 // Runs against the real API and a shared database, so every run needs its own design code.
 function uniqueCode() {
@@ -83,22 +83,6 @@ test.describe('products', () => {
     test.skip(!['tablet-touch', 'phone'].includes(info.project.name), 'Touch devices only');
     await page.goto('/products/new');
     await page.getByText('S', { exact: true }).click();
-    // Chips are a hidden checkbox followed by the label people actually press.
-    const controls = page.locator(
-      'main :is(button, input:not([type=checkbox]), input[type=checkbox] + label)',
-    );
-    const tooSmall: string[] = [];
-    for (const control of await controls.all()) {
-      if (!(await control.isVisible())) continue;
-      const box = await control.boundingBox();
-      if (box && (box.height < 48 || box.width < 48)) {
-        const name =
-          (await control.getAttribute('aria-label')) ??
-          (await control.getAttribute('placeholder')) ??
-          (await control.innerText());
-        tooSmall.push(`${name.trim()} ${Math.round(box.width)}×${Math.round(box.height)}`);
-      }
-    }
-    expect(tooSmall).toEqual([]);
+    expect(await controlsBelowTouchSize(page)).toEqual([]);
   });
 });

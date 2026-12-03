@@ -52,3 +52,29 @@ export async function createAndOpen(page: Page) {
   await expect(page.getByRole('heading', { name, level: 2 })).toBeVisible();
   return { code, name };
 }
+
+/**
+ * Every visible control in the page's main area that is smaller than the 48 × 48 px touch target
+ * (plan §12.8), as "name width×height". Empty when all are big enough.
+ */
+export async function controlsBelowTouchSize(page: Page): Promise<string[]> {
+  // Chips are a hidden checkbox followed by the label people actually press.
+  const controls = page.locator(
+    'main :is(button, textarea, input:not([type=checkbox]):not([type=file]), input[type=checkbox] + label)',
+  );
+  const tooSmall: string[] = [];
+  for (const control of await controls.all()) {
+    if (!(await control.isVisible())) continue;
+    const box = await control.boundingBox();
+    if (box && (box.height < 48 || box.width < 48)) {
+      const name =
+        (await control.getAttribute('aria-label')) ??
+        (await control.getAttribute('placeholder')) ??
+        (await control.innerText());
+      tooSmall.push(
+        `${name.trim()} ${String(Math.round(box.width))}×${String(Math.round(box.height))}`,
+      );
+    }
+  }
+  return tooSmall;
+}
