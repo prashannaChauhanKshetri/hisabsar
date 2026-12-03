@@ -1,4 +1,41 @@
-import { cellKey, cellsMissingPrice, fillPrice, gridPairs, toVariants } from './variant-grid';
+import type { Option, Variant } from '@/api/model';
+
+import {
+  cellKey,
+  cellsMissingPrice,
+  fillPrice,
+  gridPairs,
+  inShopOrder,
+  newPairs,
+  sortVariants,
+  toVariants,
+} from './variant-grid';
+
+const sizes: Option[] = ['S', 'M', 'L'].map((value, i) => ({
+  id: value,
+  kind: 'size',
+  value,
+  sortOrder: i,
+}));
+const colours: Option[] = ['Black', 'Maroon'].map((value, i) => ({
+  id: value,
+  kind: 'colour',
+  value,
+  sortOrder: i,
+}));
+
+function variant(size: string, colour: string): Variant {
+  return {
+    id: `${size}-${colour}`,
+    size,
+    colour,
+    barcode: '1',
+    priceNpr: 1,
+    lowStockLevel: 0,
+    isActive: true,
+    onHand: 0,
+  };
+}
 
 describe('variant grid', () => {
   it('makes one cell per size and colour, colours as rows', () => {
@@ -40,5 +77,31 @@ describe('variant grid', () => {
       { size: 'S', colour: 'Maroon', priceNpr: 950, costNpr: 600, openingQty: 0 },
       { size: 'S', colour: 'Navy', priceNpr: 950, costNpr: 600, openingQty: 2 },
     ]);
+  });
+
+  it('adding later sends only the combinations the product does not have', () => {
+    const existing = new Set([cellKey('S', 'Black'), cellKey('M', 'Black')]);
+    const pairs = gridPairs(['S', 'M'], ['Black', 'Maroon']);
+    expect(newPairs(pairs, existing)).toEqual([
+      ['S', 'Maroon'],
+      ['M', 'Maroon'],
+    ]);
+  });
+
+  it('orders sizes and colours as the shop lists them, unknown ones last', () => {
+    expect(inShopOrder(['L', 'S', 'XXL', 'S', ''], sizes)).toEqual(['S', 'L', 'XXL']);
+  });
+
+  it('sorts variants by colour, then size, in the shop order', () => {
+    const sorted = sortVariants(
+      [
+        variant('L', 'Maroon'),
+        variant('M', 'Black'),
+        variant('S', 'Maroon'),
+        variant('S', 'Black'),
+      ],
+      [...sizes, ...colours],
+    );
+    expect(sorted.map((v) => v.id)).toEqual(['S-Black', 'M-Black', 'S-Maroon', 'L-Maroon']);
   });
 });

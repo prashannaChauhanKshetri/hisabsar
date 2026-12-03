@@ -8,16 +8,19 @@
 
 export * from './category';
 export * from './categoryRequest';
-export * from './kindEnum';
 export * from './loginRequest';
 export * from './movement';
+export * from './movementKind';
 export * from './movementPage';
 export * from './option';
+export * from './optionKindEnum';
 export * from './optionRequest';
 export * from './optionsListKind';
 export * from './optionsListParams';
 export * from './patchedProductUpdateRequest';
 export * from './patchedVariantUpdateRequest';
+export * from './priceChange';
+export * from './priceChangePage';
 export * from './problem';
 export * from './problemCode';
 export * from './problemErrorItem';
@@ -32,3 +35,4 @@ export * from './variant';
 export * from './variantInputRequest';
 export * from './variantsAddRequest';
 export * from './variantsMovementsParams';
+export * from './variantsPriceChangesParams';

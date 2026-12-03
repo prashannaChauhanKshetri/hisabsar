@@ -119,3 +119,97 @@ classDiagram
     IsMember ..> AccountsSelectors
     TenantMiddleware ..> Tenant : resolves from Host
 ```
+
+## Catalog and stock (Phase 1A, built)
+
+```mermaid
+classDiagram
+    direction TB
+
+    class Category {
+        +name
+        +name_ne
+        +sort_order
+    }
+    class OptionValue {
+        +kind  «size | colour»
+        +value
+        +hex
+        +sort_order
+    }
+    class Product {
+        +code  «fixed»
+        +name
+        +name_ne
+        +is_active
+    }
+    class Variant {
+        +size
+        +colour
+        +barcode
+        +price_npr
+        +cost_npr
+        +is_active
+    }
+    class PriceChange {
+        <<append-only>>
+        +old_price_npr
+        +new_price_npr
+        +reason
+    }
+    class StockMovement {
+        <<append-only>>
+        +kind
+        +qty_delta
+        +reason
+        +occurred_at
+    }
+    class StockLevel {
+        +on_hand
+    }
+
+    Category "0..1" --> "*" Product
+    Product "1" --> "1..*" Variant
+    Variant "1" --> "*" PriceChange
+    Variant "1" --> "*" StockMovement
+    Variant "1" --> "*" StockLevel
+
+    class CatalogServices {
+        <<module catalog/services.py>>
+        +create_product(tenant, user, data) Product
+        +add_variants(tenant, user, product, variants) list~Variant~
+        +change_price(tenant, user, variant, new_price_npr, reason) Variant
+        +update_product(tenant, product, changes) Product
+        +update_variant(tenant, user, variant, ...) Variant
+        +create_category(tenant, user, name) Category
+        +create_option(tenant, user, kind, value) OptionValue
+        +next_barcodes(tenant, count) list~str~
+    }
+    class CatalogSelectors {
+        <<module catalog/selectors.py>>
+        +products(tenant, search, category_id) QuerySet
+        +product(tenant, product_id) Product
+        +variant_with_stock(tenant, variant_id) Variant
+        +movements(tenant, variant_id) QuerySet
+        +price_changes(tenant, variant_id) QuerySet
+        +options(tenant, kind) QuerySet
+        +categories(tenant) QuerySet
+    }
+    class InventoryServices {
+        <<module inventory/services.py>>
+        +record_movement(tenant, user, outlet, variant, qty_delta, kind, ...) StockMovement
+        +default_outlet(tenant) Outlet
+    }
+
+    class AuditServices {
+        <<module audit/services.py>>
+    }
+
+    CatalogServices ..> InventoryServices : opening stock
+    CatalogServices ..> AuditServices : price.changed
+    CatalogServices ..> PriceChange : writes
+    CatalogSelectors ..> StockLevel : sums on_hand
+```
+
+All of these inherit `TenantModel` (diagram above), so each has a `tenant` and row-level security.
+

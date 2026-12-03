@@ -18,4 +18,9 @@ urlpatterns = [
         views.VariantMovementsView.as_view(),
         name="variant-movements",
     ),
+    path(
+        "variants/<uuid:variant_id>/price-changes",
+        views.VariantPriceChangesView.as_view(),
+        name="variant-price-changes",
+    ),
 ]

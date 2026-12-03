@@ -10,10 +10,11 @@ import { ErrorAlert } from '@/components/ui/ErrorAlert';
 interface CategorySelectProps {
   value: string | null;
   onChange: (id: string | null) => void;
+  disabled?: boolean;
 }
 
 /** Category picker with "+" to create one without leaving the form; the new one is selected. */
-export function CategorySelect({ value, onChange }: CategorySelectProps) {
+export function CategorySelect({ value, onChange, disabled = false }: CategorySelectProps) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const categories = useCategoriesList();
@@ -47,11 +48,13 @@ export function CategorySelect({ value, onChange }: CategorySelectProps) {
         data={(categories.data ?? []).map((c) => ({ value: c.id, label: c.name }))}
         value={value}
         onChange={onChange}
+        disabled={disabled}
       />
       <Popover opened={open} onChange={setOpen} position="bottom-end" trapFocus>
         <Popover.Target>
           <ActionIcon
             variant="default"
+            disabled={disabled}
             aria-label={t('products.newCategory')}
             onClick={() => {
               setOpen((o) => !o);

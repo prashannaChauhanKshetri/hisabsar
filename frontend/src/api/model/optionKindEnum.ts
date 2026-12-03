@@ -10,10 +10,10 @@
  * * `size` - Size
  * * `colour` - Colour
  */
-export type KindEnum = typeof KindEnum[keyof typeof KindEnum];
+export type OptionKindEnum = typeof OptionKindEnum[keyof typeof OptionKindEnum];
 
 
-export const KindEnum = {
+export const OptionKindEnum = {
   size: 'size',
   colour: 'colour',
 } as const;

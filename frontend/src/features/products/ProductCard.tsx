@@ -4,8 +4,10 @@ import { useTranslation } from 'react-i18next';
 import type { Option, Product } from '@/api/model';
 import { hs } from '@/app/tokens';
 import { MoneyText } from '@/components/ui/MoneyText';
+import { RouterAnchor } from '@/components/ui/RouterLinks';
 
 import classes from './products.module.css';
+import { inShopOrder } from './variant-grid';
 
 interface ProductCardProps {
   product: Product;
@@ -15,15 +17,6 @@ interface ProductCardProps {
 }
 
 /** One product in the list: what it is, what it comes in, what it costs, how many are left. */
-/** Distinct values in the shop's own order (S, M, L), not in the order the variants were made. */
-function inShopOrder(values: string[], options: Option[]): string[] {
-  const rank = (v: string) => {
-    const i = options.findIndex((o) => o.value === v);
-    return i === -1 ? options.length : i;
-  };
-  return [...new Set(values.filter(Boolean))].sort((a, b) => rank(a) - rank(b));
-}
-
 export function ProductCard({ product, categoryName, options }: ProductCardProps) {
   const { t, i18n } = useTranslation();
   const prices = product.variants.map((v) => v.priceNpr);
@@ -49,7 +42,17 @@ export function ProductCard({ product, categoryName, options }: ProductCardProps
           <Text size="sm" c={hs('text3')} className="hs-num">
             {product.code}
           </Text>
-          <Text fw={600}>{name}</Text>
+          {/* The one link in the card; its ::after covers the whole card, so a tap anywhere opens it. */}
+          <RouterAnchor
+            to="/products/$productId"
+            params={{ productId: product.id }}
+            fw={600}
+            c={hs('text')}
+            underline="hover"
+            className={classes.cardLink}
+          >
+            {name}
+          </RouterAnchor>
           <Group gap="xs">
             {categoryName && (
               <Badge variant="light" color="teal" tt="none">

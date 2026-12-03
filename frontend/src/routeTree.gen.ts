@@ -25,6 +25,7 @@ import { Route as AuthedAppSettingsRouteImport } from './routes/_authed/_app/set
 import { Route as AuthedAppStockRouteImport } from './routes/_authed/_app/stock'
 import { Route as AuthedAppSuppliersRouteImport } from './routes/_authed/_app/suppliers'
 import { Route as AuthedAppProductsIndexRouteImport } from './routes/_authed/_app/products/index'
+import { Route as AuthedAppProductsProductIdRouteImport } from './routes/_authed/_app/products/$productId'
 import { Route as AuthedAppProductsNewRouteImport } from './routes/_authed/_app/products/new'
 
 const AuthedRoute = AuthedRouteImport.update({
@@ -105,6 +106,12 @@ const AuthedAppProductsIndexRoute = AuthedAppProductsIndexRouteImport.update({
   path: '/products/',
   getParentRoute: () => AuthedAppRoute,
 } as any)
+const AuthedAppProductsProductIdRoute =
+  AuthedAppProductsProductIdRouteImport.update({
+    id: '/products/$productId',
+    path: '/products/$productId',
+    getParentRoute: () => AuthedAppRoute,
+  } as any)
 const AuthedAppProductsNewRoute = AuthedAppProductsNewRouteImport.update({
   id: '/products/new',
   path: '/products/new',
@@ -125,6 +132,7 @@ export interface FileRoutesByFullPath {
   '/settings': typeof AuthedAppSettingsRoute
   '/stock': typeof AuthedAppStockRoute
   '/suppliers': typeof AuthedAppSuppliersRoute
+  '/products/$productId': typeof AuthedAppProductsProductIdRoute
   '/products/new': typeof AuthedAppProductsNewRoute
   '/products/': typeof AuthedAppProductsIndexRoute
 }
@@ -142,6 +150,7 @@ export interface FileRoutesByTo {
   '/settings': typeof AuthedAppSettingsRoute
   '/stock': typeof AuthedAppStockRoute
   '/suppliers': typeof AuthedAppSuppliersRoute
+  '/products/$productId': typeof AuthedAppProductsProductIdRoute
   '/products/new': typeof AuthedAppProductsNewRoute
   '/products': typeof AuthedAppProductsIndexRoute
 }
@@ -162,6 +171,7 @@ export interface FileRoutesById {
   '/_authed/_app/stock': typeof AuthedAppStockRoute
   '/_authed/_app/suppliers': typeof AuthedAppSuppliersRoute
   '/_authed/_app/': typeof AuthedAppIndexRoute
+  '/_authed/_app/products/$productId': typeof AuthedAppProductsProductIdRoute
   '/_authed/_app/products/new': typeof AuthedAppProductsNewRoute
   '/_authed/_app/products/': typeof AuthedAppProductsIndexRoute
 }
@@ -181,6 +191,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/stock'
     | '/suppliers'
+    | '/products/$productId'
     | '/products/new'
     | '/products/'
   fileRoutesByTo: FileRoutesByTo
@@ -198,6 +209,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/stock'
     | '/suppliers'
+    | '/products/$productId'
     | '/products/new'
     | '/products'
   id:
@@ -217,6 +229,7 @@ export interface FileRouteTypes {
     | '/_authed/_app/stock'
     | '/_authed/_app/suppliers'
     | '/_authed/_app/'
+    | '/_authed/_app/products/$productId'
     | '/_authed/_app/products/new'
     | '/_authed/_app/products/'
   fileRoutesById: FileRoutesById
@@ -340,6 +353,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedAppProductsIndexRouteImport
       parentRoute: typeof AuthedAppRoute
     }
+    '/_authed/_app/products/$productId': {
+      id: '/_authed/_app/products/$productId'
+      path: '/products/$productId'
+      fullPath: '/products/$productId'
+      preLoaderRoute: typeof AuthedAppProductsProductIdRouteImport
+      parentRoute: typeof AuthedAppRoute
+    }
     '/_authed/_app/products/new': {
       id: '/_authed/_app/products/new'
       path: '/products/new'
@@ -362,6 +382,7 @@ interface AuthedAppRouteChildren {
   AuthedAppStockRoute: typeof AuthedAppStockRoute
   AuthedAppSuppliersRoute: typeof AuthedAppSuppliersRoute
   AuthedAppIndexRoute: typeof AuthedAppIndexRoute
+  AuthedAppProductsProductIdRoute: typeof AuthedAppProductsProductIdRoute
   AuthedAppProductsNewRoute: typeof AuthedAppProductsNewRoute
   AuthedAppProductsIndexRoute: typeof AuthedAppProductsIndexRoute
 }
@@ -378,6 +399,7 @@ const AuthedAppRouteChildren: AuthedAppRouteChildren = {
   AuthedAppStockRoute: AuthedAppStockRoute,
   AuthedAppSuppliersRoute: AuthedAppSuppliersRoute,
   AuthedAppIndexRoute: AuthedAppIndexRoute,
+  AuthedAppProductsProductIdRoute: AuthedAppProductsProductIdRoute,
   AuthedAppProductsNewRoute: AuthedAppProductsNewRoute,
   AuthedAppProductsIndexRoute: AuthedAppProductsIndexRoute,
 }

@@ -117,7 +117,10 @@ SPECTACULAR_SETTINGS = {
     "SCHEMA_PATH_PREFIX": "/api/v1",
     "SCHEMA_PATH_PREFIX_TRIM": True,
     "COMPONENT_SPLIT_REQUEST": True,
-    "ENUM_NAME_OVERRIDES": {"ProblemCode": "apps.core.problems.PROBLEM_CODES"},
+    "ENUM_NAME_OVERRIDES": {
+        "ProblemCode": "apps.core.problems.PROBLEM_CODES",
+        "MovementKind": "apps.inventory.models.StockMovement.Kind",
+    },
 }
 
 LOGGING = {

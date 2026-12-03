@@ -34,6 +34,7 @@ import type {
   OptionsListParams,
   PatchedProductUpdateRequest,
   PatchedVariantUpdateRequest,
+  PriceChangePage,
   Problem,
   Product,
   ProductCreateRequest,
@@ -42,7 +43,8 @@ import type {
   Session,
   Variant,
   VariantsAddRequest,
-  VariantsMovementsParams
+  VariantsMovementsParams,
+  VariantsPriceChangesParams
 } from './model';
 
 import { apiFetch } from '../lib/api-client';
@@ -1231,6 +1233,115 @@ export function useVariantsMovements<TData = Awaited<ReturnType<typeof variantsM
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getVariantsMovementsQueryOptions(variantId,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getVariantsPriceChangesUrl = (variantId: string,
+    params?: VariantsPriceChangesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/variants/${variantId}/price-changes?${stringifiedParams}` : `/variants/${variantId}/price-changes`
+}
+
+export const variantsPriceChanges = async (variantId: string,
+    params?: VariantsPriceChangesParams, options?: Parameters<typeof apiFetch>[1]): Promise<PriceChangePage> => {
+
+  return apiFetch<PriceChangePage>(getVariantsPriceChangesUrl(variantId,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getVariantsPriceChangesQueryKey = (variantId: string,
+    params?: VariantsPriceChangesParams,) => {
+    return [
+    `/variants/${variantId}/price-changes`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getVariantsPriceChangesQueryOptions = <TData = Awaited<ReturnType<typeof variantsPriceChanges>>, TError = ErrorType<Problem>>(variantId: string,
+    params?: VariantsPriceChangesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof variantsPriceChanges>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getVariantsPriceChangesQueryKey(variantId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof variantsPriceChanges>>> = ({ signal }) => variantsPriceChanges(variantId,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: variantId !== null && variantId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof variantsPriceChanges>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type VariantsPriceChangesQueryResult = NonNullable<Awaited<ReturnType<typeof variantsPriceChanges>>>
+export type VariantsPriceChangesQueryError = ErrorType<Problem>
+
+
+export function useVariantsPriceChanges<TData = Awaited<ReturnType<typeof variantsPriceChanges>>, TError = ErrorType<Problem>>(
+ variantId: string,
+    params: undefined |  VariantsPriceChangesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof variantsPriceChanges>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof variantsPriceChanges>>,
+          TError,
+          Awaited<ReturnType<typeof variantsPriceChanges>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useVariantsPriceChanges<TData = Awaited<ReturnType<typeof variantsPriceChanges>>, TError = ErrorType<Problem>>(
+ variantId: string,
+    params?: VariantsPriceChangesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof variantsPriceChanges>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof variantsPriceChanges>>,
+          TError,
+          Awaited<ReturnType<typeof variantsPriceChanges>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useVariantsPriceChanges<TData = Awaited<ReturnType<typeof variantsPriceChanges>>, TError = ErrorType<Problem>>(
+ variantId: string,
+    params?: VariantsPriceChangesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof variantsPriceChanges>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useVariantsPriceChanges<TData = Awaited<ReturnType<typeof variantsPriceChanges>>, TError = ErrorType<Problem>>(
+ variantId: string,
+    params?: VariantsPriceChangesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof variantsPriceChanges>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getVariantsPriceChangesQueryOptions(variantId,params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

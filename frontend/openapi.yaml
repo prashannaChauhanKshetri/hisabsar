@@ -448,6 +448,41 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
           description: Problem
+  /variants/{variant_id}/price-changes:
+    get:
+      operationId: variantsPriceChanges
+      parameters:
+      - in: query
+        name: cursor
+        schema:
+          type: string
+      - in: query
+        name: limit
+        schema:
+          type: integer
+      - in: path
+        name: variant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - catalog
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PriceChangePage'
+          description: ''
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
 components:
   schemas:
     Category:
@@ -478,14 +513,6 @@ components:
           maxLength: 80
       required:
       - name
-    KindEnum:
-      enum:
-      - size
-      - colour
-      type: string
-      description: |-
-        * `size` - Size
-        * `colour` - Colour
     LoginRequest:
       type: object
       properties:
@@ -508,7 +535,7 @@ components:
           type: string
           format: uuid
         kind:
-          type: string
+          $ref: '#/components/schemas/MovementKind'
         qtyDelta:
           type: integer
         reason:
@@ -525,6 +552,24 @@ components:
       - qtyDelta
       - reason
       - sourceType
+    MovementKind:
+      enum:
+      - OPENING
+      - PURCHASE
+      - SALE
+      - RETURN
+      - ADJUSTMENT
+      - COUNT_CORRECTION
+      - CANCEL_REVERSAL
+      type: string
+      description: |-
+        * `OPENING` - Opening
+        * `PURCHASE` - Purchase
+        * `SALE` - Sale
+        * `RETURN` - Return
+        * `ADJUSTMENT` - Adjustment
+        * `COUNT_CORRECTION` - Count Correction
+        * `CANCEL_REVERSAL` - Cancel Reversal
     MovementPage:
       type: object
       properties:
@@ -554,7 +599,7 @@ components:
           format: uuid
           readOnly: true
         kind:
-          $ref: '#/components/schemas/KindEnum'
+          $ref: '#/components/schemas/OptionKindEnum'
         value:
           type: string
           maxLength: 40
@@ -572,11 +617,19 @@ components:
       - kind
       - sortOrder
       - value
+    OptionKindEnum:
+      enum:
+      - size
+      - colour
+      type: string
+      description: |-
+        * `size` - Size
+        * `colour` - Colour
     OptionRequest:
       type: object
       properties:
         kind:
-          $ref: '#/components/schemas/KindEnum'
+          $ref: '#/components/schemas/OptionKindEnum'
         value:
           type: string
           minLength: 1
@@ -630,6 +683,51 @@ components:
           minimum: 0
         isActive:
           type: boolean
+    PriceChange:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        oldPriceNpr:
+          type: integer
+        newPriceNpr:
+          type: integer
+        reason:
+          type: string
+        changedBy:
+          type: string
+          default: ''
+        changedAt:
+          type: string
+          format: date-time
+      required:
+      - changedAt
+      - id
+      - newPriceNpr
+      - oldPriceNpr
+      - reason
+    PriceChangePage:
+      type: object
+      properties:
+        next:
+          type:
+          - string
+          - 'null'
+          format: uri
+        previous:
+          type:
+          - string
+          - 'null'
+          format: uri
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PriceChange'
+      required:
+      - next
+      - previous
+      - results
     Problem:
       type: object
       description: RFC 9457 problem details with a stable `code` the frontend translates.
