@@ -88,12 +88,49 @@ Scan / tap ──► cart (device) ──► Pay ──► bill saved in Indexed
   Totals are computed per line in this order: price × qty − line discount − share of the bill
   discount, then VAT (none / included / added on top). Money is integers only.
 
-## 4. Steps (one branch each, each tested and merged on its own)
+## 3a. Adding to the cart and checking out: how it looks and feels (owner, 2026-12-03: "properly managed, no AI slop")
+
+**For approval.** Built in 1C.4 and 1C.5. Every part works in light and dark mode, in touch mode
+(48 px targets), on phones, in English and Nepali, and from the keyboard.
+
+**When an item is added, the cart itself is the confirmation. There are no pop-up toasts.**
+Toasts pile up during fast billing, cover the cart, and say nothing the screen doesn't already show.
+- A new line appears in the cart with a brief sage highlight (0.6 s; none when the device asks for
+  reduced motion). Adding the same size and colour again raises its quantity instead of adding a
+  second line, and that line is the one highlighted.
+- The item count and the total update at the same moment, in tabular figures, so the amounts don't
+  jump sideways.
+- On a phone the cart is not on screen. A bar stays at the bottom: "3 items · NPR 4,450 · Pay". It
+  pulses once when something is added, and tapping it opens the cart.
+- Screen readers hear "Added Indian Kurtha, M, Black. 3 items, NPR 4,450."
+- Selling more than the recorded stock is allowed (P8). The line gets a small "Stock: 0" note
+  instead of a dialog that stops billing.
+- Toasts are kept for things that are not on screen: the connection dropping, a bill the server
+  refused, a print that failed.
+
+**Checkout opens as a panel over the cart (full screen on phones), not a new page.**
+- Top: the amount to pay, large, with "Estimate" or "Tax invoice" under it (the shop's VAT mode).
+  The bill's lines fold into one row ("3 items"), which opens the full list. Subtotal, discount and
+  VAT are shown only when they are not zero.
+- Payment method: **Cash**, **QR** or **Split**, as three large tabs. Cash is the default.
+- Cash: a number pad (on phones and in touch mode; the keyboard elsewhere) and quick amounts. The
+  quick amounts are the exact amount, then the next notes up: for NPR 4,450 that is 4,450, 4,500,
+  5,000. **Change to give** is the largest number on the panel once the cash covers the bill.
+- QR: one tick, "Customer paid by QR" (A12), and the amount.
+- Split: the cash amount is typed in; the QR part is the rest, worked out automatically.
+- **Complete sale** is the gold button. It stays disabled, with the reason shown under it ("NPR 50
+  more needed"), until the payment covers the bill. Enter completes the sale; Esc goes back to the
+  cart with nothing lost.
+- After the sale: the bill number, the change to give (large), **Print bill**, and **New sale** as
+  the main button (Enter). The bill is already saved on the device at this point, online or not.
+- Nothing on this path waits for the network.
+
+
 
 | Step | Branch | Contents |
 | --- | --- | --- |
 | 1C.1 | `feat/sales-core` | `sales` app: `BillSequence`, `Sale`, `SaleLine` (with cost and list price at the time of sale), `Payment` (RLS, append-only); `pricing.py` with shared fixtures; `record_sale` service (idempotent by `client_uuid`, recomputes totals, validates bill number and fiscal year, payments = total, writes `SALE` stock movements); `POST /sync/push`. Tests: RLS, cross-tenant, idempotency (also two pushes at once), totals mismatch, query count. Diagrams: ER, class, sequence move to "built". |
-| 1C.2 | `feat/sync-pull` | `GET /sync/pull` with cursor; shop settings (VAT mode and rate, default none; bill prefix S2, address, phone, bill footer) in Settings → Shop; "This device is register R1" in Settings (P4). |
+| 1C.2 | `feat/sync-pull` | `GET /sync/pull` with cursor; shop settings (VAT mode and rate, default none; bill prefix S2, address, phone, bill footer, **shop logo**, which replaces the initials placeholder in the top bar, on the login page and on the bill) in Settings → Shop; "This device is register R1" in Settings (P4). |
 | 1C.3 | `feat/device-store` | Dexie database (catalog, stock, outbox, holds, counters), pull loop, push loop with backoff, sync badge wired to the outbox, `bill-maths.ts` on the shared fixtures, local bill numbers. |
 | 1C.4 | `feat/sell-screen` | Sell screen (§12.7.1), built for search and tap: search (name, code or barcode), category chips, product cards, variant picker (size × colour with stock), cart with quantity stepper and line/bill discounts, Hold/Recall, keyboard keys (F2 search, F4 pay, F8 hold). |
 | 1C.5 | `feat/checkout` | Payment drawer (Cash with keypad, quick amounts and change; QR single tick; Split), success screen, 80 mm bill print, "Print the bill automatically" setting (off by default, P6). |
