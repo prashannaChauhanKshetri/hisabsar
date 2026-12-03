@@ -1,0 +1,75 @@
+# The Sell screen: finding items and building the bill
+
+## What
+
+Milestone 1C.4 of [Phase 1C](../plans/phase-1c-sell.md), following its approved §3a. The counter
+screen at `/sell`: search or tap to find an item, pick its size and colour, and build the bill in
+the cart. Everything reads the device's own catalog ([offline.md](offline.md)), so it works with no
+network. Paying is 1C.5.
+
+| File | Does |
+| --- | --- |
+| `features/sell/SellScreen.tsx` | Checks it can sell here (permission, counter chosen, catalog pulled), then lays out the counter and wires the keys |
+| `features/sell/CatalogPanel.tsx` | Search box (name, design code, fabric or barcode), category chips, product tiles |
+| `features/sell/ProductTile.tsx` | One product: photo, name, code · fabric, price range, stock |
+| `features/sell/VariantPicker.tsx` | Colours × sizes grid with the stock in each cell |
+| `features/sell/CartPanel.tsx` | Lines, totals, bill discount, Hold / Held carts, Clear, Pay |
+| `features/sell/CartLineRow.tsx` | One line: quantity stepper, line discount, remove, "Stock: N" note |
+| `features/sell/DiscountPopover.tsx` | A discount in NPR or %, for a line or the whole bill |
+| `features/sell/PhoneCartBar.tsx` | On phones: "3 items · NPR 4,450 · Pay" at the bottom, opens the cart |
+| `features/sell/cart-store.ts` | The cart (Zustand, saved in `localStorage` as `hs-cart`) |
+| `features/sell/holds.ts` | Hold, recall (swapping with the cart on screen) and the 24-hour clean-up, in `db.holds` |
+| `features/sell/search.ts` | Barcode lookup and word search |
+| `features/sell/use-sell-catalog.ts` | The live catalog from IndexedDB; stock = last known level − this device's unsent sales |
+| `lib/option-order.ts` | Sizes and colours in the shop's order (shared with Products) |
+
+## How it behaves
+
+- **Layout.** From tablets up (`md`, 768 px) the cart is on the left (40 %) and the catalog on the
+  right (60 %); each scrolls on its own, so Pay never moves. On phones the catalog fills the screen
+  and the cart opens as a full sheet from the bar at the bottom.
+- **Finding an item.** The search box has focus on keyboard devices (not on touch, where it would
+  pop the on-screen keyboard). Enter with a barcode adds that item at once: this is what a scanner,
+  or the phone camera in 1C.4b, sends. An unknown barcode is said so under the box. Enter with one
+  product left opens it. At most 120 tiles are drawn; typing narrows the rest.
+- **Picking.** A product with one variant is added by its tile. Otherwise the picker shows colours
+  down and sizes across, "2 left" in each cell, and the price in each cell only when prices differ.
+- **The cart is the confirmation; no toasts.** The line just added glows sage for 0.6 s (none with
+  reduced motion) and scrolls into view; adding the same size and colour again raises its quantity.
+  The phone bar pulses once. Screen readers hear "Added Kurtha A-12, M, Black. 3 items, NPR 4,450."
+- **Stock.** Selling past the recorded stock is allowed (P8); the line shows "Stock: 1" in orange.
+- **Discounts.** Per line or for the whole bill, in NPR or %. A rupee discount can't be more than its
+  amount: the form says "At most NPR 2,400", and the cart trims a line discount if the quantity drops.
+  If the bill still can't be added up, Pay is disabled and the reason is shown above it.
+- **Totals.** Subtotal and VAT appear only when there is a discount or VAT; the total is 40 px in
+  tabular figures. Amounts come from `lib/bill-maths.ts`, the same rules as the server.
+- **Hold and recall.** Hold (F8) puts the cart aside on this device. "Held carts" appears when there
+  is one; recalling a cart while another is on screen holds that one in its place, in one
+  transaction, so neither is lost. Held carts older than 24 hours are dropped.
+- **Clear** asks first, with Keep focused.
+- **Keys** (desktop): F2 search, F4 pay, F8 hold. They work from inside the search box, where the
+  cursor usually is. The hints (`F2`, `F4`, `F8`) are hidden in touch mode.
+
+## Why it is built this way
+
+- **Prices are fixed when an item is added:** the price the customer was told. A price changed on
+  the server while the cart is open does not move it (plan §8.4).
+- **The cart is in `localStorage`,** so a reload or a closed tab never loses a half-made bill.
+- **Held carts are in IndexedDB** with the outbox, and only on this device (plan S6).
+- **The route passes `canSell`:** features never import each other, so Sell does not read the
+  session itself.
+
+## How to test
+
+- Unit: `features/sell/sell.test.ts` (cart quantities and discounts, search ranking and barcodes,
+  hold / recall / clean-up on `fake-indexeddb`).
+- End to end: `tests/e2e/sell.spec.ts`, on all five projects: no counter; create a two-size product,
+  pull it, search, pick M, the announcement, the stock note, a 10 % bill discount, hold and recall,
+  the accessibility scan and the 48 px touch check. Screenshots: `sell-no-counter`, `sell-catalog`,
+  `sell-picker`, `sell-discount`, `sell-cart` and on phones `sell-phone-bar`.
+
+## Questions
+
+- **Can a cashier change a price at the counter?** Not yet: only discounts. A price override would
+  need a manager PIN (plan §10.1) and is not in Phase 1.
+- **Why not show stock per size on the tile?** Tiles stay readable on a phone; the picker has it.
