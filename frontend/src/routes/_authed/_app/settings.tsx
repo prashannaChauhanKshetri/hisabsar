@@ -1,11 +1,20 @@
-import { IconAdjustmentsHorizontal, IconUserCircle } from '@tabler/icons-react';
+import {
+  IconAdjustmentsHorizontal,
+  IconBuildingStore,
+  IconDeviceDesktop,
+  IconUserCircle,
+} from '@tabler/icons-react';
 import { createFileRoute } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 
 import { AccountPanel } from '@/features/auth/AccountPanel';
+import { hasPermission, useSession } from '@/features/auth/session';
 import { DisplaySettingsPanel } from '@/features/settings/DisplaySettingsPanel';
 import { SETTINGS_SECTIONS, type SettingsSectionKey } from '@/features/settings/sections';
-import { SettingsLayout } from '@/features/settings/SettingsLayout';
+import { type SettingsSection, SettingsLayout } from '@/features/settings/SettingsLayout';
+import { ThisDevicePanel } from '@/features/settings/ThisDevicePanel';
+import { ShopSettingsPanel } from '@/features/shop/ShopSettingsPanel';
+import { useDevice } from '@/lib/device';
 
 export const Route = createFileRoute('/_authed/_app/settings')({
   validateSearch: (search: Record<string, unknown>): { section?: SettingsSectionKey } => {
@@ -19,25 +28,38 @@ export const Route = createFileRoute('/_authed/_app/settings')({
 function SettingsRoute() {
   const { t } = useTranslation();
   const { section = 'display' } = Route.useSearch();
-  return (
-    <SettingsLayout
-      current={section}
-      sections={[
-        {
-          key: 'display',
-          label: t('settings.display'),
-          description: t('settings.displayHelp'),
-          icon: IconAdjustmentsHorizontal,
-          content: <DisplaySettingsPanel />,
-        },
-        {
-          key: 'account',
-          label: t('settings.account'),
-          description: t('settings.accountHelp'),
-          icon: IconUserCircle,
-          content: <AccountPanel />,
-        },
-      ]}
-    />
-  );
+  const session = useSession();
+  const registerCode = useDevice((s) => s.register?.code ?? null);
+  // Sections the user may not use are left out of the menu; the server refuses them anyway.
+  const sections: (SettingsSection | false)[] = [
+    {
+      key: 'display',
+      label: t('settings.display'),
+      description: t('settings.displayHelp'),
+      icon: IconAdjustmentsHorizontal,
+      content: <DisplaySettingsPanel />,
+    },
+    hasPermission(session, 'settings.edit') && {
+      key: 'shop',
+      label: t('settings.shopSection'),
+      description: t('settings.shopSectionHelp'),
+      icon: IconBuildingStore,
+      content: <ShopSettingsPanel registerCode={registerCode} />,
+    },
+    hasPermission(session, 'sales.create') && {
+      key: 'device',
+      label: t('settings.device'),
+      description: t('settings.deviceHelp'),
+      icon: IconDeviceDesktop,
+      content: <ThisDevicePanel />,
+    },
+    {
+      key: 'account',
+      label: t('settings.account'),
+      description: t('settings.accountHelp'),
+      icon: IconUserCircle,
+      content: <AccountPanel />,
+    },
+  ];
+  return <SettingsLayout current={section} sections={sections.filter((s) => s !== false)} />;
 }

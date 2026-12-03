@@ -1,0 +1,4 @@
+/* A bill number reads as one token: never break it at its hyphens. */
+.whole {
+  white-space: nowrap;
+}

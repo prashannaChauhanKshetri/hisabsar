@@ -15,7 +15,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { getAuthMeQueryKey, useAuthLogin } from '@/api/hisabsar';
+import { getAuthMeQueryKey, useAuthLogin, useShopBrand } from '@/api/hisabsar';
 import { hs } from '@/app/tokens';
 import { BrandLogo } from '@/components/ui/BrandLogo';
 import { ErrorAlert } from '@/components/ui/ErrorAlert';
@@ -36,7 +36,9 @@ export function LoginScreen({ onLoggedIn, demo }: LoginScreenProps) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [capsLock, setCapsLock] = useState(false);
-  const shop = tenantSlugFromHost(window.location.hostname) ?? '';
+  // The shop's own name and logo, public on purpose; the address's shop name until they arrive.
+  const brand = useShopBrand({ query: { retry: false, staleTime: Infinity } });
+  const shop = brand.data?.name ?? tenantSlugFromHost(window.location.hostname) ?? '';
   const login = useAuthLogin();
 
   const form = useForm({
@@ -73,7 +75,7 @@ export function LoginScreen({ onLoggedIn, demo }: LoginScreenProps) {
             <Stack gap="xs">
               <Title order={3}>{t('auth.title')}</Title>
               <Group gap="xs" wrap="nowrap">
-                {shop && <ShopAvatar name={shop} size={24} />}
+                {shop && <ShopAvatar name={shop} src={brand.data?.logoUrl ?? null} size={24} />}
                 <Text c={hs('text2')}>{t('auth.subtitle', { shop })}</Text>
               </Group>
             </Stack>

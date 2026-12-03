@@ -1,10 +1,10 @@
-// MSW handlers for the auth endpoints in openapi.yaml. Hand-written (not Orval-generated) because a
+// MSW handlers for the auth endpoints (and the public shop brand) in openapi.yaml. Hand-written (not Orval-generated) because a
 // login mock must *behave*: count failures, lock out, reject unknown shops (ADR 0001).
 // Response shapes are typed with the generated models, so contract drift is a type error.
 
 import { delay, http, HttpResponse } from 'msw';
 
-import type { LoginRequest, Problem, ProblemCode, Session } from '@/api/model';
+import type { LoginRequest, Problem, ProblemCode, Session, ShopBrand } from '@/api/model';
 import { API_BASE } from '@/lib/api-client';
 import { tenantSlugFromHost } from '@/lib/tenant';
 
@@ -76,6 +76,13 @@ export const handlers = [
       return problem(401, 'not_authenticated', 'Not logged in');
     }
     return HttpResponse.json<Session>(OWNER_SESSION);
+  }),
+
+  // Public: the sign-in page shows the shop's name and logo before anyone signs in.
+  http.get(`${API_BASE}/shop/brand`, async ({ request }) => {
+    await latency();
+    if (!isKnownShop(request)) return problem(404, 'tenant_not_found', 'Shop not found');
+    return HttpResponse.json<ShopBrand>({ name: DEMO_TENANT.name, logoUrl: null });
   }),
 
   http.post(`${API_BASE}/auth/logout`, async () => {

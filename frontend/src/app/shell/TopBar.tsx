@@ -29,15 +29,25 @@ function useNow(): Date {
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.userAgent);
 
 interface TopBarProps {
-  /** Shop name from the session; the register code is added once devices are paired (Phase 0b). */
+  /** Shop name from the session. */
   shopName: string;
+  /** The shop's logo; its initials show until one is uploaded (Settings → Shop). */
+  logoUrl?: string | null;
+  /** This device's counter (R1), once chosen in Settings → This device. */
+  registerCode?: string | null;
   /** Extra controls on the left, e.g. the Sell screen's back button. */
   leading?: ReactNode;
   /** Status controls before the settings, e.g. the sync badge. */
   status?: ReactNode;
 }
 
-export function TopBar({ shopName, leading, status }: TopBarProps) {
+export function TopBar({
+  shopName,
+  logoUrl = null,
+  registerCode = null,
+  leading,
+  status,
+}: TopBarProps) {
   const { t } = useTranslation();
   const touch = useTouchMode();
   const now = useNow();
@@ -46,10 +56,15 @@ export function TopBar({ shopName, leading, status }: TopBarProps) {
     <Group h="100%" px="md" justify="space-between" wrap="nowrap" gap="sm">
       <Group gap="sm" wrap="nowrap" miw={0}>
         {leading}
-        <ShopAvatar name={shopName} size={28} />
+        <ShopAvatar name={shopName} src={logoUrl} size={28} />
         <Text fw={600} truncate>
           {shopName}
         </Text>
+        {registerCode && (
+          <Text size="sm" c={hs('text2')} className="hs-num" title={t('device.register')}>
+            {registerCode}
+          </Text>
+        )}
         <DateText value={now} size="sm" c={hs('text2')} visibleFrom="sm" />
       </Group>
 

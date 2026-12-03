@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { usePreferences } from '@/lib/preferences';
 import { SyncBadge } from '@/components/ui/SyncBadge';
 import { useSession } from '@/features/auth/session';
+import { useDevice } from '@/lib/device';
 
 import { AppSpotlight } from './AppSpotlight';
 import { BottomTabs } from './BottomTabs';
@@ -26,7 +27,8 @@ export function AppLayout({ children }: { children: ReactNode }) {
     getInitialValueInEffect: false,
   });
   const collapsed = usePreferences((s) => s.sidebarCollapsed);
-  const shopName = useSession().tenant.name;
+  const { name: shopName, logoUrl } = useSession().tenant;
+  const registerCode = useDevice((s) => s.register?.code ?? null);
 
   return (
     <AppShell
@@ -40,7 +42,12 @@ export function AppLayout({ children }: { children: ReactNode }) {
       padding="md"
     >
       <AppShell.Header>
-        <TopBar shopName={shopName} status={<SyncBadge />} />
+        <TopBar
+          shopName={shopName}
+          logoUrl={logoUrl}
+          registerCode={registerCode}
+          status={<SyncBadge />}
+        />
       </AppShell.Header>
       <Sidebar />
       <AppShell.Main>{children}</AppShell.Main>

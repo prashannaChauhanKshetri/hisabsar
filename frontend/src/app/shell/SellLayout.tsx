@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 
 import { SyncBadge } from '@/components/ui/SyncBadge';
 import { useSession } from '@/features/auth/session';
+import { useDevice } from '@/lib/device';
 
 import { RouterActionIcon } from '@/components/ui/RouterLinks';
 import { TopBar } from './TopBar';
@@ -15,13 +16,16 @@ import { TopBar } from './TopBar';
  */
 export function SellLayout({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
-  const shopName = useSession().tenant.name;
+  const { name: shopName, logoUrl } = useSession().tenant;
+  const registerCode = useDevice((s) => s.register?.code ?? null);
 
   return (
     <AppShell header={{ height: 48 }} padding="md">
       <AppShell.Header>
         <TopBar
           shopName={shopName}
+          logoUrl={logoUrl}
+          registerCode={registerCode}
           status={<SyncBadge />}
           leading={
             <Tooltip label={t('nav.backHome')}>
