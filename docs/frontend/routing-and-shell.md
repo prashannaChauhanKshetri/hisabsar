@@ -89,6 +89,8 @@ which gives a bigger target on touch screens.
 | --- | --- |
 | Ctrl+K / ⌘K | Command palette: jump to any module |
 | Esc | Close the open dialog, menu or palette |
+| / | Labels: go to the product search |
+| Ctrl+P / ⌘P | Labels: print the list (instead of printing the page) |
 
 F2, F4, F6, F8 and the other POS keys (plan §12.5) arrive with the Sell screen.
 
