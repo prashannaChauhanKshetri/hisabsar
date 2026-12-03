@@ -17,6 +17,16 @@ function assertNpr(npr: number): void {
   }
 }
 
+/** `125000` → `1,25,000`: the amount without "NPR", for columns headed "Amount (NPR)" and ranges. */
+export function formatRupees(
+  npr: number,
+  { nepaliDigits = false }: MoneyFormatOptions = {},
+): string {
+  assertNpr(npr);
+  const text = `${npr < 0 ? '-' : ''}${grouping.format(Math.abs(npr))}`;
+  return nepaliDigits ? toNepaliDigits(text) : text;
+}
+
 /**
  * `125000` → `NPR 1,25,000`; `-500` → `-NPR 500` (returns and refunds).
  * Throws on fractions, NaN and unsafe integers: a non-integer here means a bug upstream.

@@ -1,4 +1,4 @@
-import { formatNpr } from './money';
+import { formatNpr, formatRupees } from './money';
 
 describe('formatNpr', () => {
   it.each([
@@ -22,4 +22,13 @@ describe('formatNpr', () => {
       expect(() => formatNpr(bad)).toThrow(RangeError);
     },
   );
+});
+
+describe('formatRupees', () => {
+  it('groups like formatNpr, without the currency', () => {
+    expect(formatRupees(125000)).toBe('1,25,000');
+    expect(formatRupees(-500)).toBe('-500');
+    expect(formatRupees(1200, { nepaliDigits: true })).toBe('१,२००');
+    expect(() => formatRupees(1.5)).toThrow(RangeError);
+  });
 });
