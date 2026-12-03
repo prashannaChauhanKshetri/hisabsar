@@ -58,7 +58,7 @@ From left to right:
 
 | Item | Notes |
 | --- | --- |
-| Shop name | |
+| Shop name | With the shop's logo; until one is uploaded (Settings → Shop, 1C.2), its initials on a teal tile (`ShopAvatar`) |
 | Today's date | In the chosen calendar; rolls over at Nepal midnight |
 | Search | Wide search bar (20–32 rem by screen size); opens Ctrl+K / ⌘K |
 | Sync status | Icon only (owner's choice): green cloud online, crossed cloud offline, arrows while syncing, warning sign on failure. Full words in a tooltip and read out by screen readers. The outbox feeds it from Phase 1 |

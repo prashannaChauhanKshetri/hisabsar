@@ -6,6 +6,7 @@ import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { DateText } from '@/components/ui/DateText';
+import { ShopAvatar } from '@/components/ui/ShopAvatar';
 import { hs } from '@/app/tokens';
 
 import { TOUCH_TARGET, useTouchMode } from '../touch-mode';
@@ -45,6 +46,7 @@ export function TopBar({ shopName, leading, status }: TopBarProps) {
     <Group h="100%" px="md" justify="space-between" wrap="nowrap" gap="sm">
       <Group gap="sm" wrap="nowrap" miw={0}>
         {leading}
+        <ShopAvatar name={shopName} size={28} />
         <Text fw={600} truncate>
           {shopName}
         </Text>

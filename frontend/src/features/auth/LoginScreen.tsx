@@ -2,6 +2,7 @@ import {
   Box,
   Button,
   Center,
+  Group,
   Paper,
   PasswordInput,
   Stack,
@@ -16,7 +17,9 @@ import { useTranslation } from 'react-i18next';
 
 import { getAuthMeQueryKey, useAuthLogin } from '@/api/hisabsar';
 import { hs } from '@/app/tokens';
+import { BrandLogo } from '@/components/ui/BrandLogo';
 import { ErrorAlert } from '@/components/ui/ErrorAlert';
+import { ShopAvatar } from '@/components/ui/ShopAvatar';
 import { tenantSlugFromHost } from '@/lib/tenant';
 
 interface LoginScreenProps {
@@ -66,12 +69,13 @@ export function LoginScreen({ onLoggedIn, demo }: LoginScreenProps) {
       <Center mih="80dvh">
         <Paper withBorder radius="xl" p="xl" w="100%" maw="26rem" bg={hs('surface')}>
           <Stack gap="lg">
-            <Stack gap={4}>
-              <Text fw={700} size="lg">
-                {t('app.name')}
-              </Text>
+            <BrandLogo height={36} />
+            <Stack gap="xs">
               <Title order={3}>{t('auth.title')}</Title>
-              <Text c={hs('text2')}>{t('auth.subtitle', { shop })}</Text>
+              <Group gap="xs" wrap="nowrap">
+                {shop && <ShopAvatar name={shop} size={24} />}
+                <Text c={hs('text2')}>{t('auth.subtitle', { shop })}</Text>
+              </Group>
             </Stack>
 
             <form onSubmit={submit} noValidate>

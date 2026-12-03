@@ -56,7 +56,7 @@ export const en = {
   },
   auth: {
     title: 'Sign in',
-    subtitle: 'to {{shop}} on Hisabsar',
+    subtitle: 'to {{shop}}',
     email: 'Email',
     password: 'Password',
     signIn: 'Sign in',

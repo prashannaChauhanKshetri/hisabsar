@@ -15,6 +15,12 @@
 `frontend/public/favicon.svg` (cream S on a teal tile) and `apple-touch-icon.png` (180 × 180) are linked
 from `index.html`.
 
+In the app:
+- **Sidebar:** `BrandLogo surface="onDark"` (the cream logo on teal, in both colour schemes).
+- **Login:** `BrandLogo` (teal in light mode, cream in dark mode), with the shop's `ShopAvatar`.
+- **The shop's own mark** is separate from the Hisabsar logo: `ShopAvatar` shows the shop's uploaded
+  logo, or its initials on a teal tile until there is one.
+
 ## Why
 
 - **Teal and gold, not the designer's navy and vermilion** (ADR 0012): one palette for the app, the
@@ -28,7 +34,9 @@ from `index.html`.
 ## How
 
 ```tsx
-<img src="/brand/logo-horizontal-reversed.svg" alt="Hisabsar" height={32} />
+<BrandLogo height={30} surface="onDark" />  // on the teal sidebar
+<BrandLogo height={36} />                   // on a page; follows light/dark mode
+<ShopAvatar name={shopName} size={28} />   // the shop, not Hisabsar
 ```
 
 Rules:

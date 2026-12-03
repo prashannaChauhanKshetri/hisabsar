@@ -60,7 +60,7 @@ export const ne: Messages<typeof en> = {
   },
   auth: {
     title: 'साइन इन',
-    subtitle: 'हिसाबसारमा {{shop}}',
+    subtitle: '{{shop}} मा',
     email: 'इमेल',
     password: 'पासवर्ड',
     signIn: 'साइन इन गर्नुहोस्',

@@ -2,6 +2,7 @@ import { ActionIcon, AppShell, Group, ScrollArea, Stack, Text, Tooltip } from '@
 import { IconLayoutSidebarLeftCollapse, IconLayoutSidebarLeftExpand } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 
+import { BrandLogo } from '@/components/ui/BrandLogo';
 import { usePreferences } from '@/lib/preferences';
 
 import { modules, type AppModule } from '../navigation';
@@ -48,11 +49,7 @@ export function Sidebar() {
   return (
     <AppShell.Navbar className={classes.root} p="sm" aria-label={t('nav.label')}>
       <Group h={44} px="xs" justify={collapsed ? 'center' : 'space-between'} wrap="nowrap">
-        {!collapsed && (
-          <Text className={classes.brand} size="lg">
-            {t('app.name')}
-          </Text>
-        )}
+        {!collapsed && <BrandLogo height={30} surface="onDark" />}
         <ActionIcon
           variant="subtle"
           className={classes.toggle}
