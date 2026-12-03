@@ -292,6 +292,7 @@ classDiagram
         <<module sales/selectors.py>>
         +bill_prefix_locked(tenant) bool
         +active_registers(tenant) QuerySet~Register~
+        +sync_pull(tenant, register, cursor) PullPage
     }
     SalesServices ..> Pricing : recomputes totals
     SalesServices ..> InventoryServices : record_movements(kind SALE)

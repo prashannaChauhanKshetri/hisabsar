@@ -120,6 +120,32 @@ sequenceDiagram
 One bad bill never blocks the ones behind it. If two pushes of the same bill race, the unique
 `client_uuid` makes the second one a duplicate rather than a second sale.
 
+## 2c. Sync pull: the counter's offline catalog (built, 1C.2)
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant P as POS
+    participant V as SyncPullView
+    participant Q as sales.selectors
+    participant DB as PostgreSQL (RLS)
+
+    P->>V: GET /sync/pull?register=R1&cursor=…
+    V->>DB: register active in this shop?
+    loop while hasMore
+        V->>Q: sync_pull(cursor)
+        Q->>DB: per kind: updated_at, id after the cursor,<br/>older than 5 s, 500 at most
+        Q-->>V: categories, options, products, variants,<br/>stock of R1's outlet, R1's bill numbers
+        V-->>P: page + new cursor + shop settings
+        P->>P: store the page, keep the cursor
+    end
+```
+
+The cursor keeps one position per kind of row, so a page never repeats or skips a row. Rows from the
+last 5 seconds wait for the next pull: a write still committing can carry an earlier time than one
+already visible. Nothing is deleted on the server, so the device never needs tombstones; a product
+that is not on sale has `isActive: false`. Adding or removing a photo marks its product changed.
+
 ## 3. Bill numbers never collide (planned, plan §8.2)
 
 ```mermaid
