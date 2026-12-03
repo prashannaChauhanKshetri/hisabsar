@@ -1,8 +1,8 @@
 # Entity–relationship diagrams
 
 ## What it shows
-Every table, its key fields, and how tables relate. Diagram 1 is **built** (matches the Django
-models in `backend/apps`). Diagram 2 is the **planned** full schema from plan §7.2.
+Every table, its key fields, and how tables relate. Diagrams 1 and 1b are **built** (they
+match the Django models in `backend/apps`). Diagram 2 is the **planned** full schema from plan §7.2.
 
 ## Why it matters
 - **Tenant isolation.** Every per-shop table has `tenant_id` and a PostgreSQL row-level security
@@ -93,6 +93,96 @@ and a shop has several people, each with one role per shop.
 
 Not shown: Django's `session` table and django-axes' login-attempt tables (both global, no
 `tenant_id`).
+
+## 1b. Built (Phase 1A: catalog and stock)
+
+```mermaid
+erDiagram
+    TENANT ||--o{ CATEGORY : "has (1–N)"
+    TENANT ||--o{ OPTION_VALUE : "sizes and colours (1–N)"
+    TENANT ||--o{ PRODUCT : "sells (1–N)"
+    TENANT ||--|| BARCODE_SEQUENCE : "one counter (1–1)"
+    CATEGORY |o--o{ PRODUCT : "groups (0..1–N)"
+    CATEGORY |o--o{ CATEGORY : "parent of (0..1–N)"
+    PRODUCT ||--|{ VARIANT : "size x colour (1–N, at least one)"
+    VARIANT ||--o{ PRICE_CHANGE : "price history (append-only)"
+    VARIANT ||--o{ STOCK_MOVEMENT : "ledger (append-only)"
+    VARIANT ||--o{ STOCK_LEVEL : "on hand per outlet"
+    OUTLET ||--o{ STOCK_LEVEL : "holds"
+    OUTLET ||--o{ STOCK_MOVEMENT : "where it happened"
+    USER |o--o{ PRICE_CHANGE : "changed by (0..1–N)"
+
+    CATEGORY {
+        uuid id PK
+        uuid tenant_id FK "RLS"
+        string name "unique per tenant"
+        uuid parent_id FK "nullable"
+    }
+    OPTION_VALUE {
+        uuid id PK
+        uuid tenant_id FK "RLS"
+        string kind "size | colour"
+        string value "unique per tenant and kind"
+        string hex "colour swatch"
+        int sort_order "the shop's order: S, M, L"
+    }
+    PRODUCT {
+        uuid id PK
+        uuid tenant_id FK "RLS"
+        string code UK "design code, unique per tenant, fixed"
+        string name
+        string name_ne
+        uuid category_id FK "nullable"
+        bool is_active "soft delete"
+    }
+    VARIANT {
+        uuid id PK
+        uuid tenant_id FK "RLS"
+        uuid product_id FK
+        string size "text, '' = none"
+        string colour "text, '' = none"
+        string barcode UK "8 digits, Code 128"
+        bigint price_npr "whole rupees, >= 0"
+        bigint cost_npr "nullable, >= 0"
+        bool is_active
+    }
+    PRICE_CHANGE {
+        uuid id PK
+        uuid tenant_id FK "RLS, append-only"
+        uuid variant_id FK
+        bigint old_price_npr
+        bigint new_price_npr
+        string reason
+        uuid created_by FK
+    }
+    STOCK_MOVEMENT {
+        uuid id PK
+        uuid tenant_id FK "RLS, append-only"
+        uuid variant_id FK
+        uuid outlet_id FK
+        int qty_delta "+ in, - out, never 0"
+        string kind "OPENING | SALE | RETURN | ..."
+        string reason "required for ADJUSTMENT"
+        timestamptz occurred_at
+    }
+    STOCK_LEVEL {
+        uuid id PK
+        uuid tenant_id FK "RLS"
+        uuid outlet_id FK "unique with variant_id"
+        uuid variant_id FK
+        int on_hand "sum of the ledger, may be negative"
+    }
+    BARCODE_SEQUENCE {
+        uuid id PK
+        uuid tenant_id FK "RLS, one row per shop"
+        bigint last_value "locked while taking barcodes"
+    }
+```
+
+**Why sizes and colours are text on the variant:** a bill must show what was sold even if the shop
+later renames an option. `OPTION_VALUE` only lists choices and their order.
+
+**Every price change** also writes a `price.changed` entry in `AUDIT_LOG`.
 
 ## 2. Planned full schema (plan §7.2; key fields only)
 
