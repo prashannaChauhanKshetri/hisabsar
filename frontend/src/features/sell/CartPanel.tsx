@@ -271,7 +271,7 @@ export function CartPanel({
                   {t('sell.keep')}
                 </Button>
                 <Button
-                  color="maroon"
+                  color="maroon.6"
                   onClick={() => {
                     clear();
                     setConfirmClear(false);

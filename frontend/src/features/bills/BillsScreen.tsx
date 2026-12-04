@@ -35,17 +35,18 @@ interface BillsScreenProps {
   /** The bill that is open, from the address (so Back closes it). */
   openId: string | undefined;
   onOpen: (id: string | undefined) => void;
+  canCancel: boolean;
 }
 
 /** Bills: every bill the server has, newest first. Open one to read it or print a copy. */
-export function BillsScreen({ openId, onOpen }: BillsScreenProps) {
+export function BillsScreen({ openId, onOpen, canCancel }: BillsScreenProps) {
   const { t } = useTranslation();
   const { calendarDisplay, language, nepaliDigits } = usePreferences();
   const searchRef = useRef<HTMLInputElement>(null);
   const [search, setSearch] = useState('');
   const [debounced] = useDebouncedValue(search.trim(), 250);
   const [period, setPeriod] = useState('all');
-  const [method, setMethod] = useState<string>('all');
+  const [show, setShow] = useState<string>('all');
   useHotkeys([['/', () => searchRef.current?.focus()]]);
 
   const now = new Date();
@@ -67,14 +68,15 @@ export function BillsScreen({ openId, onOpen }: BillsScreenProps) {
     last: isoDay(month.last),
   }));
   const chosen = [...days, ...months].find((p) => p.value === period);
-  const chosenMethod = METHODS.find((m) => m === method);
+  const chosenMethod = METHODS.find((m) => m === show);
   const pages = useBillPages({
     ...(debounced ? { search: debounced } : {}),
     ...(chosen ? { firstDay: chosen.first, lastDay: chosen.last } : {}),
     ...(chosenMethod ? { method: chosenMethod } : {}),
+    ...(show === 'cancelled' ? { status: 'CANCELLED' } : {}),
   });
   const bills = pages.data?.pages.flatMap((p) => p.results) ?? [];
-  const filtered = debounced !== '' || chosen !== undefined || chosenMethod !== undefined;
+  const filtered = debounced !== '' || chosen !== undefined || show !== 'all';
 
   const byDay = new Map<string, SaleSummary[]>();
   for (const bill of bills) {
@@ -116,13 +118,14 @@ export function BillsScreen({ openId, onOpen }: BillsScreenProps) {
         />
         <SegmentedControl
           w={{ base: '100%', sm: 'auto' }}
-          aria-label={t('bills.paidBy')}
+          aria-label={t('bills.show')}
           data={[
-            { value: 'all', label: t('bills.anyPayment') },
+            { value: 'all', label: t('bills.all') },
             ...METHODS.map((value) => ({ value, label: t(`bills.${value}`) })),
+            { value: 'cancelled', label: t('bills.cancelled') },
           ]}
-          value={method}
-          onChange={setMethod}
+          value={show}
+          onChange={setShow}
         />
       </Group>
 
@@ -196,6 +199,7 @@ export function BillsScreen({ openId, onOpen }: BillsScreenProps) {
       {openId && (
         <BillDrawer
           id={openId}
+          canCancel={canCancel}
           onClose={() => {
             onOpen(undefined);
           }}
@@ -207,6 +211,7 @@ export function BillsScreen({ openId, onOpen }: BillsScreenProps) {
 
 function BillRow({ bill, onOpen }: { bill: SaleSummary; onOpen: () => void }) {
   const { t } = useTranslation();
+  const cancelled = bill.status === 'CANCELLED';
   const paid = bill.payments.map((p) => t(`bills.${p.method}`)).join(' + ');
   return (
     <UnstyledButton className={classes.row} onClick={onOpen}>
@@ -217,8 +222,18 @@ function BillRow({ bill, onOpen }: { bill: SaleSummary; onOpen: () => void }) {
         {[formatTime(new Date(bill.billedAt)), t('sell.items', { count: bill.itemCount }), paid]
           .filter(Boolean)
           .join(' · ')}
+        {cancelled && (
+          <Text span inherit fw={600} c={hs('dangerText')}>
+            {' · '}
+            {t('bills.cancelled')}
+          </Text>
+        )}
       </Text>
-      <MoneyText value={bill.totalNpr} fw={600} className={classes.total} />
+      <MoneyText
+        value={bill.totalNpr}
+        className={classes.total}
+        {...(cancelled ? { td: 'line-through', c: hs('text2') } : { fw: 600 })}
+      />
     </UnstyledButton>
   );
 }

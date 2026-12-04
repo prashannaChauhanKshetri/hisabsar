@@ -212,7 +212,7 @@ function DeletePhotoDialog({ product, photo, name, onClose }: DeletePhotoDialogP
             {t('products.cancel')}
           </Button>
           <Button
-            color="maroon"
+            color="maroon.6"
             loading={remove.isPending}
             onClick={() => {
               remove.mutate(

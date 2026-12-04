@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 import {
   chooseCounter,
@@ -12,17 +12,23 @@ import {
 
 const isTouch = () => ['phone', 'tablet-touch'].includes(test.info().project.name);
 
-test('find a bill, read it as it was printed, print a copy', async ({ page }) => {
-  test.slow(); // creates a product and waits for the device to pull it
+/** Makes a product, sells one for cash, and returns the number the server gave the bill. */
+async function sellNew(page: Page) {
   await logIn(page);
   const { code, name } = await createAndOpen(page);
   await chooseCounter(page);
+  // The pull leaves out the last few seconds of changes (they may still be committing).
   await page.waitForTimeout(5_500);
   await page.goto('/sell');
   const pushed = page.waitForResponse((r) => r.url().endsWith('/sync/push'));
   await sellOne(page, code);
   const { results } = (await (await pushed).json()) as { results: { billNo: string }[] };
-  const billNo = results[0]?.billNo ?? '';
+  return { code, name, billNo: results[0]?.billNo ?? '' };
+}
+
+test('find a bill, read it as it was printed, print a copy', async ({ page }) => {
+  test.slow(); // creates a product and waits for the device to pull it
+  const { code, name, billNo } = await sellNew(page);
 
   await page.goto('/bills');
   const row = page.getByRole('button', { name: new RegExp(billNo) });
@@ -48,7 +54,7 @@ test('find a bill, read it as it was printed, print a copy', async ({ page }) =>
   await page.getByRole('option', { name: 'Today' }).click();
 
   await row.click();
-  const bill = page.getByRole('dialog', { name: billNo });
+  const bill = page.getByRole('dialog', { name: billNo, exact: true });
   await expect(bill.getByText(`${name} (S, Black) ${code}`)).toBeVisible();
   await expect(bill.getByText(/^Sold by /)).toBeVisible();
   await screenshot(page, 'bill');
@@ -86,4 +92,50 @@ test('find a bill, read it as it was printed, print a copy', async ({ page }) =>
   await expect(page.getByRole('heading', { name: 'बिलहरू' })).toBeVisible();
   await expect(page.getByRole('button', { name: new RegExp(billNo) })).toBeVisible();
   await screenshot(page, 'bills-ne');
+});
+
+test('cancel a bill: it stays in the list, marked, with its number', async ({ page }) => {
+  test.slow();
+  const { billNo, code } = await sellNew(page);
+
+  await page.goto('/bills');
+  const row = page.getByRole('button', { name: new RegExp(billNo) });
+  await row.click();
+  const bill = page.getByRole('dialog', { name: billNo, exact: true });
+  await bill.getByRole('button', { name: 'Cancel bill' }).click();
+
+  const dialog = page.getByRole('dialog', { name: `Cancel ${billNo}` });
+  const confirm = dialog.getByRole('button', { name: 'Cancel bill' });
+  await expect(dialog.getByText('Give the customer NPR 1,000 in cash.')).toBeVisible();
+  await expect(confirm).toBeDisabled();
+  await dialog.getByRole('textbox', { name: 'Reason' }).fill('Wrong item');
+  await expect(confirm).toBeEnabled();
+
+  // By QR, the money must be sent first.
+  await dialog.getByText('QR', { exact: true }).click();
+  await expect(confirm).toBeDisabled();
+  await dialog.getByRole('checkbox', { name: 'I sent the customer NPR 1,000' }).check();
+  await expect(confirm).toBeEnabled();
+  await screenshot(page, 'bill-cancel');
+  await expectNoSeriousA11yIssues(page);
+  if (isTouch()) expect(await controlsBelowTouchSize(page, '[role=dialog]')).toEqual([]);
+  await confirm.click();
+
+  await expect(dialog).toBeHidden();
+  await expect(bill.getByText('Cancelled: Wrong item')).toBeVisible();
+  await expect(bill.getByText(/^Given back by QR:/)).toContainText('NPR 1,000');
+  await expect(bill.getByRole('button', { name: 'Cancel bill' })).toBeHidden();
+  await screenshot(page, 'bill-cancelled');
+  await expectNoSeriousA11yIssues(page);
+  await bill.getByRole('button', { name: 'Close' }).click();
+
+  await page.getByText('Cancelled', { exact: true }).first().click();
+  await expect(row).toContainText('Cancelled');
+  await screenshot(page, 'bills-cancelled');
+  await expectNoSeriousA11yIssues(page);
+
+  // The piece is back: 2 in stock, as before the sale.
+  await page.goto('/products');
+  await page.getByRole('textbox', { name: /^Search by name/ }).fill(code);
+  await expect(page.getByRole('listitem').filter({ hasText: code })).toContainText('2 in stock');
 });

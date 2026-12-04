@@ -34,6 +34,7 @@ export interface PrintedBill {
   changeNpr: number;
   /** Printed again later, from Bills. */
   copy?: boolean;
+  cancelled?: boolean;
 }
 
 interface BillProps {
@@ -82,6 +83,7 @@ export function BillPaper({ bill, shop }: BillProps) {
       <div className={classes.center}>
         <div className={classes.kind}>{vatOn ? t('bill.taxInvoice') : t('bill.estimate')}</div>
         {!vatOn && <div className={classes.muted}>{t('bill.notTaxInvoice')}</div>}
+        {bill.cancelled && <div className={classes.kind}>{t('bill.cancelled')}</div>}
         {bill.copy && <div className={classes.kind}>{t('bill.copy')}</div>}
       </div>
       <table className={classes.pairs}>
