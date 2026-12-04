@@ -11,6 +11,7 @@ network. Milestone 1C.5 adds paying: the checkout panel, the done screen and the
 | --- | --- |
 | `features/sell/SellScreen.tsx` | Checks it can sell here (permission, counter chosen, catalog pulled), then lays out the counter and wires the keys |
 | `features/sell/CatalogPanel.tsx` | Search box (name, design code, fabric or barcode), category chips, product tiles |
+| `features/sell/ScanDialog.tsx`, `scan.ts` | The phone's camera as the scanner; `lib/barcode-reader.ts` decodes ([ADR 0013](../adr/0013-zxing-for-camera-scanning.md)) |
 | `features/sell/ProductTile.tsx` | One product: photo, name, code · fabric, price range, stock |
 | `features/sell/VariantPicker.tsx` | Colours × sizes grid with the stock in each cell |
 | `features/sell/CartPanel.tsx` | Lines, totals, bill discount, Hold / Held carts, Clear, Pay |
@@ -39,6 +40,11 @@ network. Milestone 1C.5 adds paying: the checkout panel, the done screen and the
   pop the on-screen keyboard). Enter with a barcode adds that item at once: this is what a scanner,
   or the phone camera in 1C.4b, sends. An unknown barcode is said so under the box. Enter with one
   product left opens it. At most 120 tiles are drawn; typing narrows the rest.
+- **Scanning (1C.4b).** On touch devices **Scan** opens the camera and stays open, so a pile of
+  clothes is scanned tag after tag; each one is confirmed under the picture. Only what is inside the
+  frame is read. A tag counts once while it stays in view, and again after a second out of view (for
+  two of the same item). It uses the same lookup as a typed barcode, and works with no network. The
+  camera goes off when the dialog closes.
 - **Picking.** A product with one variant is added by its tile. Otherwise the picker shows colours
   down and sizes across, "2 left" in each cell, and the price in each cell only when prices differ.
 - **The cart is the confirmation; no toasts.** The line just added glows sage for 0.6 s (none with
@@ -100,6 +106,11 @@ network. Milestone 1C.5 adds paying: the checkout panel, the done screen and the
   sheet under print media, New sale. Screenshots: `sell-no-counter`, `sell-catalog`, `sell-picker`,
   `sell-discount`, `sell-cart`, `checkout-cash`, `checkout-done`, `bill-80mm`, and on phones
   `sell-phone-bar`.
+
+  Scanning (phone and tablet): a fake camera shows a real tag with the network cut; counted once while
+  in view, again after it was gone; an unknown tag; the camera is off after Done.
+- By hand, before the shop uses it: real phones, real printed tags, shop light. The tests cannot say how
+  well a given phone focuses.
 
 ## Questions
 

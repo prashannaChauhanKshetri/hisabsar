@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
+import { code128Widths, QUIET_ZONE } from '../../src/lib/code128';
 import { controlsBelowTouchSize, expectNoSeriousA11yIssues, logIn, screenshot } from './helpers';
 
 /** Black S (NPR 1,000, 2 in stock) and Black M (NPR 1,200, 1 in stock). */
@@ -72,6 +73,8 @@ test('search, tap a product, pick size and colour, and build the bill', async ({
   const picker = page.getByRole('dialog', { name: new RegExp(name) });
   await expect(picker.getByRole('button', { name: /^Add S, Black\. 2 in stock/ })).toBeVisible();
   await screenshot(page, 'sell-picker');
+  await expectNoSeriousA11yIssues(page);
+  if (isTouch()) expect(await controlsBelowTouchSize(page, '[role=dialog]')).toEqual([]);
   await picker.getByRole('button', { name: /^Add M, Black\. 1 in stock/ }).click();
   await expect(picker).toBeHidden();
   // Screen readers hear what was added and the new total.
@@ -223,4 +226,99 @@ test('pay in cash, see the change, print the 80 mm bill, start the next sale', a
   if (!isTouch()) await expect(page.getByRole('searchbox', { name: 'Find an item' })).toBeFocused();
   if (!isPhone())
     await expect(page.getByRole('heading', { name: 'The cart is empty' })).toBeVisible();
+});
+
+/** A camera that shows whatever tag `window.showTag(widths)` draws; null shows a blank wall. */
+async function fakeCamera(page: Page) {
+  await page.addInitScript((quiet) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 720;
+    canvas.height = 1280; // a phone held upright
+    const pen = canvas.getContext('2d');
+    let tag: number[] | null = null;
+    const draw = () => {
+      if (!pen) return;
+      pen.fillStyle = 'white';
+      pen.fillRect(0, 0, canvas.width, canvas.height);
+      if (!tag) return;
+      pen.fillStyle = 'black';
+      const bar = 5;
+      const total = tag.reduce((a, b) => a + b, 0) + 2 * quiet;
+      let x = (canvas.width - total * bar) / 2 + quiet * bar;
+      tag.forEach((width, i) => {
+        if (i % 2 === 0) pen.fillRect(x, 560, width * bar, 160);
+        x += width * bar;
+      });
+    };
+    setInterval(draw, 50);
+    Object.assign(window, {
+      showTag: (widths: number[] | null) => {
+        tag = widths;
+      },
+    });
+    navigator.mediaDevices.getUserMedia = () => {
+      const stream = canvas.captureStream(20);
+      Object.assign(window, { camera: stream });
+      return Promise.resolve(stream);
+    };
+  }, QUIET_ZONE);
+}
+
+const showTag = (page: Page, barcode: string | null) =>
+  page.evaluate(
+    (widths) => {
+      (window as unknown as { showTag: (w: number[] | null) => void }).showTag(widths);
+    },
+    barcode ? code128Widths(barcode) : null,
+  );
+
+test('scan price tags with the camera, also with no network', async ({ page, context }) => {
+  test.skip(!isTouch(), 'The Scan button is for phones and tablets');
+  test.slow();
+  await fakeCamera(page);
+  await logIn(page);
+  const { code, name } = await createTwoSizeProduct(page);
+  const barcode = await page.evaluate(async (search) => {
+    const response = await fetch(`/api/v1/products?search=${search}`);
+    const body = (await response.json()) as {
+      results: { variants: { size: string; barcode: string }[] }[];
+    };
+    return body.results[0]?.variants.find((v) => v.size === 'M')?.barcode ?? '';
+  }, code);
+  await chooseCounter(page);
+  await page.waitForTimeout(5_500);
+  const decoder = page.waitForResponse(/zxing_reader.*\.wasm/);
+  await page.goto('/sell');
+  await (await decoder).finished();
+  await page.getByRole('searchbox', { name: 'Find an item' }).fill(code);
+  await expect(page.getByRole('button', { name: new RegExp(name) })).toBeVisible();
+
+  await context.setOffline(true);
+  await page.getByRole('button', { name: 'Scan', exact: true }).click();
+  const scanner = page.getByRole('dialog', { name: 'Scan a price tag' });
+  await expect(scanner.getByText('Hold the barcode inside the frame.')).toBeVisible();
+  await showTag(page, barcode);
+  await expect(scanner.getByText(`Added ${name}, M, Black`)).toBeVisible();
+  await screenshot(page, 'sell-scan');
+  await expectNoSeriousA11yIssues(page);
+  expect(await controlsBelowTouchSize(page, '[role=dialog]')).toEqual([]);
+
+  // Still in view: counted once. Gone and shown again: counted again.
+  await page.waitForTimeout(1_500);
+  await showTag(page, null);
+  await page.waitForTimeout(1_500);
+  await showTag(page, barcode);
+  await expect(page.getByRole('status').filter({ hasText: '2 items, NPR 2,400' })).toHaveCount(1);
+  await showTag(page, '99999999');
+  await expect(scanner.getByText('No item has the barcode 99999999.')).toBeVisible();
+
+  // Closing turns the camera off.
+  await scanner.getByRole('button', { name: 'Done' }).click();
+  await expect(scanner).toBeHidden();
+  const live = await page.evaluate(() =>
+    (window as unknown as { camera: MediaStream }).camera
+      .getTracks()
+      .some((track) => track.readyState === 'live'),
+  );
+  expect(live).toBe(false);
 });

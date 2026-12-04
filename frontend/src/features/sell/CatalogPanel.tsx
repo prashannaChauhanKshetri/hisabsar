@@ -1,5 +1,5 @@
-import { Button, Kbd, Text, TextInput } from '@mantine/core';
-import { IconSearch } from '@tabler/icons-react';
+import { Button, Group, Kbd, Text, TextInput } from '@mantine/core';
+import { IconBarcode, IconSearch } from '@tabler/icons-react';
 import { type RefObject, useDeferredValue, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -9,6 +9,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 
 import { ProductTile } from './ProductTile';
 import { localName, matchProducts, MAX_RESULTS, variantByBarcode } from './search';
+import { ScanDialog, type ScanResult } from './ScanDialog';
 import classes from './sell.module.css';
 import type { SellCatalog } from './use-sell-catalog';
 import { VariantPicker } from './VariantPicker';
@@ -28,6 +29,7 @@ export function CatalogPanel({ catalog, onAdd, searchRef, touch, className }: Ca
   const [query, setQuery] = useState('');
   const [categoryId, setCategoryId] = useState<string | null>(null);
   const [unknownBarcode, setUnknownBarcode] = useState<string | null>(null);
+  const [scanning, setScanning] = useState(false);
   const [picking, setPicking] = useState<SyncProduct | null>(null);
   // Typing stays instant on a cheap tablet; the tiles catch up a frame later.
   const deferredQuery = useDeferredValue(query);
@@ -37,6 +39,14 @@ export function CatalogPanel({ catalog, onAdd, searchRef, touch, className }: Ca
   useEffect(() => {
     if (!touch) searchRef.current?.focus();
   }, [touch, searchRef]);
+
+  // Touch devices scan with the camera: have the decoder ready before the network can drop.
+  useEffect(() => {
+    if (!touch) return;
+    void import('@/lib/barcode-reader')
+      .then((reader) => reader.prepareReader())
+      .catch(() => undefined); // offline now; tried again when Scan opens
+  }, [touch]);
 
   const found = matchProducts(catalog.products, deferredQuery, categoryId);
   const shown = found.slice(0, MAX_RESULTS);
@@ -58,13 +68,27 @@ export function CatalogPanel({ catalog, onAdd, searchRef, touch, className }: Ca
     }
   };
 
+  /** Adds the item with this barcode, if there is one: the lookup for typed and scanned tags alike. */
+  const addByBarcode = (code: string) => {
+    const variant = variantByBarcode(catalog.allVariants, code);
+    const product = variant && productOf(variant.productId);
+    if (!variant || !product) return null;
+    onAdd(variant, product);
+    return { variant, product };
+  };
+
+  const scan = (code: string): ScanResult => {
+    const added = addByBarcode(code);
+    if (!added) return { ok: false, message: t('sell.barcodeUnknown', { code }) };
+    const { size, colour } = added.variant;
+    const name = localName(added.product, i18n.language);
+    return { ok: true, message: t('sell.scanAdded', { name, size, colour }) };
+  };
+
   // Enter: a barcode adds its item at once (that is what a scanner sends); a search with one
   // product left opens it.
   const submit = () => {
-    const variant = variantByBarcode(catalog.allVariants, query);
-    const product = variant && productOf(variant.productId);
-    if (variant && product) {
-      onAdd(variant, product);
+    if (addByBarcode(query)) {
       setQuery('');
       return;
     }
@@ -95,34 +119,48 @@ export function CatalogPanel({ catalog, onAdd, searchRef, touch, className }: Ca
 
   return (
     <section className={`${classes.catalog} ${className ?? ''}`} aria-label={t('sell.searchLabel')}>
-      <TextInput
-        ref={searchRef}
-        type="search"
-        aria-label={t('sell.searchLabel')}
-        placeholder={t('sell.searchPlaceholder')}
-        leftSection={<IconSearch size={18} stroke={1.75} />}
-        rightSection={touch ? null : <Kbd size="xs">F2</Kbd>}
-        rightSectionWidth={44}
-        rightSectionPointerEvents="none"
-        value={query}
-        error={unknownBarcode && t('sell.barcodeUnknown', { code: unknownBarcode })}
-        // Coming back to the box selects what is in it, so the next scan or search replaces it.
-        onFocus={(event) => {
-          event.currentTarget.select();
-        }}
-        onChange={(event) => {
-          setQuery(event.currentTarget.value);
-          setUnknownBarcode(null);
-        }}
-        onKeyDown={(event) => {
-          if (event.key === 'Enter') {
-            event.preventDefault();
-            submit();
-          }
-        }}
-        enterKeyHint="search"
-        autoComplete="off"
-      />
+      <Group gap="xs" align="flex-start" wrap="nowrap">
+        <TextInput
+          ref={searchRef}
+          className={classes.search}
+          type="search"
+          aria-label={t('sell.searchLabel')}
+          placeholder={t('sell.searchPlaceholder')}
+          leftSection={<IconSearch size={18} stroke={1.75} />}
+          rightSection={touch ? null : <Kbd size="xs">F2</Kbd>}
+          rightSectionWidth={44}
+          rightSectionPointerEvents="none"
+          value={query}
+          error={unknownBarcode && t('sell.barcodeUnknown', { code: unknownBarcode })}
+          // Coming back to the box selects what is in it, so the next scan or search replaces it.
+          onFocus={(event) => {
+            event.currentTarget.select();
+          }}
+          onChange={(event) => {
+            setQuery(event.currentTarget.value);
+            setUnknownBarcode(null);
+          }}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') {
+              event.preventDefault();
+              submit();
+            }
+          }}
+          enterKeyHint="search"
+          autoComplete="off"
+        />
+        {touch && (
+          <Button
+            variant="default"
+            leftSection={<IconBarcode size={20} stroke={1.75} />}
+            onClick={() => {
+              setScanning(true);
+            }}
+          >
+            {t('sell.scan')}
+          </Button>
+        )}
+      </Group>
 
       {catalog.categories.length > 0 && (
         <div className={classes.chips} role="group" aria-label={t('sell.categories')}>
@@ -167,6 +205,13 @@ export function CatalogPanel({ catalog, onAdd, searchRef, touch, className }: Ca
         )}
       </div>
 
+      <ScanDialog
+        opened={scanning}
+        onClose={() => {
+          setScanning(false);
+        }}
+        onScan={scan}
+      />
       <VariantPicker
         product={picking}
         variants={picking ? (catalog.variantsOf.get(picking.id) ?? []) : []}

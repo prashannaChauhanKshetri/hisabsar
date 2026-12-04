@@ -56,6 +56,7 @@ export function VariantPicker({
       size="auto"
       // Focus goes back to the search box, where the next scan lands (the screen decides).
       returnFocus={false}
+      closeButtonProps={{ 'aria-label': t('app.close') }}
       title={
         product && (
           <Stack gap={0}>

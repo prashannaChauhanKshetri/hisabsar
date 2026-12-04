@@ -133,6 +133,7 @@ Toasts pile up during fast billing, cover the cart, and say nothing the screen d
 | 1C.2 | `feat/sync-pull` | `GET /sync/pull` with cursor; shop settings (VAT mode and rate, default none; bill prefix S2, address, phone, bill footer, **shop logo**, which replaces the initials placeholder in the top bar, on the login page and on the bill) in Settings → Shop; "This device is register R1" in Settings (P4). |
 | 1C.3 | `feat/device-store` | Dexie database (catalog, stock, outbox, holds, counters), pull loop, push loop with backoff, sync badge wired to the outbox, `bill-maths.ts` on the shared fixtures, local bill numbers. |
 | 1C.4 | `feat/sell-screen` | Sell screen (§12.7.1), built for search and tap: search (name, code or barcode), category chips, product cards, variant picker (size × colour with stock), cart with quantity stepper and line/bill discounts, Hold/Recall, keyboard keys (F2 search, F4 pay, F8 hold). |
+| 1C.4b | `feat/camera-scan` | Scan price tags with the phone's camera (A14), offline, through the same lookup as a typed barcode. |
 | 1C.5 | `feat/checkout` | Payment drawer (Cash with keypad, quick amounts and change; QR single tick; Split), success screen, 80 mm bill print, "Print the bill automatically" setting (off by default, P6). |
 | 1C.6 | `test/offline-sell` | Playwright: sell with the network cut, reconnect, bill reaches the server once; duplicate push; a refused bill shows "needs attention". |
 
