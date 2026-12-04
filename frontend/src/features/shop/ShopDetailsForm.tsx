@@ -4,6 +4,7 @@ import {
   Group,
   NumberInput,
   SegmentedControl,
+  SimpleGrid,
   Stack,
   Text,
   Textarea,
@@ -11,6 +12,7 @@ import {
   Title,
 } from '@mantine/core';
 import { useForm } from '@mantine/form';
+import { useMediaQuery } from '@mantine/hooks';
 import { notifications } from '@mantine/notifications';
 import { useQueryClient } from '@tanstack/react-query';
 import { useId } from 'react';
@@ -59,6 +61,7 @@ export function ShopDetailsForm({ shop, registerCode }: ShopDetailsFormProps) {
   const update = useShopUpdate();
   const detailsId = useId();
   const billsId = useId();
+  const phone = useMediaQuery('(max-width: 36em)');
 
   const form = useForm({
     initialValues: valuesOf(shop),
@@ -138,32 +141,28 @@ export function ShopDetailsForm({ shop, registerCode }: ShopDetailsFormProps) {
             {t('shop.details')}
           </Title>
           <Stack gap="md">
-            <Group grow align="flex-start" wrap="wrap">
+            <SimpleGrid minColWidth="12rem" autoFlow="auto-fit">
               <TextInput
                 required
-                miw="12rem"
                 label={t('shop.name')}
                 maxLength={120}
                 {...form.getInputProps('name')}
               />
               <TextInput
-                miw="12rem"
                 type="tel"
                 label={t('shop.phone')}
                 maxLength={20}
                 {...form.getInputProps('phone')}
               />
-            </Group>
-            <Group grow align="flex-start" wrap="wrap">
+            </SimpleGrid>
+            <SimpleGrid minColWidth="12rem" autoFlow="auto-fit">
               <TextInput
-                miw="12rem"
                 label={t('shop.legalName')}
                 description={t('shop.legalNameHelp')}
                 maxLength={200}
                 {...form.getInputProps('legalName')}
               />
               <TextInput
-                miw="12rem"
                 label={t('shop.pan')}
                 description={t('shop.panHelp')}
                 inputMode="numeric"
@@ -171,7 +170,7 @@ export function ShopDetailsForm({ shop, registerCode }: ShopDetailsFormProps) {
                 className="hs-num"
                 {...form.getInputProps('panVatNo')}
               />
-            </Group>
+            </SimpleGrid>
             <TextInput
               label={t('shop.address')}
               maxLength={250}
@@ -192,6 +191,8 @@ export function ShopDetailsForm({ shop, registerCode }: ShopDetailsFormProps) {
               <SegmentedControl
                 aria-labelledby={`${billsId}-vat`}
                 fullWidth
+                // Side by side, the three choices do not fit a phone.
+                orientation={phone ? 'vertical' : 'horizontal'}
                 data={[
                   { value: 'none', label: t('shop.vatNone') },
                   { value: 'included', label: t('shop.vatIncluded') },

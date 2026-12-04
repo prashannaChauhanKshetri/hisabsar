@@ -49,7 +49,12 @@ export function Sidebar() {
   return (
     <AppShell.Navbar className={classes.root} p="sm" aria-label={t('nav.label')}>
       <Group h={44} px="xs" justify={collapsed ? 'center' : 'space-between'} wrap="nowrap">
-        {!collapsed && <BrandLogo height={30} surface="onDark" />}
+        {!collapsed && (
+          // The wrapper centres the logo on the button: by itself it aligns to the top.
+          <div>
+            <BrandLogo height={30} surface="onDark" />
+          </div>
+        )}
         <ActionIcon
           variant="subtle"
           className={classes.toggle}

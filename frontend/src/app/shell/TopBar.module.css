@@ -1,13 +1,11 @@
-/* Search trigger that looks like an input, so it reads as "search" before it is clicked. */
+/* Search trigger: an icon like its neighbours on small screens. Where there is room it looks like an
+   input, so it reads as "search" before it is clicked. */
 .search {
   display: flex;
   align-items: center;
-  gap: var(--mantine-spacing-xs);
-  padding-inline: var(--mantine-spacing-sm);
-  border: 1px solid var(--hs-border);
+  justify-content: center;
   border-radius: var(--mantine-radius-md);
-  background: var(--hs-surface-2);
-  color: var(--hs-text-3);
+  color: var(--hs-text);
 }
 
 .search:hover {
@@ -18,7 +16,13 @@
    products, bills and customers. The shortcut hint sits at the far right end. */
 @media (min-width: $mantine-breakpoint-md) {
   .search {
+    justify-content: flex-start;
+    gap: var(--mantine-spacing-xs);
     width: 20rem;
+    padding-inline: var(--mantine-spacing-sm);
+    border: 1px solid var(--hs-border);
+    background: var(--hs-surface-2);
+    color: var(--hs-text-3);
   }
 }
 

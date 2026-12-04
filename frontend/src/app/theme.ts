@@ -107,9 +107,13 @@ export const theme = createTheme({
   respectReducedMotion: true,
 
   components: {
-    // 34 px icon buttons on desktop (Mantine's 28 px default is too small for a counter screen).
-    // Never pass `size` to an ActionIcon in app code: it would override touch mode's 48 px.
-    ActionIcon: { defaultProps: { size: 'lg' } },
+    // Icon buttons are exactly as tall as the input next to them (36 px).
+    // Never pass `size` to an ActionIcon in app code: it would override touch mode's 50 px.
+    ActionIcon: { defaultProps: { size: 'input-sm' } },
+    // Help text goes under the box, so boxes side by side line up whether or not they have help.
+    InputWrapper: {
+      defaultProps: { inputWrapperOrder: ['label', 'input', 'error', 'description'] },
+    },
     // Reference card layout: sage fill on the cream page, rounded, no border, roomy padding.
     Card: {
       defaultProps: { radius: 'lg', padding: 'lg' },

@@ -80,8 +80,6 @@ export function PresetDialog({ preset, isNew, onSave, onClose }: PresetDialogPro
               hideControls
               label={t('labels.columns')}
               description={t('labels.columnsHelp')}
-              // Help below the box, so this box lines up with the gap box next to it.
-              inputWrapperOrder={['label', 'input', 'description']}
               {...range('columns')}
               allowDecimal={false}
               clampBehavior="strict"

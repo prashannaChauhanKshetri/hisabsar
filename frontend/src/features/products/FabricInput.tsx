@@ -34,7 +34,6 @@ export function FabricInput({ value, onChange, readOnly = false }: FabricInputPr
   const { t } = useTranslation();
   return (
     <Autocomplete
-      miw="12rem"
       label={t('products.fabric')}
       placeholder={t('products.fabricPlaceholder')}
       data={COMMON_FABRICS}

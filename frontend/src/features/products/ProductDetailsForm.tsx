@@ -1,4 +1,4 @@
-import { Button, Card, Group, Stack, Switch, TextInput } from '@mantine/core';
+import { Button, Card, Group, SimpleGrid, Stack, Switch, TextInput } from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { notifications } from '@mantine/notifications';
 import { useQueryClient } from '@tanstack/react-query';
@@ -55,9 +55,8 @@ export function ProductDetailsForm({ product, canEdit }: ProductDetailsFormProps
   return (
     <Card component="form" onSubmit={submit} noValidate maw="64rem">
       <Stack gap="md">
-        <Group grow align="flex-start" wrap="wrap">
+        <SimpleGrid minColWidth="12rem" autoFlow="auto-fit">
           <TextInput
-            miw="12rem"
             label={t('products.code')}
             description={t('products.codeLocked')}
             value={product.code}
@@ -65,22 +64,20 @@ export function ProductDetailsForm({ product, canEdit }: ProductDetailsFormProps
           />
           <TextInput
             required
-            miw="12rem"
             label={t('products.name')}
             maxLength={120}
             readOnly={!canEdit}
             {...form.getInputProps('name')}
           />
           <TextInput
-            miw="12rem"
             lang="ne"
             label={t('products.nameNe')}
             maxLength={120}
             readOnly={!canEdit}
             {...form.getInputProps('nameNe')}
           />
-        </Group>
-        <Group grow align="flex-start" wrap="wrap">
+        </SimpleGrid>
+        <SimpleGrid minColWidth="12rem" autoFlow="auto-fit">
           <CategorySelect
             disabled={!canEdit}
             value={form.values.categoryId}
@@ -95,7 +92,7 @@ export function ProductDetailsForm({ product, canEdit }: ProductDetailsFormProps
               form.setFieldValue('fabric', fabric);
             }}
           />
-        </Group>
+        </SimpleGrid>
         <Switch
           label={t('products.active')}
           description={t('products.activeHelp')}

@@ -43,10 +43,10 @@ describe('touch mode', () => {
     });
   });
 
-  it('auto + touch screen → large controls, 48 px icon buttons', () => {
+  it('auto + touch screen → large controls, icon buttons as tall as the inputs', () => {
     const { button, icon } = renderControls('auto', true);
     expect(button).toHaveAttribute('data-size', 'lg');
-    expect(icon.style.getPropertyValue('--ai-size')).toBe('calc(3rem * var(--mantine-scale))');
+    expect(icon).toHaveAttribute('data-size', 'input-lg');
   });
 
   it('auto + mouse → normal controls', () => {

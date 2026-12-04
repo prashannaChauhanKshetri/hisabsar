@@ -21,8 +21,7 @@ export function useTouchMode(): boolean {
 
 /**
  * Applied on top of the base theme in touch mode. Mantine's `lg` Button, inputs and PinInput are
- * 50 px (≥ 48). ActionIcon tops out at 44 px (`xl`), so it gets an explicit 48. Covers the controls
- * used so far; when a new control type appears, add it here and to the Playwright target check.
+ * 50 px (≥ 48), and icon buttons match them. Covers the controls used so far; when a new control type appears, add it here and to the Playwright target check.
  */
 export const touchThemeOverride = createTheme({
   components: {
@@ -35,7 +34,7 @@ export const touchThemeOverride = createTheme({
     Autocomplete: { defaultProps: { size: 'lg' } },
     Textarea: { defaultProps: { size: 'lg' } },
     SegmentedControl: { defaultProps: { size: 'lg' } },
-    ActionIcon: { defaultProps: { size: TOUCH_TARGET } },
+    ActionIcon: { defaultProps: { size: 'input-lg' } },
     // The X of every dialog and drawer.
     ModalCloseButton: { defaultProps: { size: TOUCH_TARGET, iconSize: 20 } },
     DrawerCloseButton: { defaultProps: { size: TOUCH_TARGET, iconSize: 20 } },

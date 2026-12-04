@@ -320,7 +320,7 @@ export const en = {
     height: 'Height (mm)',
     columns: 'Labels across',
     columnsHelp: 'How many labels sit side by side on the roll.',
-    gap: 'Gap between labels (mm)',
+    gap: 'Gap (mm)',
     fields: 'Print on each label',
     fieldShop: 'Shop name',
     fieldName: 'Product name',

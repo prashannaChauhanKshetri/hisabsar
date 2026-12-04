@@ -1,4 +1,4 @@
-import { Button, Card, Group, Stack, Text, TextInput, Title } from '@mantine/core';
+import { Button, Card, Group, SimpleGrid, Stack, Text, TextInput, Title } from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { notifications } from '@mantine/notifications';
 import { IconArrowLeft } from '@tabler/icons-react';
@@ -101,10 +101,9 @@ export function NewProductScreen({ canSeeCost }: NewProductScreenProps) {
             {t('products.details')}
           </Title>
           <Stack gap="md">
-            <Group grow align="flex-start" wrap="wrap">
+            <SimpleGrid minColWidth="12rem" autoFlow="auto-fit">
               <TextInput
                 required
-                miw="12rem"
                 label={t('products.code')}
                 description={t('products.codeHelp')}
                 maxLength={20}
@@ -113,20 +112,18 @@ export function NewProductScreen({ canSeeCost }: NewProductScreenProps) {
               />
               <TextInput
                 required
-                miw="12rem"
                 label={t('products.name')}
                 maxLength={120}
                 {...form.getInputProps('name')}
               />
               <TextInput
-                miw="12rem"
                 lang="ne"
                 label={t('products.nameNe')}
                 maxLength={120}
                 {...form.getInputProps('nameNe')}
               />
-            </Group>
-            <Group grow align="flex-start" wrap="wrap">
+            </SimpleGrid>
+            <SimpleGrid minColWidth="12rem" autoFlow="auto-fit">
               <CategorySelect
                 value={form.values.categoryId}
                 onChange={(id) => {
@@ -139,7 +136,7 @@ export function NewProductScreen({ canSeeCost }: NewProductScreenProps) {
                   form.setFieldValue('fabric', fabric);
                 }}
               />
-            </Group>
+            </SimpleGrid>
           </Stack>
         </Card>
 
@@ -175,22 +172,24 @@ export function NewProductScreen({ canSeeCost }: NewProductScreenProps) {
           <Text size="sm" c={hs('text2')} mb="md">
             {t('products.gridHelp')}
           </Text>
-          <Group align="flex-end" gap="sm" mb="md" wrap="wrap">
-            <MoneyInput
-              w="12rem"
-              label={t('products.samePrice')}
-              value={samePrice}
-              onChange={setSamePrice}
-            />
-            <Button
-              variant="default"
-              disabled={samePrice == null}
-              onClick={() => {
-                if (samePrice != null) setCells((c) => fillPrice(c, pairs, samePrice));
-              }}
-            >
-              {t('products.applyPrice')}
-            </Button>
+          <Group align="flex-start" gap="sm" mb="md" wrap="wrap">
+            <Group align="flex-end" gap="sm" wrap="nowrap">
+              <MoneyInput
+                w="12rem"
+                label={t('products.samePrice')}
+                value={samePrice}
+                onChange={setSamePrice}
+              />
+              <Button
+                variant="default"
+                disabled={samePrice == null}
+                onClick={() => {
+                  if (samePrice != null) setCells((c) => fillPrice(c, pairs, samePrice));
+                }}
+              >
+                {t('products.applyPrice')}
+              </Button>
+            </Group>
             {canSeeCost && (
               <MoneyInput
                 w="12rem"

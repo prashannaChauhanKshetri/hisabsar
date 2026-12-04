@@ -86,3 +86,17 @@ test.describe('products', () => {
     expect(await controlsBelowTouchSize(page)).toEqual([]);
   });
 });
+
+test('boxes side by side line up, with or without help text', async ({ page }) => {
+  await logIn(page, '/products/new');
+  const box = async (name: RegExp) => {
+    const bounds = await page.getByRole('textbox', { name }).boundingBox();
+    if (!bounds) throw new Error(`${String(name)} is not visible`);
+    return bounds;
+  };
+  const code = await box(/^Design code/);
+  const name = await box(/^Name( \*)?$/);
+  expect(name.width).toBeCloseTo(code.width, 0);
+  if (test.info().project.name === 'phone') expect(name.x).toBeCloseTo(code.x, 0);
+  else expect(name.y).toBeCloseTo(code.y, 0);
+});

@@ -8,6 +8,7 @@ import { useSession } from '@/features/auth/session';
 import { useDevice } from '@/lib/device';
 
 import { OfflineSync } from '../offline-sync';
+import { useTouchMode } from '../touch-mode';
 
 import { RouterActionIcon } from '@/components/ui/RouterLinks';
 import { TopBar } from './TopBar';
@@ -20,9 +21,10 @@ export function SellLayout({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
   const { name: shopName, logoUrl } = useSession().tenant;
   const registerCode = useDevice((s) => s.register?.code ?? null);
+  const touch = useTouchMode();
 
   return (
-    <AppShell header={{ height: 48 }} padding="md">
+    <AppShell header={{ height: touch ? 56 : 48 }} padding="md">
       <AppShell.Header>
         <TopBar
           shopName={shopName}

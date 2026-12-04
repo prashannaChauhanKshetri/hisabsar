@@ -321,7 +321,7 @@ export const ne: Messages<typeof en> = {
     height: 'उचाइ (mm)',
     columns: 'छेउछाउका लेबल',
     columnsHelp: 'रोलमा कतिवटा लेबल छेउछाउ छन्।',
-    gap: 'लेबलबीचको खाली ठाउँ (mm)',
+    gap: 'खाली ठाउँ (mm)',
     fields: 'हरेक लेबलमा छाप्ने',
     fieldShop: 'पसलको नाम',
     fieldName: 'सामानको नाम',
