@@ -7,11 +7,11 @@
  */
 import type { NullEnum } from './nullEnum';
 import type { PushRefusalCode } from './pushRefusalCode';
-import type { StatusEnum } from './statusEnum';
+import type { PushResultStatusEnum } from './pushResultStatusEnum';
 
 export interface PushResult {
   clientUuid: string;
-  status: StatusEnum;
+  status: PushResultStatusEnum;
   /** @nullable */
   saleId?: string | null;
   /** @nullable */

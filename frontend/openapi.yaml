@@ -515,6 +515,17 @@ paths:
           type: string
           minLength: 1
         description: Part of a bill number
+      - in: query
+        name: status
+        schema:
+          enum:
+          - COMPLETED
+          - CANCELLED
+          type: string
+          minLength: 1
+        description: |-
+          * `COMPLETED` - Completed
+          * `CANCELLED` - Cancelled
       tags:
       - sales
       security:
@@ -559,6 +570,53 @@ paths:
               schema:
                 $ref: '#/components/schemas/SaleDetail'
           description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /sales/{sale_id}/cancel:
+    post:
+      operationId: salesCancel
+      description: 'The bill keeps its number and amounts; its stock and money go
+        back today. Sending it again is safe: a bill is cancelled once.'
+      parameters:
+      - in: path
+        name: sale_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - sales
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaleCancelRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SaleDetail'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
         '403':
           content:
             application/problem+json:
@@ -1490,7 +1548,7 @@ components:
           type: string
           format: uuid
         status:
-          $ref: '#/components/schemas/StatusEnum'
+          $ref: '#/components/schemas/PushResultStatusEnum'
         saleId:
           type:
           - string
@@ -1517,6 +1575,26 @@ components:
       - clientUuid
       - code
       - status
+    PushResultStatusEnum:
+      enum:
+      - saved
+      - duplicate
+      - refused
+      type: string
+      description: |-
+        * `saved` - saved
+        * `duplicate` - duplicate
+        * `refused` - refused
+    Refund:
+      type: object
+      properties:
+        method:
+          $ref: '#/components/schemas/PaymentMethod'
+        amountNpr:
+          type: integer
+      required:
+      - amountNpr
+      - method
     Register:
       type: object
       properties:
@@ -1535,6 +1613,24 @@ components:
       - id
       - name
       - outletName
+    SaleCancelRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 200
+        refundMethod:
+          description: |-
+            How the money is given back; null = the way it was paid
+
+            * `CASH` - Cash
+            * `QR_STATIC` - Qr Static
+          oneOf:
+          - $ref: '#/components/schemas/PaymentMethod'
+          - $ref: '#/components/schemas/NullEnum'
+      required:
+      - reason
     SaleDetail:
       type: object
       description: Everything the bill shows, to read it or print it again.
@@ -1542,6 +1638,8 @@ components:
         id:
           type: string
           format: uuid
+        status:
+          $ref: '#/components/schemas/SaleStatus'
         billNo:
           type: string
         printedBillNo:
@@ -1576,6 +1674,21 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/SaleLine'
+        cancelledAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        cancelledBy:
+          type: string
+          default: ''
+        cancelReason:
+          type: string
+        refunds:
+          type: array
+          items:
+            $ref: '#/components/schemas/Refund'
+          description: Money given back
         shop:
           allOf:
           - $ref: '#/components/schemas/Shop'
@@ -1584,13 +1697,17 @@ components:
       required:
       - billNo
       - billedAt
+      - cancelReason
+      - cancelledAt
       - discountNpr
       - id
       - itemCount
       - lines
       - payments
       - printedBillNo
+      - refunds
       - shop
+      - status
       - subtotalNpr
       - totalNpr
       - vatMode
@@ -1739,12 +1856,22 @@ components:
       - changeNpr
       - method
       - tenderedNpr
+    SaleStatus:
+      enum:
+      - COMPLETED
+      - CANCELLED
+      type: string
+      description: |-
+        * `COMPLETED` - Completed
+        * `CANCELLED` - Cancelled
     SaleSummary:
       type: object
       properties:
         id:
           type: string
           format: uuid
+        status:
+          $ref: '#/components/schemas/SaleStatus'
         billNo:
           type: string
         printedBillNo:
@@ -1772,6 +1899,7 @@ components:
       - itemCount
       - payments
       - printedBillNo
+      - status
       - totalNpr
     Session:
       type: object
@@ -1846,16 +1974,6 @@ components:
       required:
       - logoUrl
       - name
-    StatusEnum:
-      enum:
-      - saved
-      - duplicate
-      - refused
-      type: string
-      description: |-
-        * `saved` - saved
-        * `duplicate` - duplicate
-        * `refused` - refused
     SyncBillSequence:
       type: object
       properties:

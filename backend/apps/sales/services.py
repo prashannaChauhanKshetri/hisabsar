@@ -13,6 +13,7 @@ from uuid import UUID
 from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
 from django.db import IntegrityError, transaction
+from django.utils import timezone
 from uuid_utils.compat import uuid7
 
 from apps.accounts.models import User
@@ -26,7 +27,7 @@ from apps.inventory.models import StockMovement
 from apps.inventory.services import MovementLine, record_movements
 from apps.tenancy.models import Register, Tenant
 
-from .models import BillSequence, Payment, Sale, SaleLine
+from .models import BillSequence, Payment, Refund, Sale, SaleLine
 from .pricing import BillAmounts, Discount, LineInput, PricingError, VatMode, compute_bill
 from .selectors import bill_prefix_locked
 from .shop_settings import shop_settings
@@ -297,6 +298,63 @@ def record_sale(
 
     sequence.last_seq = max(sequence.last_seq, seq)
     sequence.save(update_fields=["last_seq", "updated_at"])
+    return sale
+
+
+@transaction.atomic
+def cancel_sale(
+    *, tenant: Tenant, user: User, sale_id: UUID, reason: str, refund_method: str | None = None
+) -> Sale | None:
+    """Cancel a bill, at any time (R3): its stock comes back and its money is given back, today.
+
+    The bill keeps its number and every amount. `refund_method` None gives the money back the way
+    it was paid. A bill is cancelled once, so a repeated request (a retry after a lost answer)
+    changes nothing: the bill's id is its own idempotency key. None when it is not in this shop.
+    """
+    sale: Sale | None = (
+        Sale.objects.for_tenant(tenant).select_for_update().filter(pk=sale_id).first()
+    )
+    if sale is None or sale.status == Sale.Status.CANCELLED:
+        return sale
+
+    now = timezone.now()
+    sale.status = Sale.Status.CANCELLED
+    sale.cancelled_at = now
+    sale.cancelled_by = user
+    sale.cancel_reason = reason
+    sale.save(
+        update_fields=["status", "cancelled_at", "cancelled_by", "cancel_reason", "updated_at"]
+    )
+
+    lines = SaleLine.objects.for_tenant(tenant).filter(sale=sale).select_related("variant")
+    record_movements(
+        tenant=tenant,
+        user=user,
+        outlet=sale.outlet,
+        lines=[MovementLine(line.variant, line.qty, line.unit_cost_npr) for line in lines],
+        kind=StockMovement.Kind.CANCEL_REVERSAL,
+        source=sale,
+        occurred_at=now,
+    )
+
+    payments = Payment.objects.for_tenant(tenant).filter(sale=sale)
+    amounts = {p.method: p.amount_npr for p in payments}
+    if refund_method and amounts:
+        amounts = {refund_method: sale.total_npr}
+    Refund.objects.bulk_create(
+        Refund(tenant=tenant, created_by=user, sale=sale, method=method, amount_npr=amount)
+        for method, amount in amounts.items()
+    )
+    audit(
+        tenant=tenant,
+        actor=user,
+        action=AuditLog.Action.SALE_CANCELLED,
+        object_type="Sale",
+        object_id=str(sale.pk),
+        bill_no=sale.bill_no,
+        total_npr=sale.total_npr,
+        reason=reason,
+    )
     return sale
 
 

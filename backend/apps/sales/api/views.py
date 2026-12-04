@@ -10,7 +10,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.accounts.permission_codes import SALES_CREATE, SETTINGS_EDIT
+from apps.accounts.permission_codes import SALES_CANCEL, SALES_CREATE, SETTINGS_EDIT
 from apps.accounts.permissions import HasPerm
 from apps.core.pagination import BillCursorPagination
 from apps.core.problems import ProblemError
@@ -24,6 +24,7 @@ from ..shop_settings import shop_settings
 from .serializers import (
     LogoUploadSerializer,
     RegisterSerializer,
+    SaleCancelSerializer,
     SaleDetailSerializer,
     SalePageSerializer,
     SalesQuerySerializer,
@@ -154,6 +155,13 @@ def _shop_payload(tenant: Tenant) -> dict[str, Any]:
     return dict(ShopSerializer(_shop(tenant)).data)
 
 
+def _sale_response(tenant: Tenant, sale_id: UUID) -> Response:
+    sale = selectors.sale(tenant, sale_id)
+    if sale is None:  # also for another shop's bill
+        raise ProblemError(status_code=404, code="not_found", title="Not found")
+    return Response(SaleDetailSerializer(sale, context={"shop": _shop(tenant)}).data)
+
+
 class SalesView(APIView):
     """Bills already made, newest first. Whoever sells may look them up."""
 
@@ -179,6 +187,7 @@ class SalesView(APIView):
             first_day=filters.get("firstDay"),
             last_day=filters.get("lastDay"),
             method=filters.get("method"),
+            status=filters.get("status"),
         )
         paginator = BillCursorPagination()
         page = paginator.paginate_queryset(qs, request, view=self) or []
@@ -194,11 +203,33 @@ class SaleDetailView(APIView):
         responses={200: SaleDetailSerializer, **problems(403, 404)},
     )
     def get(self, request: Request, sale_id: UUID) -> Response:
-        tenant = _tenant(request)
-        sale = selectors.sale(tenant, sale_id)
-        if sale is None:  # also for another shop's bill
-            raise ProblemError(status_code=404, code="not_found", title="Not found")
-        return Response(SaleDetailSerializer(sale, context={"shop": _shop(tenant)}).data)
+        return _sale_response(_tenant(request), sale_id)
+
+
+class SaleCancelView(APIView):
+    permission_classes = (HasPerm(SALES_CANCEL),)
+
+    @extend_schema(
+        operation_id="salesCancel",
+        tags=["sales"],
+        request=SaleCancelSerializer,
+        responses={200: SaleDetailSerializer, **problems(400, 403, 404)},
+        description=(
+            "The bill keeps its number and amounts; its stock and money go back today. Sending it "
+            "again is safe: a bill is cancelled once."
+        ),
+    )
+    def post(self, request: Request, sale_id: UUID) -> Response:
+        data = SaleCancelSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        services.cancel_sale(
+            tenant=_tenant(request),
+            user=request.user,  # type: ignore[arg-type]
+            sale_id=sale_id,
+            reason=data.validated_data["reason"],
+            refund_method=data.validated_data["refundMethod"],
+        )
+        return _sale_response(_tenant(request), sale_id)
 
 
 class ShopView(APIView):

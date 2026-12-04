@@ -5,8 +5,10 @@
  * Generated from the Django code (make schema). Do not edit by hand.
  * OpenAPI spec version: 0.1.0
  */
+import type { Refund } from './refund';
 import type { SaleLine } from './saleLine';
 import type { SalePayment } from './salePayment';
+import type { SaleStatus } from './saleStatus';
 import type { Shop } from './shop';
 import type { VatMode } from './vatMode';
 
@@ -15,6 +17,7 @@ import type { VatMode } from './vatMode';
  */
 export interface SaleDetail {
   id: string;
+  status: SaleStatus;
   billNo: string;
   /** The number on the customer's paper, if the bill got another one later */
   printedBillNo: string;
@@ -29,6 +32,12 @@ export interface SaleDetail {
   discountNpr: number;
   vatNpr: number;
   lines: SaleLine[];
+  /** @nullable */
+  cancelledAt: string | null;
+  cancelledBy?: string;
+  cancelReason: string;
+  /** Money given back */
+  refunds: Refund[];
   /** As the shop is now */
   readonly shop: Shop;
 }

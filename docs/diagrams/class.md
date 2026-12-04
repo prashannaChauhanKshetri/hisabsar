@@ -257,6 +257,11 @@ classDiagram
         +vat_npr
         +total_npr
     }
+    class Refund {
+        <<append-only>>
+        +method
+        +amount_npr
+    }
     class Payment {
         <<append-only>>
         +method  «CASH | QR_STATIC»
@@ -270,6 +275,7 @@ classDiagram
     }
     Sale "1" --> "1..*" SaleLine
     Sale "1" --> "1..*" Payment
+    Sale "1" --> "0..*" Refund
     SaleLine "*" --> "1" Variant
     Register "1" --> "*" Sale
     Register "1" --> "*" BillSequence

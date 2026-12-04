@@ -132,6 +132,7 @@ SPECTACULAR_SETTINGS = {
         "PushRefusalCode": "apps.sales.services.REFUSAL_CODES",
         "VatMode": "apps.sales.models.Sale.VatMode",
         "DiscountType": "apps.sales.models.Sale.DiscountType",
+        "SaleStatus": "apps.sales.models.Sale.Status",
         "PaymentMethod": "apps.sales.models.Payment.Method",
     },
 }

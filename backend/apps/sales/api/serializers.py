@@ -93,6 +93,7 @@ class SalesQuerySerializer(serializers.Serializer[Any]):
     method = serializers.ChoiceField(
         choices=Payment.Method.choices, required=False, help_text="Paid with this, fully or partly"
     )
+    status = serializers.ChoiceField(choices=Sale.Status.choices, required=False)
 
 
 class SalePaymentSerializer(serializers.Serializer[Any]):
@@ -102,8 +103,25 @@ class SalePaymentSerializer(serializers.Serializer[Any]):
     changeNpr = serializers.IntegerField(source="change_npr")
 
 
+class RefundSerializer(serializers.Serializer[Any]):
+    method = serializers.ChoiceField(choices=Payment.Method.choices)
+    amountNpr = serializers.IntegerField(source="amount_npr")
+
+
+class SaleCancelSerializer(serializers.Serializer[Any]):
+    reason = serializers.CharField(max_length=200)
+    refundMethod = serializers.ChoiceField(
+        choices=Payment.Method.choices,
+        allow_null=True,
+        required=False,
+        default=None,
+        help_text="How the money is given back; null = the way it was paid",
+    )
+
+
 class SaleSummarySerializer(serializers.Serializer[Any]):
     id = serializers.UUIDField()
+    status = serializers.ChoiceField(choices=Sale.Status.choices)
     billNo = serializers.CharField(source="bill_no")
     printedBillNo = serializers.CharField(
         source="printed_bill_no",
@@ -173,6 +191,10 @@ class SaleDetailSerializer(SaleSummarySerializer):
     discountNpr = serializers.IntegerField(source="discount_npr")
     vatNpr = serializers.IntegerField(source="vat_npr")
     lines = SaleLineSerializer(many=True)
+    cancelledAt = serializers.DateTimeField(source="cancelled_at", allow_null=True)
+    cancelledBy = serializers.CharField(source="cancelled_by.full_name", default="")
+    cancelReason = serializers.CharField(source="cancel_reason")
+    refunds = RefundSerializer(many=True, help_text="Money given back")
     shop = serializers.SerializerMethodField(help_text="As the shop is now")
 
     @extend_schema_field(ShopSerializer)

@@ -45,6 +45,7 @@ import type {
   ProductPage,
   ProductsListParams,
   Register,
+  SaleCancelRequest,
   SaleDetail,
   SalePage,
   SalesListParams,
@@ -1525,6 +1526,79 @@ export function useSalesRetrieve<TData = Awaited<ReturnType<typeof salesRetrieve
 
 
 
+
+export const getSalesCancelUrl = (saleId: string,) => {
+
+
+
+
+  return `/sales/${saleId}/cancel`
+}
+
+/**
+ * The bill keeps its number and amounts; its stock and money go back today. Sending it again is safe: a bill is cancelled once.
+ */
+export const salesCancel = async (saleId: string,
+    saleCancelRequest: SaleCancelRequest, options?: Parameters<typeof apiFetch>[1]): Promise<SaleDetail> => {
+
+  return apiFetch<SaleDetail>(getSalesCancelUrl(saleId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(saleCancelRequest)
+  }
+);}
+
+
+
+
+
+export const getSalesCancelMutationKey = () => ['salesCancel'] as const;
+
+export const getSalesCancelMutationOptions = <TError = ErrorType<Problem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof salesCancel>>, TError,SalesCancelMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof salesCancel>>, TError,SalesCancelMutationVariables, TContext> => {
+
+const mutationKey = getSalesCancelMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof salesCancel>>, SalesCancelMutationVariables> = (props) => {
+          const {saleId,data} = props ?? {};
+
+          return  salesCancel(saleId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SalesCancelMutationResult = NonNullable<Awaited<ReturnType<typeof salesCancel>>>
+    export type SalesCancelMutationBody = SaleCancelRequest
+    export type SalesCancelMutationError = ErrorType<Problem>
+    export type SalesCancelMutationVariables = {saleId: string;data: SaleCancelRequest}
+
+    /** The bill keeps its number and amounts; its stock and money go back today. Sending it again is safe: a bill is cancelled once. */
+export const useSalesCancel = <TError = ErrorType<Problem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof salesCancel>>, TError,SalesCancelMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof salesCancel>>,
+        TError,
+        SalesCancelMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSalesCancelMutationOptions(options), queryClient);
+    }
 
 export const getShopRetrieveUrl = () => {
 

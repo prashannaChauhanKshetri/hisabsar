@@ -9,6 +9,7 @@ catalog changes never alter an old bill, and profit reports use the cost at the 
 
 from typing import ClassVar
 
+from django.conf import settings
 from django.db import models
 from django.db.models import F, Q
 
@@ -40,10 +41,11 @@ class BillSequence(TenantModel):
 
 class Sale(TenantModel):
     class Kind(models.TextChoices):
-        SALE = "SALE"  # RETURN and EXCHANGE arrive in 1D
+        SALE = "SALE"  # RETURN and EXCHANGE arrive in 1D.3
 
     class Status(models.TextChoices):
-        COMPLETED = "COMPLETED"  # CANCELLED arrives in 1D
+        COMPLETED = "COMPLETED"
+        CANCELLED = "CANCELLED"
 
     class VatMode(models.TextChoices):
         NONE = "none"
@@ -78,6 +80,12 @@ class Sale(TenantModel):
     vat_npr = models.BigIntegerField()
     total_npr = models.BigIntegerField()
     billed_at = models.DateTimeField(help_text="Device time, as printed on the bill")
+    # Cancelling changes only these and `status`: the number and every amount stay.
+    cancelled_at = models.DateTimeField(null=True, blank=True)
+    cancelled_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    cancel_reason = models.CharField(max_length=200, blank=True, db_default="")
 
     class Meta:
         constraints: ClassVar = [
@@ -90,6 +98,11 @@ class Sale(TenantModel):
                 condition=Q(subtotal_npr__gte=0, discount_npr__gte=0, vat_npr__gte=0)
                 & Q(total_npr__gte=0),
                 name="sale_amounts_not_negative",
+            ),
+            models.CheckConstraint(
+                condition=Q(status="COMPLETED", cancelled_at=None)
+                | (Q(status="CANCELLED", cancelled_at__isnull=False) & ~Q(cancel_reason="")),
+                name="sale_cancelled_with_reason",
             ),
         ]
         indexes: ClassVar = [models.Index(fields=["tenant", "billed_at"])]
@@ -158,3 +171,20 @@ class Payment(TenantModel):
 
     def __str__(self) -> str:
         return f"{self.method} {self.amount_npr}"
+
+
+class Refund(TenantModel):
+    """Money given back to a customer, on the day it was given (`created_at`). Append-only."""
+
+    sale = models.ForeignKey(Sale, on_delete=models.PROTECT, related_name="refunds")
+    method = models.CharField(max_length=12, choices=Payment.Method.choices)
+    amount_npr = models.BigIntegerField()
+
+    class Meta:
+        constraints: ClassVar = [
+            models.UniqueConstraint(fields=["sale", "method"], name="one_refund_per_method"),
+            models.CheckConstraint(condition=Q(amount_npr__gt=0), name="refund_amount_positive"),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.method} -{self.amount_npr}"

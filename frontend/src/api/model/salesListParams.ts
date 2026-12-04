@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { SalesListMethod } from './salesListMethod';
+import type { SalesListStatus } from './salesListStatus';
 
 export type SalesListParams = {
   cursor?: string;
@@ -27,4 +28,10 @@ export type SalesListParams = {
    * @minLength 1
    */
   search?: string;
+  /**
+   * * `COMPLETED` - Completed
+   * * `CANCELLED` - Cancelled
+   * @minLength 1
+   */
+  status?: SalesListStatus;
 };

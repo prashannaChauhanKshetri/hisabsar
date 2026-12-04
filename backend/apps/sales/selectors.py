@@ -44,6 +44,7 @@ def sales(
     first_day: date | None = None,
     last_day: date | None = None,
     method: str | None = None,
+    status: str | None = None,
 ) -> QuerySet[Sale]:
     """Bills with their item count, payments and seller: 2 queries however many bills (no N+1).
 
@@ -62,6 +63,8 @@ def sales(
         qs = qs.filter(billed_at__gte=nepal_midnight(first_day))
     if last_day:
         qs = qs.filter(billed_at__lt=nepal_midnight(last_day + timedelta(days=1)))
+    if status:
+        qs = qs.filter(status=status)
     if method:
         # Not a join: it would count each item once per payment.
         paid = Payment.objects.for_tenant(tenant).filter(method=method)
@@ -72,7 +75,13 @@ def sales(
 def sale(tenant: Tenant, sale_id: UUID) -> Sale | None:
     """One bill with its lines, or None if it is not in this shop."""
     lines = Prefetch("lines", queryset=SaleLine.objects.for_tenant(tenant).order_by("position"))
-    found: Sale | None = sales(tenant).prefetch_related(lines).filter(pk=sale_id).first()
+    found: Sale | None = (
+        sales(tenant)
+        .select_related("cancelled_by")
+        .prefetch_related(lines, "refunds")
+        .filter(pk=sale_id)
+        .first()
+    )
     return found
 
 

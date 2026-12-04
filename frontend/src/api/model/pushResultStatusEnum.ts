@@ -11,10 +11,10 @@
  * * `duplicate` - duplicate
  * * `refused` - refused
  */
-export type StatusEnum = typeof StatusEnum[keyof typeof StatusEnum];
+export type PushResultStatusEnum = typeof PushResultStatusEnum[keyof typeof PushResultStatusEnum];
 
 
-export const StatusEnum = {
+export const PushResultStatusEnum = {
   saved: 'saved',
   duplicate: 'duplicate',
   refused: 'refused',

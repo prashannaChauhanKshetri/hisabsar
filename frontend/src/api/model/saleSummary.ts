@@ -6,9 +6,11 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { SalePayment } from './salePayment';
+import type { SaleStatus } from './saleStatus';
 
 export interface SaleSummary {
   id: string;
+  status: SaleStatus;
   billNo: string;
   /** The number on the customer's paper, if the bill got another one later */
   printedBillNo: string;

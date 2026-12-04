@@ -206,6 +206,7 @@ erDiagram
     REGISTER ||--o{ BILL_SEQUENCE : "one per fiscal year"
     SALE ||--|{ SALE_LINE : "items (1–N, at least one)"
     SALE ||--|{ PAYMENT : "paid by (1–N, one per method)"
+    SALE ||--o{ REFUND : "given back (one per method)"
     VARIANT ||--o{ SALE_LINE : "sold as"
     SALE ||--o{ STOCK_MOVEMENT : "kind SALE, one per line"
 
@@ -220,7 +221,10 @@ erDiagram
         string fiscal_year_bs "8384 = 2083/84"
         int seq "unique with register and fiscal year"
         string kind "SALE (RETURN, EXCHANGE in 1D)"
-        string status "COMPLETED (CANCELLED in 1D)"
+        string status "COMPLETED | CANCELLED"
+        timestamptz cancelled_at "nullable"
+        uuid cancelled_by_id FK "nullable"
+        string cancel_reason "required when cancelled"
         string vat_mode "none | included | added"
         int vat_rate_bp "1300 = 13%"
         bigint subtotal_npr
@@ -256,6 +260,14 @@ erDiagram
         bigint amount_npr
         bigint tendered_npr "cash handed over"
         bigint change_npr
+    }
+    REFUND {
+        uuid id PK
+        uuid tenant_id FK "RLS, append-only"
+        uuid sale_id FK
+        string method "CASH | QR_STATIC; unique with sale_id"
+        bigint amount_npr
+        timestamptz created_at "the day the money went back"
     }
     BILL_SEQUENCE {
         uuid id PK
