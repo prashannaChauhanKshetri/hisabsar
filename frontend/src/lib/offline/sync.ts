@@ -60,8 +60,9 @@ export interface PushOutcome {
 
 /**
  * Send waiting bills in the order they were made, 50 at a time. A bill leaves the outbox only once
- * the server has confirmed it; a refused one stays, with the server's reason. A network failure
- * throws, and the caller tries again later: nothing is lost either way.
+ * the server has confirmed it; a refused one stays, with the server's reason, and so does one that
+ * got a new number, until someone has seen it. A network failure throws, and the caller tries again
+ * later: nothing is lost either way.
  */
 export async function pushOutbox(db: DeviceDb, push: PushFn): Promise<PushOutcome> {
   const outcome: PushOutcome = { sent: 0, refused: 0 };
@@ -77,15 +78,25 @@ export async function pushOutbox(db: DeviceDb, push: PushFn): Promise<PushOutcom
     });
 
     const byId = new Map<string, OutboxBill>(batch.map((b) => [b.clientUuid, b]));
-    await db.transaction('rw', db.outbox, async () => {
+    await db.transaction('rw', db.outbox, db.counters, async () => {
       for (const result of results) {
-        if (!byId.has(result.clientUuid)) continue;
+        const bill = byId.get(result.clientUuid);
+        if (!bill) continue;
         if (result.status === 'refused') {
           await db.outbox.update(result.clientUuid, {
             status: 'refused',
             refusedCode: result.code ?? 'unknown',
           });
           outcome.refused++;
+        } else if (result.billNo && result.billNo !== bill.sale.billNo) {
+          await db.outbox.update(result.clientUuid, {
+            status: 'renumbered',
+            newBillNo: result.billNo,
+          });
+          // …-8384-000031: the next bill made here must not take this number again.
+          const [fiscalYear = '', seq = ''] = result.billNo.split('-').slice(-2);
+          await raiseCounter(db, bill.registerId, fiscalYear, Number(seq));
+          outcome.sent++;
         } else {
           await db.outbox.delete(result.clientUuid);
           outcome.sent++;

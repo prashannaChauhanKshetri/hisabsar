@@ -4,7 +4,13 @@ import { useSyncState } from '../sync-status';
 import { raiseCounter } from './bill-numbers';
 import { DeviceDb } from './db';
 import { retryDelay, SyncEngine } from './engine';
-import { saveSale, unsyncedQtyByVariant, type NewSale } from './outbox';
+import {
+  acceptNewNumber,
+  type NewSale,
+  outboxCounts,
+  saveSale,
+  unsyncedQtyByVariant,
+} from './outbox';
 import { pullCatalog, pushOutbox } from './sync';
 
 const SHOP: Shop = {
@@ -194,6 +200,32 @@ describe('pushing bills', () => {
     await saveSale(db, sale());
     await expect(pushOutbox(db, () => Promise.reject(new Error('offline')))).rejects.toThrow();
     expect(await db.outbox.where('status').equals('pending').count()).toBe(1);
+  });
+});
+
+describe('a bill that got a new number', () => {
+  it('stays until someone has seen it, and its new number is never used again here', async () => {
+    const bill = await saveSale(db, sale());
+    await pushOutbox(db, ({ sales }) =>
+      Promise.resolve({
+        results: sales.map((s) => ({
+          clientUuid: s.clientUuid,
+          status: 'saved',
+          billNo: 'FEM-R1-8384-000009',
+          code: null,
+        })),
+      }),
+    );
+    expect(await db.outbox.get(bill.clientUuid)).toMatchObject({
+      status: 'renumbered',
+      newBillNo: 'FEM-R1-8384-000009',
+    });
+    expect(await outboxCounts(db)).toEqual({ pending: 0, attention: 1 });
+    expect(await unsyncedQtyByVariant(db)).toEqual(new Map()); // the server counted its stock
+    expect((await saveSale(db, sale())).sale.seq).toBe(10);
+
+    await acceptNewNumber(db, bill.clientUuid);
+    expect(await outboxCounts(db)).toEqual({ pending: 1, attention: 0 });
   });
 });
 

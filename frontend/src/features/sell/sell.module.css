@@ -354,3 +354,23 @@
 .doneIcon {
   color: var(--hs-success);
 }
+
+/* ---- Bills not settled with the server ---- */
+
+.waiting {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.waiting li {
+  padding-block: var(--mantine-spacing-md);
+}
+
+.waiting li:first-child {
+  padding-top: 0;
+}
+
+.waiting li + li {
+  border-top: 1px solid var(--hs-border);
+}

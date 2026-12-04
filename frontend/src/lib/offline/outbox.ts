@@ -89,6 +89,7 @@ export async function saveSale(db: DeviceDb, input: NewSale): Promise<OutboxBill
 export async function unsyncedQtyByVariant(db: DeviceDb): Promise<Map<string, number>> {
   const sold = new Map<string, number>();
   await db.outbox.each((bill) => {
+    if (bill.status === 'renumbered') return; // the server has it, and its stock
     for (const line of bill.sale.lines) {
       sold.set(line.variantId, (sold.get(line.variantId) ?? 0) + line.qty);
     }
@@ -96,11 +97,27 @@ export async function unsyncedQtyByVariant(db: DeviceDb): Promise<Map<string, nu
   return sold;
 }
 
-/** For the sync badge: bills waiting to be sent, and bills the server refused. */
-export async function outboxCounts(db: DeviceDb): Promise<{ pending: number; refused: number }> {
-  const [pending, refused] = await Promise.all([
+/** For the sync badge: bills waiting to be sent, and bills someone must look at. */
+export async function outboxCounts(db: DeviceDb): Promise<{ pending: number; attention: number }> {
+  const [pending, attention] = await Promise.all([
     db.outbox.where('status').equals('pending').count(),
-    db.outbox.where('status').equals('refused').count(),
+    db.outbox.where('status').anyOf('refused', 'renumbered').count(),
   ]);
-  return { pending, refused };
+  return { pending, attention };
+}
+
+/** Send a refused bill again, e.g. after a product it needs was put back. */
+export async function retryBill(db: DeviceDb, clientUuid: string): Promise<void> {
+  await db.outbox.update(clientUuid, { status: 'pending', refusedCode: null });
+  outboxChanged();
+}
+
+/** Someone has seen the bill's new number. Only a bill the server has can leave this way. */
+export async function acceptNewNumber(db: DeviceDb, clientUuid: string): Promise<void> {
+  await db.outbox
+    .where('clientUuid')
+    .equals(clientUuid)
+    .and((bill) => bill.status === 'renumbered')
+    .delete();
+  outboxChanged();
 }

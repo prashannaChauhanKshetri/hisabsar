@@ -200,3 +200,14 @@ export function formatDate(
   if (display === 'bs') return formatBs(instant, options);
   return `${formatBs(instant, options)} (${formatAd(instant, options)})`;
 }
+
+const clock = new Intl.DateTimeFormat('en-GB', {
+  hour: '2-digit',
+  minute: '2-digit',
+  timeZone: NEPAL_TIME_ZONE,
+});
+
+/** The time in Nepal, e.g. 14:05. */
+export function formatTime(date: Date): string {
+  return clock.format(date);
+}

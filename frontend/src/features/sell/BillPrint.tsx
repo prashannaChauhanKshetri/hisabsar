@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import type { Shop } from '@/api/model';
 import { computeBill } from '@/lib/bill-maths';
-import { formatBs, NEPAL_TIME_ZONE } from '@/lib/calendar';
+import { formatBs, formatTime } from '@/lib/calendar';
 import { formatRupees } from '@/lib/money';
 import { usePreferences } from '@/lib/preferences';
 
@@ -15,21 +15,14 @@ import { localName } from './search';
 interface BillPrintProps {
   sale: CompletedSale;
   shop: Shop;
-  registerCode: string;
 }
-
-const clock = new Intl.DateTimeFormat('en-GB', {
-  hour: '2-digit',
-  minute: '2-digit',
-  timeZone: NEPAL_TIME_ZONE,
-});
 
 /**
  * The bill as the 80 mm printer receives it (plan §2a). With no VAT it is an Estimate that says it
  * is not a tax invoice; with VAT, a Tax invoice with the PAN/VAT number and the VAT line. Hidden on
  * screen; a portal into <body>, so the print CSS can hide everything else.
  */
-export function BillPrint({ sale, shop, registerCode }: BillPrintProps) {
+export function BillPrint({ sale, shop }: BillPrintProps) {
   const { t, i18n } = useTranslation();
   const nepaliDigits = usePreferences((s) => s.nepaliDigits);
   const { sale: bill } = sale.bill;
@@ -80,12 +73,12 @@ export function BillPrint({ sale, shop, registerCode }: BillPrintProps) {
                   nepaliDigits,
                 })}
                 {', '}
-                {clock.format(billedAt)}
+                {formatTime(billedAt)}
               </td>
             </tr>
             <tr>
               <td>{t('bill.counter')}</td>
-              <td className={classes.num}>{registerCode}</td>
+              <td className={classes.num}>{bill.billNo.split('-').at(-3)}</td>
             </tr>
           </tbody>
         </table>

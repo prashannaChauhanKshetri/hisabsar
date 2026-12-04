@@ -53,6 +53,24 @@ export const en = {
     syncing_one: '{{count}} bill syncing',
     syncing_other: '{{count}} bills syncing',
     failed: 'Sync failed — retrying',
+    attention_one: '{{count}} bill needs attention',
+    attention_other: '{{count}} bills need attention',
+  },
+  waiting: {
+    title: 'Bills to send',
+    noneTitle: 'Every bill is sent',
+    noneBody: 'Bills made on this device show here until the server has them.',
+    pending: 'Waiting to be sent. It goes by itself when the internet works.',
+    renumbered:
+      'It was printed as {{number}}, but another device had already used that number. Print it again for the customer.',
+    retry: 'Try again',
+    done: 'Done',
+    reason_bill_number_invalid: 'Not accepted: its number does not match this counter.',
+    reason_unknown_variant: 'Not accepted: an item on it is not in this shop.',
+    reason_invalid_discount: 'Not accepted: a discount on it is not valid.',
+    reason_totals_mismatch: 'Not accepted: its total does not match its items.',
+    reason_payments_mismatch: 'Not accepted: its payments do not match its total.',
+    reason_other: 'Not accepted by the server.',
   },
   auth: {
     title: 'Sign in',
@@ -91,6 +109,8 @@ export const en = {
   },
   userMenu: {
     logOut: 'Log out',
+    billsWaiting_one: '{{count}} bill is not sent yet. Connect to the internet, then log out.',
+    billsWaiting_other: '{{count}} bills are not sent yet. Connect to the internet, then log out.',
   },
   routeError: {
     shopNotFoundTitle: 'Shop not found',

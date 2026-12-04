@@ -36,8 +36,8 @@ import classes from './sell.module.css';
 export interface CompletedSale {
   bill: OutboxBill;
   changeNpr: number;
-  /** The cart as it was sold: names, sizes and colours for the printed bill. */
-  lines: CartLine[];
+  /** Names, sizes and colours for the printed bill, as they were sold. */
+  lines: Pick<CartLine, 'variantId' | 'name' | 'nameNe' | 'code' | 'size' | 'colour'>[];
 }
 
 interface CheckoutPanelProps {

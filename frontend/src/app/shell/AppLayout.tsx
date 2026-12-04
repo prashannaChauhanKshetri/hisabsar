@@ -3,7 +3,6 @@ import { useMediaQuery } from '@mantine/hooks';
 import type { ReactNode } from 'react';
 
 import { usePreferences } from '@/lib/preferences';
-import { SyncBadge } from '@/components/ui/SyncBadge';
 import { useSession } from '@/features/auth/session';
 import { useDevice } from '@/lib/device';
 
@@ -12,6 +11,7 @@ import { OfflineSync } from '../offline-sync';
 import { AppSpotlight } from './AppSpotlight';
 import { BottomTabs } from './BottomTabs';
 import { Sidebar } from './Sidebar';
+import { SyncButton } from './SyncButton';
 import { TopBar } from './TopBar';
 
 const HEADER_HEIGHT = 56;
@@ -48,7 +48,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
           shopName={shopName}
           logoUrl={logoUrl}
           registerCode={registerCode}
-          status={<SyncBadge />}
+          status={<SyncButton />}
         />
       </AppShell.Header>
       <Sidebar />

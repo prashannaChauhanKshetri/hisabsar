@@ -1,8 +1,0 @@
-/* Same footprint as the other top-bar icon buttons, so the row stays evenly spaced. */
-.icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2.125rem;
-  height: 2.125rem;
-}

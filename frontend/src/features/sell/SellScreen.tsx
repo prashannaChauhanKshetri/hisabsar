@@ -2,7 +2,6 @@ import { Center, Drawer, Loader, VisuallyHidden } from '@mantine/core';
 import { useHotkeys, useMediaQuery } from '@mantine/hooks';
 import { IconCloudDownload, IconDeviceDesktop, IconLock } from '@tabler/icons-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { flushSync } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 
 import type { SyncProduct, SyncVariant } from '@/api/model';
@@ -15,7 +14,6 @@ import { formatNpr } from '@/lib/money';
 import { deviceDb } from '@/lib/offline/db';
 import { usePreferences } from '@/lib/preferences';
 
-import { BillPrint } from './BillPrint';
 import { itemCount, useCart } from './cart-store';
 import { type BillState, CartPanel } from './CartPanel';
 import { CatalogPanel } from './CatalogPanel';
@@ -25,6 +23,7 @@ import { PhoneCartBar } from './PhoneCartBar';
 import { SaleDone } from './SaleDone';
 import { localName } from './search';
 import classes from './sell.module.css';
+import { useBillPrint } from './use-bill-print';
 import { type SellCatalog, useSellCatalog } from './use-sell-catalog';
 
 /** The Sell screen (plan §12.7.1): checks it can sell here, then shows the counter. */
@@ -90,14 +89,6 @@ function billOf(
   }
 }
 
-/** The bill's logo, loaded: printing at once would leave it out. Offline it may never come (1 s). */
-async function logoReady() {
-  const logo = document.querySelector<HTMLImageElement>('[data-print-root] img');
-  if (!logo) return;
-  const timeout = new Promise((resolve) => setTimeout(resolve, 1000));
-  await Promise.race([logo.decode().catch(() => undefined), timeout]);
-}
-
 function Counter({ catalog, register }: { catalog: SellCatalog; register: DeviceRegister }) {
   const { t, i18n } = useTranslation();
   const touch = useTouchMode();
@@ -118,7 +109,7 @@ function Counter({ catalog, register }: { catalog: SellCatalog; register: Device
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [done, setDone] = useState<CompletedSale | null>(null);
   const [saleCount, setSaleCount] = useState(0);
-  const [printing, setPrinting] = useState<CompletedSale | null>(null);
+  const { print, sheet } = useBillPrint(catalog.shop);
 
   const bill = useMemo(() => billOf(lines, billDiscount, catalog), [lines, billDiscount, catalog]);
   const count = itemCount(lines);
@@ -173,22 +164,6 @@ function Counter({ catalog, register }: { catalog: SellCatalog; register: Device
     if (!bill.amounts) return;
     setCartOpen(false);
     setCheckoutOpen(true);
-  };
-
-  /** Only the bill goes to the printer (see bill.module.css); it is taken away afterwards. */
-  const print = async (sale: CompletedSale) => {
-    flushSync(() => {
-      setPrinting(sale);
-    });
-    await logoReady();
-    window.addEventListener(
-      'afterprint',
-      () => {
-        setPrinting(null);
-      },
-      { once: true },
-    );
-    window.print();
   };
 
   const completed = (sale: CompletedSale) => {
@@ -319,7 +294,7 @@ function Counter({ catalog, register }: { catalog: SellCatalog; register: Device
           </Drawer.Body>
         </Drawer.Content>
       </Drawer.Root>
-      {printing && <BillPrint sale={printing} shop={catalog.shop} registerCode={register.code} />}
+      {sheet}
       <VisuallyHidden role="status" aria-live="polite">
         {announcement}
       </VisuallyHidden>

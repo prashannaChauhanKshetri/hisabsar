@@ -13,7 +13,7 @@ function WithSyncState({ pending, failed }: { pending: number; failed: boolean }
       useSyncState.setState({ pending: 0, failed: false });
     };
   }, [pending, failed]);
-  return <SyncBadge />;
+  return <SyncBadge onClick={() => undefined} />;
 }
 
 const meta: Meta<typeof WithSyncState> = {

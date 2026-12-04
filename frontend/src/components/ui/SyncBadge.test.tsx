@@ -13,13 +13,17 @@ function setBrowserOnline(online: boolean) {
 
 describe('syncStatusOf', () => {
   it.each([
-    [true, 0, false, 'online'],
-    [true, 3, false, 'syncing'],
-    [true, 3, true, 'failed'],
-    [false, 3, true, 'offline'], // offline explains everything else, so it wins
-  ] as const)('online=%s pending=%i failed=%s → %s', (online, pending, failed, expected) => {
-    expect(syncStatusOf(online, pending, failed)).toBe(expected);
-  });
+    [true, 0, false, 0, 'online'],
+    [true, 3, false, 0, 'syncing'],
+    [true, 3, true, 0, 'failed'],
+    [true, 3, true, 1, 'attention'],
+    [false, 3, true, 1, 'offline'], // offline explains everything else, so it wins
+  ] as const)(
+    'online=%s pending=%i failed=%s attention=%i → %s',
+    (online, pending, failed, attention, expected) => {
+      expect(syncStatusOf(online, { pending, failed, attention })).toBe(expected);
+    },
+  );
 });
 
 describe('SyncBadge', () => {
@@ -33,7 +37,7 @@ describe('SyncBadge', () => {
   function renderBadge() {
     render(
       <Providers env="test">
-        <SyncBadge />
+        <SyncBadge onClick={() => undefined} />
       </Providers>,
     );
     return screen.getByRole('status');
@@ -51,11 +55,11 @@ describe('SyncBadge', () => {
   it('counts bills waiting to sync, with correct plurals', () => {
     const badge = renderBadge();
     act(() => {
-      useSyncState.getState().setPending(1);
+      useSyncState.setState({ pending: 1 });
     });
     expect(badge).toHaveTextContent('1 bill syncing');
     act(() => {
-      useSyncState.getState().setPending(3);
+      useSyncState.setState({ pending: 3 });
     });
     expect(badge).toHaveTextContent('3 bills syncing');
   });

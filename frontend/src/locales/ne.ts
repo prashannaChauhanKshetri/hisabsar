@@ -57,6 +57,24 @@ export const ne: Messages<typeof en> = {
     syncing_one: '{{count}} बिल सिंक हुँदै',
     syncing_other: '{{count}} बिल सिंक हुँदै',
     failed: 'सिंक भएन — फेरि प्रयास हुँदै',
+    attention_one: '{{count}} बिल हेर्नुपर्छ',
+    attention_other: '{{count}} बिल हेर्नुपर्छ',
+  },
+  waiting: {
+    title: 'पठाउन बाँकी बिल',
+    noneTitle: 'सबै बिल पठाइसकियो',
+    noneBody: 'यो डिभाइसमा बनेका बिल सर्भरमा नपुगुन्जेल यहाँ देखिन्छन्।',
+    pending: 'पठाउन बाँकी। इन्टरनेट चलेपछि आफैँ जान्छ।',
+    renumbered:
+      'यो {{number}} नम्बरमा छापिएको थियो, तर त्यो नम्बर अर्को डिभाइसले पहिल्यै प्रयोग गरिसकेको थियो। ग्राहकका लागि फेरि छाप्नुहोस्।',
+    retry: 'फेरि प्रयास गर्नुहोस्',
+    done: 'भयो',
+    reason_bill_number_invalid: 'स्वीकार भएन: बिल नम्बर यो काउन्टरसँग मिलेन।',
+    reason_unknown_variant: 'स्वीकार भएन: यसको एउटा सामान यो पसलमा छैन।',
+    reason_invalid_discount: 'स्वीकार भएन: यसको छुट मिलेन।',
+    reason_totals_mismatch: 'स्वीकार भएन: जम्मा रकम सामानसँग मिलेन।',
+    reason_payments_mismatch: 'स्वीकार भएन: भुक्तानी जम्मा रकमसँग मिलेन।',
+    reason_other: 'सर्भरले स्वीकार गरेन।',
   },
   auth: {
     title: 'साइन इन',
@@ -95,6 +113,8 @@ export const ne: Messages<typeof en> = {
   },
   userMenu: {
     logOut: 'लग आउट',
+    billsWaiting_one: '{{count}} बिल पठाउन बाँकी छ। इन्टरनेट जोडेर लग आउट गर्नुहोस्।',
+    billsWaiting_other: '{{count}} बिल पठाउन बाँकी छन्। इन्टरनेट जोडेर लग आउट गर्नुहोस्।',
   },
   routeError: {
     shopNotFoundTitle: 'पसल भेटिएन',

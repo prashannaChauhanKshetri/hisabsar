@@ -4,30 +4,29 @@
 import { create } from 'zustand';
 
 interface SyncState {
-  /** Bills saved on this device and not yet confirmed by the server (refused ones included). */
+  /** Bills saved on this device and not yet sent. */
   pending: number;
-  /** Pushes keep failing and are being retried, or the server refused a bill. */
+  /** Bills someone must look at: refused by the server, or given a new number. */
+  attention: number;
+  /** Pushes keep failing and are being retried. */
   failed: boolean;
-  setPending: (pending: number) => void;
-  setFailed: (failed: boolean) => void;
 }
 
-export const useSyncState = create<SyncState>()((set) => ({
+export const useSyncState = create<SyncState>()(() => ({
   pending: 0,
+  attention: 0,
   failed: false,
-  setPending: (pending) => {
-    set({ pending });
-  },
-  setFailed: (failed) => {
-    set({ failed });
-  },
 }));
 
-export type SyncStatus = 'online' | 'offline' | 'syncing' | 'failed';
+export type SyncStatus = 'online' | 'offline' | 'syncing' | 'failed' | 'attention';
 
-/** One status, in priority order: offline beats failed beats syncing beats online. */
-export function syncStatusOf(online: boolean, pending: number, failed: boolean): SyncStatus {
+/** One status, most important first: offline explains everything else, so it wins. */
+export function syncStatusOf(
+  online: boolean,
+  { pending, attention, failed }: SyncState,
+): SyncStatus {
   if (!online) return 'offline';
+  if (attention > 0) return 'attention';
   if (failed) return 'failed';
   return pending > 0 ? 'syncing' : 'online';
 }

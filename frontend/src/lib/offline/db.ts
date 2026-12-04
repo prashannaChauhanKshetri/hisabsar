@@ -23,16 +23,22 @@ export interface BillCounter {
   lastSeq: number;
 }
 
-export type OutboxStatus = 'pending' | 'refused';
+/**
+ * - `pending`: waiting to be sent;
+ * - `refused`: the server said no; the bill stays here, marked "needs attention";
+ * - `renumbered`: on the server, under a new number; the customer's paper has the old one.
+ */
+export type OutboxStatus = 'pending' | 'refused' | 'renumbered';
 
 /** A bill made on this device, kept until the server confirms it. Never dropped silently. */
 export interface OutboxBill {
   clientUuid: string;
   registerId: string;
   sale: SaleInRequest;
-  /** `refused`: the server said no; the bill stays here, marked "needs attention". */
   status: OutboxStatus;
   refusedCode: string | null;
+  /** Set when `renumbered`: the number the bill has now. */
+  newBillNo?: string;
   /** When it was saved on the device (ISO); bills are pushed in this order. */
   createdAt: string;
 }

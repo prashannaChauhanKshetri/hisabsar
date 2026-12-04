@@ -106,11 +106,10 @@ export class SyncEngine {
     }
   }
 
-  /** Waiting bills, and "failed" while a push keeps failing or the server refused a bill. */
+  /** Bills waiting, bills to look at, and "failed" while a push keeps failing. */
   private readonly report = async (): Promise<void> => {
-    const { pending, refused } = await outboxCounts(this.deps.db);
-    const { setPending, setFailed } = useSyncState.getState();
-    setPending(pending + refused);
-    setFailed(refused > 0 || (this.failures > 0 && this.deps.isOnline()));
+    const { pending, attention } = await outboxCounts(this.deps.db);
+    const failed = this.failures > 0 && this.deps.isOnline();
+    useSyncState.setState({ pending, attention, failed });
   };
 }

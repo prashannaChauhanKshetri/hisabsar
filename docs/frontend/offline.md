@@ -20,12 +20,14 @@ Billing never waits for the network.
 | `app/app-updates.tsx`, `VitePWA` in `vite.config.ts` | The built app's files stay on the device, so it opens with no internet. A new version waits for someone to press **Update** |
 | `features/auth/remembered-session.ts` | Who was logged in, so Sell opens offline, for 12 hours after the server last answered |
 
+| `features/sell/WaitingBills.tsx`, opened by `app/shell/SyncButton.tsx` | Press the sync icon: bills not settled with the server, why, and what to do |
+
 ## Why it is built this way
 
 - **Saved first, sent later.** A bill is complete the moment it is in the outbox; the push is
   bookkeeping. Each bill leaves the outbox only once the server confirms it (saved or duplicate).
-- **Refused bills are kept, never dropped.** They stay with the server's reason (`totals_mismatch`,
-  `bill_number_taken`, …) and count in the badge as failed until someone deals with them (1C.6).
+- **Refused bills are kept, never dropped.** They stay with the server's reason (`totals_mismatch`, …)
+  and the badge says they need attention. The list offers **Try again** and **Print**, never delete.
 - **Bill numbers come from the device** so it can bill offline. After a pull the device keeps the
   higher of its own counter and the server's, so a wiped device never reuses a number.
 - **One transaction per pulled page,** stored with its cursor, so a pull cut off half way resumes
@@ -55,7 +57,8 @@ Billing never waits for the network.
 - **Does `make phone` open offline?** No. Browsers keep an app on the device only when they trust its
   certificate, and `make phone` uses a home-made one.
 
-- **What if two devices are set to the same counter?** The server refuses the second bill with a
-  number it already has (`bill_number_taken`); that bill shows as needing attention.
-- **What if the browser's storage is cleared with bills waiting?** They are lost. Logging out will be
-  blocked while bills wait, and Settings will show the count (plan §5).
+- **What if two devices are set to the same counter?** Both can print the same number while offline. The
+  second bill to arrive gets the next free number (`Sale.printed_bill_no` keeps the old one), and the
+  device asks for a reprint.
+- **What if the browser's storage is cleared with bills waiting?** They are lost. Logging out is
+  blocked while bills wait to be sent. A refused bill does not block it: it stays on the device.

@@ -3,7 +3,6 @@ import { IconArrowLeft } from '@tabler/icons-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { SyncBadge } from '@/components/ui/SyncBadge';
 import { useSession } from '@/features/auth/session';
 import { useDevice } from '@/lib/device';
 
@@ -11,6 +10,7 @@ import { OfflineSync } from '../offline-sync';
 import { useTouchMode } from '../touch-mode';
 
 import { RouterActionIcon } from '@/components/ui/RouterLinks';
+import { SyncButton } from './SyncButton';
 import { TopBar } from './TopBar';
 
 /**
@@ -30,7 +30,7 @@ export function SellLayout({ children }: { children: ReactNode }) {
           shopName={shopName}
           logoUrl={logoUrl}
           registerCode={registerCode}
-          status={<SyncBadge />}
+          status={<SyncButton />}
           leading={
             <Tooltip label={t('nav.backHome')}>
               <RouterActionIcon to="/" variant="subtle" color="teal" aria-label={t('nav.backHome')}>
