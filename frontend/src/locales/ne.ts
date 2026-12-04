@@ -476,6 +476,7 @@ export const ne: Messages<typeof en> = {
     estimate: 'अनुमान',
     notTaxInvoice: 'यो कर बिजक होइन',
     taxInvoice: 'कर बिजक',
+    copy: 'प्रतिलिपि',
     number: 'बिल नं.',
     date: 'मिति',
     counter: 'काउन्टर',

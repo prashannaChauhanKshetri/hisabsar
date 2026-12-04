@@ -6,12 +6,12 @@ import { useTranslation } from 'react-i18next';
 import { hs } from '@/app/tokens';
 import { MoneyText } from '@/components/ui/MoneyText';
 import type { LineAmounts } from '@/lib/bill-maths';
+import { localName } from '@/lib/local-name';
 import { formatNpr } from '@/lib/money';
 import { usePreferences } from '@/lib/preferences';
 
 import { type CartLine, MAX_QTY, useCart } from './cart-store';
 import { DiscountPopover } from './DiscountPopover';
-import { localName } from './search';
 import classes from './sell.module.css';
 import { Thumb } from './Thumb';
 

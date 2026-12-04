@@ -3,10 +3,10 @@ import { useTranslation } from 'react-i18next';
 
 import type { SyncProduct, SyncVariant } from '@/api/model';
 import { hs } from '@/app/tokens';
+import { localName } from '@/lib/local-name';
 import { formatNpr, formatRupees } from '@/lib/money';
 import { usePreferences } from '@/lib/preferences';
 
-import { localName } from './search';
 import classes from './sell.module.css';
 import { Thumb } from './Thumb';
 

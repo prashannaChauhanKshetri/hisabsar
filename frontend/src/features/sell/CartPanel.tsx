@@ -20,6 +20,7 @@ import { MoneyText } from '@/components/ui/MoneyText';
 import type { BillAmounts, BillMathsErrorCode } from '@/lib/bill-maths';
 import { NEPAL_TIME_ZONE } from '@/lib/calendar';
 import { toNepaliDigits } from '@/lib/digits';
+import { localName } from '@/lib/local-name';
 import { formatNpr } from '@/lib/money';
 import { usePreferences } from '@/lib/preferences';
 
@@ -27,7 +28,6 @@ import { itemCount, useCart } from './cart-store';
 import { CartLineRow } from './CartLineRow';
 import { DiscountPopover } from './DiscountPopover';
 import type { Held } from './holds';
-import { localName } from './search';
 import classes from './sell.module.css';
 
 export interface BillState {

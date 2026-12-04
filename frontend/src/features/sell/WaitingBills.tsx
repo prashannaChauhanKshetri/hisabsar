@@ -5,16 +5,17 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useTranslation } from 'react-i18next';
 
 import { hs } from '@/app/tokens';
+import type { PrintedBill } from '@/components/ui/BillPrint';
 import { DateText } from '@/components/ui/DateText';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { MoneyText } from '@/components/ui/MoneyText';
+import { useBillPrint } from '@/components/ui/use-bill-print';
 import { formatTime } from '@/lib/calendar';
 import { deviceDb, type OutboxBill } from '@/lib/offline/db';
 import { acceptNewNumber, retryBill } from '@/lib/offline/outbox';
 
-import type { CompletedSale } from './CheckoutPanel';
+import { printedBill } from './printed-bill';
 import classes from './sell.module.css';
-import { useBillPrint } from './use-bill-print';
 
 /** What the server can say about a refused bill, in plain words (locales: waiting.reason_…). */
 const REASONS = [
@@ -30,10 +31,10 @@ function reasonOf(code: string | null) {
 }
 
 /** The bill as it was sold, with the item names this device knows and the number it has now. */
-async function toPrint(bill: OutboxBill): Promise<CompletedSale> {
+async function toPrint(bill: OutboxBill): Promise<PrintedBill> {
   const variants = await deviceDb.variants.bulkGet(bill.sale.lines.map((l) => l.variantId));
   const products = await deviceDb.products.bulkGet(variants.map((v) => v?.productId ?? ''));
-  return {
+  return printedBill({
     bill: { ...bill, sale: { ...bill.sale, billNo: bill.newBillNo ?? bill.sale.billNo } },
     changeNpr: bill.sale.payments.reduce(
       (change, p) => change + (p.tenderedNpr ?? p.amountNpr) - p.amountNpr,
@@ -47,7 +48,7 @@ async function toPrint(bill: OutboxBill): Promise<CompletedSale> {
       const { size, colour } = variant;
       return [{ variantId: line.variantId, name, nameNe, code, size, colour }];
     }),
-  };
+  });
 }
 
 /**

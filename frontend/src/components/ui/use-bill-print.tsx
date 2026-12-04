@@ -3,8 +3,7 @@ import { flushSync } from 'react-dom';
 
 import type { Shop } from '@/api/model';
 
-import { BillPrint } from './BillPrint';
-import type { CompletedSale } from './CheckoutPanel';
+import { BillPrint, type PrintedBill } from './BillPrint';
 
 /** The bill's logo, loaded: printing at once would leave it out. Offline it may never come (1 s). */
 async function logoReady() {
@@ -16,11 +15,11 @@ async function logoReady() {
 
 /** Print a bill. Render `sheet` anywhere: only it goes to the printer (bill.module.css). */
 export function useBillPrint(shop: Shop | undefined) {
-  const [printing, setPrinting] = useState<CompletedSale | null>(null);
+  const [printing, setPrinting] = useState<PrintedBill | null>(null);
 
-  const print = async (sale: CompletedSale) => {
+  const print = async (bill: PrintedBill) => {
     flushSync(() => {
-      setPrinting(sale);
+      setPrinting(bill);
     });
     await logoReady();
     window.addEventListener(
@@ -33,6 +32,6 @@ export function useBillPrint(shop: Shop | undefined) {
     window.print();
   };
 
-  const sheet = printing && shop ? <BillPrint sale={printing} shop={shop} /> : null;
+  const sheet = printing && shop ? <BillPrint bill={printing} shop={shop} /> : null;
   return { print, sheet };
 }

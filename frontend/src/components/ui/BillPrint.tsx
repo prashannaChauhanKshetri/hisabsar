@@ -2,18 +2,42 @@ import { Fragment } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 
-import type { Shop } from '@/api/model';
-import { computeBill } from '@/lib/bill-maths';
+import type { PaymentMethod, Shop, VatMode } from '@/api/model';
 import { formatBs, formatTime } from '@/lib/calendar';
+import { localName } from '@/lib/local-name';
 import { formatRupees } from '@/lib/money';
 import { usePreferences } from '@/lib/preferences';
 
 import classes from './bill.module.css';
-import type { CompletedSale } from './CheckoutPanel';
-import { localName } from './search';
+
+/** What a bill shows, as it was sold: from this device (Sell) or from the server (Bills). */
+export interface PrintedBill {
+  billNo: string;
+  billedAt: string;
+  vatMode: VatMode;
+  vatRateBp: number;
+  lines: {
+    name: string;
+    nameNe: string;
+    code: string;
+    size: string;
+    colour: string;
+    qty: number;
+    unitPriceNpr: number;
+    lineDiscountNpr: number;
+  }[];
+  subtotalNpr: number;
+  discountNpr: number;
+  vatNpr: number;
+  totalNpr: number;
+  payments: { method: PaymentMethod; amountNpr: number; tenderedNpr?: number | null }[];
+  changeNpr: number;
+  /** Printed again later, from Bills. */
+  copy?: boolean;
+}
 
 interface BillPrintProps {
-  sale: CompletedSale;
+  bill: PrintedBill;
   shop: Shop;
 }
 
@@ -22,18 +46,9 @@ interface BillPrintProps {
  * is not a tax invoice; with VAT, a Tax invoice with the PAN/VAT number and the VAT line. Hidden on
  * screen; a portal into <body>, so the print CSS can hide everything else.
  */
-export function BillPrint({ sale, shop }: BillPrintProps) {
+export function BillPrint({ bill, shop }: BillPrintProps) {
   const { t, i18n } = useTranslation();
   const nepaliDigits = usePreferences((s) => s.nepaliDigits);
-  const { sale: bill } = sale.bill;
-  const amounts = computeBill(
-    bill.lines.map((l) => ({ ...l, discount: l.discount ?? null })),
-    {
-      billDiscount: bill.billDiscount ?? null,
-      vatMode: bill.vatMode,
-      vatRateBp: bill.vatRateBp,
-    },
-  );
   const rupees = (npr: number) => formatRupees(npr, { nepaliDigits });
   const billedAt = new Date(bill.billedAt);
   const vatOn = bill.vatMode !== 'none';
@@ -58,6 +73,7 @@ export function BillPrint({ sale, shop }: BillPrintProps) {
         <div className={classes.center}>
           <div className={classes.kind}>{vatOn ? t('bill.taxInvoice') : t('bill.estimate')}</div>
           {!vatOn && <div className={classes.muted}>{t('bill.notTaxInvoice')}</div>}
+          {bill.copy && <div className={classes.kind}>{t('bill.copy')}</div>}
         </div>
         <table className={classes.pairs}>
           <tbody>
@@ -96,33 +112,27 @@ export function BillPrint({ sale, shop }: BillPrintProps) {
             </tr>
           </thead>
           <tbody>
-            {bill.lines.map((line, i) => {
-              const item = sale.lines.find((l) => l.variantId === line.variantId);
-              const lineAmounts = amounts.lines[i];
-              return (
-                <Fragment key={line.variantId}>
-                  <tr>
-                    <td colSpan={4} className={classes.itemName}>
-                      {item
-                        ? `${localName(item, i18n.language)} (${item.size}, ${item.colour}) ${item.code}`
-                        : line.variantId}
-                    </td>
+            {bill.lines.map((line, i) => (
+              <Fragment key={i}>
+                <tr>
+                  <td colSpan={4} className={classes.itemName}>
+                    {localName(line, i18n.language)} ({line.size}, {line.colour}) {line.code}
+                  </td>
+                </tr>
+                <tr>
+                  <td />
+                  <td className={classes.num}>{rupees(line.qty)}</td>
+                  <td className={classes.num}>{rupees(line.unitPriceNpr)}</td>
+                  <td className={classes.num}>{rupees(line.unitPriceNpr * line.qty)}</td>
+                </tr>
+                {line.lineDiscountNpr > 0 && (
+                  <tr className={classes.muted}>
+                    <td colSpan={3}>{t('bill.lineDiscount')}</td>
+                    <td className={classes.num}>−{rupees(line.lineDiscountNpr)}</td>
                   </tr>
-                  <tr>
-                    <td />
-                    <td className={classes.num}>{rupees(line.qty)}</td>
-                    <td className={classes.num}>{rupees(line.unitPriceNpr)}</td>
-                    <td className={classes.num}>{rupees(lineAmounts?.grossNpr ?? 0)}</td>
-                  </tr>
-                  {lineAmounts && lineAmounts.lineDiscountNpr > 0 && (
-                    <tr className={classes.muted}>
-                      <td colSpan={3}>{t('bill.lineDiscount')}</td>
-                      <td className={classes.num}>−{rupees(lineAmounts.lineDiscountNpr)}</td>
-                    </tr>
-                  )}
-                </Fragment>
-              );
-            })}
+                )}
+              </Fragment>
+            ))}
           </tbody>
         </table>
 
@@ -131,12 +141,12 @@ export function BillPrint({ sale, shop }: BillPrintProps) {
           <tbody>
             <tr>
               <td>{t('bill.subtotal')}</td>
-              <td className={classes.num}>{rupees(amounts.subtotalNpr)}</td>
+              <td className={classes.num}>{rupees(bill.subtotalNpr)}</td>
             </tr>
-            {amounts.discountNpr > 0 && (
+            {bill.discountNpr > 0 && (
               <tr>
                 <td>{t('bill.discount')}</td>
-                <td className={classes.num}>−{rupees(amounts.discountNpr)}</td>
+                <td className={classes.num}>−{rupees(bill.discountNpr)}</td>
               </tr>
             )}
             {vatOn && (
@@ -146,12 +156,12 @@ export function BillPrint({ sale, shop }: BillPrintProps) {
                     ? t('bill.vatIncluded', { rate: vatRate })
                     : t('bill.vat', { rate: vatRate })}
                 </td>
-                <td className={classes.num}>{rupees(amounts.vatNpr)}</td>
+                <td className={classes.num}>{rupees(bill.vatNpr)}</td>
               </tr>
             )}
             <tr className={classes.total}>
               <td>{t('bill.total')}</td>
-              <td className={classes.num}>NPR {rupees(amounts.totalNpr)}</td>
+              <td className={classes.num}>NPR {rupees(bill.totalNpr)}</td>
             </tr>
           </tbody>
         </table>
@@ -171,10 +181,10 @@ export function BillPrint({ sale, shop }: BillPrintProps) {
                 <td className={classes.num}>{rupees(qr.amountNpr)}</td>
               </tr>
             )}
-            {sale.changeNpr > 0 && (
+            {bill.changeNpr > 0 && (
               <tr>
                 <td>{t('bill.change')}</td>
-                <td className={classes.num}>{rupees(sale.changeNpr)}</td>
+                <td className={classes.num}>{rupees(bill.changeNpr)}</td>
               </tr>
             )}
           </tbody>

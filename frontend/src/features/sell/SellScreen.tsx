@@ -8,8 +8,10 @@ import type { SyncProduct, SyncVariant } from '@/api/model';
 import { useTouchMode } from '@/app/touch-mode';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { RouterButton } from '@/components/ui/RouterLinks';
+import { useBillPrint } from '@/components/ui/use-bill-print';
 import { BillMathsError, computeBill } from '@/lib/bill-maths';
 import { type DeviceRegister, useDevice } from '@/lib/device';
+import { localName } from '@/lib/local-name';
 import { formatNpr } from '@/lib/money';
 import { deviceDb } from '@/lib/offline/db';
 import { usePreferences } from '@/lib/preferences';
@@ -20,10 +22,9 @@ import { CatalogPanel } from './CatalogPanel';
 import { CheckoutPanel, type CompletedSale } from './CheckoutPanel';
 import { holdCart, pruneHolds, recallCart, useHeldCarts } from './holds';
 import { PhoneCartBar } from './PhoneCartBar';
+import { printedBill } from './printed-bill';
 import { SaleDone } from './SaleDone';
-import { localName } from './search';
 import classes from './sell.module.css';
-import { useBillPrint } from './use-bill-print';
 import { type SellCatalog, useSellCatalog } from './use-sell-catalog';
 
 /** The Sell screen (plan §12.7.1): checks it can sell here, then shows the counter. */
@@ -169,7 +170,7 @@ function Counter({ catalog, register }: { catalog: SellCatalog; register: Device
   const completed = (sale: CompletedSale) => {
     setDone(sale);
     clear();
-    if (autoPrint) void print(sale);
+    if (autoPrint) void print(printedBill(sale));
   };
 
   const backToCart = () => {
@@ -273,7 +274,7 @@ function Counter({ catalog, register }: { catalog: SellCatalog; register: Device
               <SaleDone
                 sale={done}
                 onPrint={() => {
-                  void print(done);
+                  void print(printedBill(done));
                 }}
                 onNewSale={newSale}
               />

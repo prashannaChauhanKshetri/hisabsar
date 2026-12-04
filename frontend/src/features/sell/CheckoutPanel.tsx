@@ -22,6 +22,7 @@ import { MoneyInput } from '@/components/ui/MoneyInput';
 import { MoneyText } from '@/components/ui/MoneyText';
 import type { BillAmounts, Discount } from '@/lib/bill-maths';
 import type { DeviceRegister } from '@/lib/device';
+import { localName } from '@/lib/local-name';
 import { formatNpr } from '@/lib/money';
 import { deviceDb, type OutboxBill } from '@/lib/offline/db';
 import { saveSale } from '@/lib/offline/outbox';
@@ -30,7 +31,6 @@ import { usePreferences } from '@/lib/preferences';
 import { type CartLine, itemCount } from './cart-store';
 import { Keypad } from './Keypad';
 import { type PaymentDraft, quickAmounts, settle } from './payment';
-import { localName } from './search';
 import classes from './sell.module.css';
 
 export interface CompletedSale {

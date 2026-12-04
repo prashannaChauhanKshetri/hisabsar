@@ -476,6 +476,7 @@ export const en = {
     estimate: 'Estimate',
     notTaxInvoice: 'This is not a tax invoice',
     taxInvoice: 'Tax invoice',
+    copy: 'Copy',
     number: 'Bill No.',
     date: 'Date',
     counter: 'Counter',

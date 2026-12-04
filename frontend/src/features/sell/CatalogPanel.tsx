@@ -6,9 +6,10 @@ import { useTranslation } from 'react-i18next';
 import type { SyncProduct, SyncVariant } from '@/api/model';
 import { hs } from '@/app/tokens';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { localName } from '@/lib/local-name';
 
 import { ProductTile } from './ProductTile';
-import { localName, matchProducts, MAX_RESULTS, variantByBarcode } from './search';
+import { matchProducts, MAX_RESULTS, variantByBarcode } from './search';
 import { ScanDialog, type ScanResult } from './ScanDialog';
 import classes from './sell.module.css';
 import type { SellCatalog } from './use-sell-catalog';

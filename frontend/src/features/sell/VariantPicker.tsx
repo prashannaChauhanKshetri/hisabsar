@@ -5,9 +5,9 @@ import { useTranslation } from 'react-i18next';
 import type { SyncOption, SyncProduct, SyncVariant } from '@/api/model';
 import { hs } from '@/app/tokens';
 import { MoneyText } from '@/components/ui/MoneyText';
+import { localName } from '@/lib/local-name';
 import { inShopOrder } from '@/lib/option-order';
 
-import { localName } from './search';
 import classes from './sell.module.css';
 
 interface VariantPickerProps {
