@@ -35,6 +35,8 @@ export interface PrintedBill {
   /** Printed again later, from Bills. */
   copy?: boolean;
   cancelled?: boolean;
+  /** A slip for items taken back from this bill. */
+  returnOf?: string;
 }
 
 interface BillProps {
@@ -81,17 +83,25 @@ export function BillPaper({ bill, shop }: BillProps) {
 
       <hr className={classes.rule} />
       <div className={classes.center}>
-        <div className={classes.kind}>{vatOn ? t('bill.taxInvoice') : t('bill.estimate')}</div>
-        {!vatOn && <div className={classes.muted}>{t('bill.notTaxInvoice')}</div>}
+        <div className={classes.kind}>
+          {bill.returnOf ? t('bill.return') : vatOn ? t('bill.taxInvoice') : t('bill.estimate')}
+        </div>
+        {!vatOn && !bill.returnOf && <div className={classes.muted}>{t('bill.notTaxInvoice')}</div>}
         {bill.cancelled && <div className={classes.kind}>{t('bill.cancelled')}</div>}
         {bill.copy && <div className={classes.kind}>{t('bill.copy')}</div>}
       </div>
       <table className={classes.pairs}>
         <tbody>
           <tr>
-            <td>{t('bill.number')}</td>
+            <td>{bill.returnOf ? t('bill.returnNumber') : t('bill.number')}</td>
             <td className={classes.num}>{bill.billNo}</td>
           </tr>
+          {bill.returnOf && (
+            <tr>
+              <td>{t('bill.number')}</td>
+              <td className={classes.num}>{bill.returnOf}</td>
+            </tr>
+          )}
           <tr>
             <td>{t('bill.date')}</td>
             <td className={classes.num}>
@@ -171,7 +181,7 @@ export function BillPaper({ bill, shop }: BillProps) {
             </tr>
           )}
           <tr className={classes.total}>
-            <td>{t('bill.total')}</td>
+            <td>{bill.returnOf ? t('bill.givenBack') : t('bill.total')}</td>
             <td className={classes.num}>NPR {rupees(bill.totalNpr)}</td>
           </tr>
         </tbody>

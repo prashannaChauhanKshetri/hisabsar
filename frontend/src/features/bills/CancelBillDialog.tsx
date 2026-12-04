@@ -1,13 +1,4 @@
-import {
-  Button,
-  Checkbox,
-  Group,
-  Modal,
-  SegmentedControl,
-  Stack,
-  Text,
-  TextInput,
-} from '@mantine/core';
+import { Button, Group, Modal, Stack, Text, TextInput } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -15,19 +6,14 @@ import { useTranslation } from 'react-i18next';
 
 import { getSalesListQueryKey, getSalesRetrieveQueryKey, useSalesCancel } from '@/api/hisabsar';
 import type { PaymentMethod, SaleDetail } from '@/api/model';
-import { hs } from '@/app/tokens';
 import { ErrorAlert } from '@/components/ui/ErrorAlert';
-import { formatNpr } from '@/lib/money';
-import { usePreferences } from '@/lib/preferences';
 
-/** `paid`: each part goes back the way it came. Only a split bill needs that choice. */
-type RefundChoice = 'paid' | PaymentMethod;
+import { type RefundChoice, RefundFields } from './RefundFields';
 
 /** Cancel a whole bill: why, and how the money goes back (plan 1D.2). */
 export function CancelBillDialog({ sale, onClose }: { sale: SaleDetail; onClose: () => void }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
-  const nepaliDigits = usePreferences((s) => s.nepaliDigits);
   const cancel = useSalesCancel();
   const [reason, setReason] = useState('');
   const [refund, setRefund] = useState<RefundChoice>(
@@ -35,7 +21,6 @@ export function CancelBillDialog({ sale, onClose }: { sale: SaleDetail; onClose:
   );
   const [qrSent, setQrSent] = useState(false);
 
-  const npr = (amount: number) => formatNpr(amount, { nepaliDigits });
   const back = (method: PaymentMethod) =>
     refund === 'paid'
       ? (sale.payments.find((p) => p.method === method)?.amountNpr ?? 0)
@@ -91,42 +76,16 @@ export function CancelBillDialog({ sale, onClose }: { sale: SaleDetail; onClose:
             }}
           />
           {sale.totalNpr > 0 && (
-            <div>
-              <Text size="sm" fw={500} mb={4} id="refund-label">
-                {t('bills.refund')}
-              </Text>
-              <SegmentedControl
-                fullWidth
-                aria-labelledby="refund-label"
-                data={choices.map((value) => ({
-                  value,
-                  label: value === 'paid' ? t('bills.refundAsPaid') : t(`bills.${value}`),
-                }))}
-                value={refund}
-                onChange={(value) => {
-                  setRefund(value);
-                  setQrSent(false);
-                }}
-              />
-              {cash > 0 && (
-                <Text size="sm" mt="sm" c={hs('text')}>
-                  {t('bills.giveCash', { amount: npr(cash) })}
-                </Text>
-              )}
-              {qr > 0 && (
-                <Checkbox
-                  mt="sm"
-                  size="lg"
-                  iconColor={hs('onPrimary')}
-                  label={t('bills.qrSent', { amount: npr(qr) })}
-                  description={t('bills.qrSentHelp')}
-                  checked={qrSent}
-                  onChange={(e) => {
-                    setQrSent(e.currentTarget.checked);
-                  }}
-                />
-              )}
-            </div>
+            <RefundFields
+              choices={choices}
+              disabled={cancel.isPending}
+              value={refund}
+              onChange={setRefund}
+              cashNpr={cash}
+              qrNpr={qr}
+              qrSent={qrSent}
+              onQrSent={setQrSent}
+            />
           )}
           {cancel.error && <ErrorAlert>{t(`errors.${cancel.error.code}`)}</ErrorAlert>}
           <Group justify="flex-end" gap="sm">

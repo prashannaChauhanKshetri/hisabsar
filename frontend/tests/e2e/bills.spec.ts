@@ -139,3 +139,66 @@ test('cancel a bill: it stays in the list, marked, with its number', async ({ pa
   await page.getByRole('textbox', { name: /^Search by name/ }).fill(code);
   await expect(page.getByRole('listitem').filter({ hasText: code })).toContainText('2 in stock');
 });
+
+test('take an item back: the money, the stock and a slip', async ({ page }) => {
+  test.slow();
+  const { billNo, code, name } = await sellNew(page);
+
+  await page.goto('/bills');
+  const row = page.getByRole('button', { name: new RegExp(billNo) });
+  await row.click();
+  const bill = page.getByRole('dialog', { name: billNo, exact: true });
+  await bill.getByRole('button', { name: 'Return items' }).click();
+
+  const dialog = page.getByRole('dialog', { name: `Return from ${billNo}` });
+  const confirm = dialog.getByRole('button', { name: 'Take back' });
+  await expect(dialog.getByText('Sold today.')).toBeVisible();
+  await expect(confirm).toBeDisabled();
+  const more = dialog.getByRole('button', { name: `One more ${name}` });
+  await more.click();
+  await expect(more).toBeDisabled(); // only one was sold
+  await expect(dialog.getByText('Give the customer NPR 1,000 in cash.')).toBeVisible();
+  await dialog.getByRole('checkbox', { name: 'Damaged' }).check();
+  await screenshot(page, 'bill-return');
+  await expectNoSeriousA11yIssues(page);
+  if (isTouch()) expect(await controlsBelowTouchSize(page, '[role=dialog]')).toEqual([]);
+
+  // The answer is lost: the choices stay as sent, and pressing again does not return it twice.
+  await page.route('**/returns', async (route) => {
+    await route.fetch();
+    await route.abort();
+  });
+  await confirm.click();
+  await expect(dialog.getByRole('alert')).toBeVisible();
+  await expect(dialog.getByRole('checkbox', { name: 'Damaged' })).toBeDisabled();
+  await page.unroute('**/returns');
+  await confirm.click();
+
+  await expect(dialog).toBeHidden();
+  await expect(bill.getByText(/^\S+-R\d{6}$/)).toHaveCount(1);
+  await expect(bill.getByRole('button', { name: 'Return items' })).toBeHidden();
+  await expect(bill.getByRole('button', { name: 'Cancel bill' })).toBeHidden();
+  await screenshot(page, 'bill-returned');
+  await expectNoSeriousA11yIssues(page);
+  if (isTouch()) expect(await controlsBelowTouchSize(page, '[role=dialog]')).toEqual([]);
+
+  await page.evaluate(() => {
+    window.print = () => undefined;
+  });
+  await bill.getByRole('button', { name: 'Print slip' }).click();
+  await page.emulateMedia({ media: 'print' });
+  const sheet = page.locator('[data-print-root]');
+  await expect(sheet).toContainText('Return No.');
+  await expect(sheet).toContainText('Given back');
+  await screenshot(page, 'bill-return-print');
+  await page.emulateMedia({ media: 'screen' });
+
+  await bill.getByRole('button', { name: 'Close' }).click();
+  await expect(row).toContainText('Returned NPR 1,000');
+  await screenshot(page, 'bills-returned');
+
+  // Damaged, so it does not go back on the shelf: 1 left of 2.
+  await page.goto('/products');
+  await page.getByRole('textbox', { name: /^Search by name/ }).fill(code);
+  await expect(page.getByRole('listitem').filter({ hasText: code })).toContainText('1 in stock');
+});

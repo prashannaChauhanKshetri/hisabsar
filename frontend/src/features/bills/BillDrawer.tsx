@@ -1,4 +1,4 @@
-import { Button, Drawer, Skeleton, Stack, Text } from '@mantine/core';
+import { Button, Drawer, Group, Skeleton, Stack, Text } from '@mantine/core';
 import { IconPrinter } from '@tabler/icons-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { useSalesRetrieve } from '@/api/hisabsar';
 import type { SaleDetail } from '@/api/model';
 import { hs } from '@/app/tokens';
-import { BillPaper, type PrintedBill } from '@/components/ui/BillPrint';
+import { BillPaper } from '@/components/ui/BillPrint';
 import { DateText } from '@/components/ui/DateText';
 import { ErrorAlert } from '@/components/ui/ErrorAlert';
 import { MoneyText } from '@/components/ui/MoneyText';
@@ -14,33 +14,25 @@ import { useBillPrint } from '@/components/ui/use-bill-print';
 
 import classes from './bills.module.css';
 import { CancelBillDialog } from './CancelBillDialog';
-
-function printedBill(sale: SaleDetail): PrintedBill {
-  return {
-    ...sale,
-    lines: sale.lines.map((line) => ({
-      ...line,
-      name: line.productName,
-      nameNe: line.productNameNe,
-      code: line.productCode,
-    })),
-    changeNpr: sale.payments.reduce((sum, p) => sum + p.changeNpr, 0),
-    cancelled: sale.status === 'CANCELLED',
-  };
-}
+import { printedBill, returnSlip } from './printed';
+import { ReturnDialog } from './ReturnDialog';
 
 interface BillDrawerProps {
   id: string;
   canCancel: boolean;
+  canReturn: boolean;
   onClose: () => void;
 }
 
-/** One bill, as it was printed: print a copy for the customer, or cancel it. */
-export function BillDrawer({ id, canCancel, onClose }: BillDrawerProps) {
+/** One bill, as it was printed: print a copy, take items back, or cancel it. */
+export function BillDrawer({ id, canCancel, canReturn, onClose }: BillDrawerProps) {
   const { t } = useTranslation();
-  const [cancelling, setCancelling] = useState(false);
+  const [dialog, setDialog] = useState<'cancel' | 'return' | null>(null);
   const sale = useSalesRetrieve(id);
   const { print, sheet } = useBillPrint(sale.data?.shop);
+  const closeDialog = () => {
+    setDialog(null);
+  };
   return (
     <Drawer
       opened
@@ -52,7 +44,7 @@ export function BillDrawer({ id, canCancel, onClose }: BillDrawerProps) {
     >
       {sale.isPending ? (
         <Skeleton h="24rem" />
-      ) : sale.isError ? (
+      ) : sale.isError && !sale.data ? (
         <ErrorAlert>{t(`errors.${sale.error.code}`)}</ErrorAlert>
       ) : (
         <Stack gap="md">
@@ -65,6 +57,29 @@ export function BillDrawer({ id, canCancel, onClose }: BillDrawerProps) {
             <Text size="sm">{t('bills.printedAs', { number: sale.data.printedBillNo })}</Text>
           )}
           {sale.data.status === 'CANCELLED' && <Cancelled sale={sale.data} />}
+          {sale.data.returns.map((returned) => (
+            <Group key={returned.id} justify="space-between" wrap="nowrap">
+              <div>
+                <Text size="sm" fw={600}>
+                  {t('bills.returned')} <MoneyText value={returned.totalNpr} inherit />
+                </Text>
+                <Text size="sm" c={hs('text2')}>
+                  <span className={classes.together}>{returned.returnNo}</span>
+                  {' · '}
+                  <span className={classes.together}>
+                    <DateText value={returned.returnedAt} inherit />
+                  </span>
+                </Text>
+              </div>
+              <Button
+                flex="none"
+                variant="default"
+                onClick={() => void print(returnSlip(sale.data, returned))}
+              >
+                {t('bills.printReturn')}
+              </Button>
+            </Group>
+          ))}
           <div className={classes.paper}>
             <BillPaper bill={printedBill(sale.data)} shop={sale.data.shop} />
           </div>
@@ -74,24 +89,32 @@ export function BillDrawer({ id, canCancel, onClose }: BillDrawerProps) {
           >
             {t('bills.printCopy')}
           </Button>
-          {canCancel && sale.data.status === 'COMPLETED' && (
-            <Button
-              variant="default"
-              onClick={() => {
-                setCancelling(true);
-              }}
-            >
-              {t('bills.cancel')}
-            </Button>
+          {sale.data.status === 'COMPLETED' && (
+            <Group grow gap="sm">
+              {canReturn && sale.data.lines.some((l) => l.returnedQty < l.qty) && (
+                <Button
+                  variant="default"
+                  onClick={() => {
+                    setDialog('return');
+                  }}
+                >
+                  {t('bills.return')}
+                </Button>
+              )}
+              {canCancel && sale.data.returns.length === 0 && (
+                <Button
+                  variant="default"
+                  onClick={() => {
+                    setDialog('cancel');
+                  }}
+                >
+                  {t('bills.cancel')}
+                </Button>
+              )}
+            </Group>
           )}
-          {cancelling && (
-            <CancelBillDialog
-              sale={sale.data}
-              onClose={() => {
-                setCancelling(false);
-              }}
-            />
-          )}
+          {dialog === 'cancel' && <CancelBillDialog sale={sale.data} onClose={closeDialog} />}
+          {dialog === 'return' && <ReturnDialog sale={sale.data} onClose={closeDialog} />}
         </Stack>
       )}
       {sheet}

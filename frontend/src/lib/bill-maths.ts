@@ -174,3 +174,11 @@ export function computeBill(
     totalNpr: sum(amounts.map((a) => a.totalNpr)),
   };
 }
+
+/**
+ * The part of a line's `amount` for `count` of its `qty` pieces, after `before` came back. The same
+ * rule as the server's `share_of`: returning every piece, in any steps, adds up to `amount`.
+ */
+export function shareOf(amount: number, qty: number, before: number, count: number): number {
+  return halfUp(amount * (before + count), qty) - halfUp(amount * before, qty);
+}

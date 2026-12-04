@@ -36,10 +36,11 @@ interface BillsScreenProps {
   openId: string | undefined;
   onOpen: (id: string | undefined) => void;
   canCancel: boolean;
+  canReturn: boolean;
 }
 
 /** Bills: every bill the server has, newest first. Open one to read it or print a copy. */
-export function BillsScreen({ openId, onOpen, canCancel }: BillsScreenProps) {
+export function BillsScreen({ openId, onOpen, canCancel, canReturn }: BillsScreenProps) {
   const { t } = useTranslation();
   const { calendarDisplay, language, nepaliDigits } = usePreferences();
   const searchRef = useRef<HTMLInputElement>(null);
@@ -200,6 +201,7 @@ export function BillsScreen({ openId, onOpen, canCancel }: BillsScreenProps) {
         <BillDrawer
           id={openId}
           canCancel={canCancel}
+          canReturn={canReturn}
           onClose={() => {
             onOpen(undefined);
           }}
@@ -222,6 +224,11 @@ function BillRow({ bill, onOpen }: { bill: SaleSummary; onOpen: () => void }) {
         {[formatTime(new Date(bill.billedAt)), t('sell.items', { count: bill.itemCount }), paid]
           .filter(Boolean)
           .join(' · ')}
+        {bill.returnedNpr > 0 && (
+          <Text span inherit fw={600} className={classes.returned}>
+            {t('bills.returned')} <MoneyText value={bill.returnedNpr} inherit />
+          </Text>
+        )}
         {cancelled && (
           <Text span inherit fw={600} c={hs('dangerText')}>
             {' · '}

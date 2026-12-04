@@ -17,6 +17,7 @@ function BillsRoute() {
     <BillsScreen
       openId={bill}
       canCancel={hasPermission(session, 'sales.cancel')}
+      canReturn={hasPermission(session, 'returns.create')}
       onOpen={(id) => void navigate({ search: id ? { bill: id } : {}, replace: !id })}
     />
   );

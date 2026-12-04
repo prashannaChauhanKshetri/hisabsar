@@ -132,6 +132,12 @@ export function isoDay(day: CalendarDate, daysLater = 0): string {
     .slice(0, 10);
 }
 
+/** Whole days since `instant`, by the calendar in Nepal: 0 = today, 1 = yesterday. */
+export function daysSince(instant: Date, now = new Date()): number {
+  const day = ({ year, month, day: d }: CalendarDate) => Date.UTC(year, month - 1, d) / 86_400_000;
+  return day(nepalDateOf(now)) - day(nepalDateOf(instant));
+}
+
 export interface FiscalYear extends Period {
   /** BS year the fiscal year starts in: 2083 for FY 2083/84. */
   readonly startYearBs: number;

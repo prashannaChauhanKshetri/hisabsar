@@ -1,7 +1,7 @@
 import sharedFixtures from '../../../shared/bill-fixtures.json';
 
 import type { BillMathsError } from './bill-maths';
-import { computeBill, halfUp, spread, type Discount, type LineInput } from './bill-maths';
+import { computeBill, halfUp, shareOf, spread, type Discount, type LineInput } from './bill-maths';
 import type { VatMode } from '@/api/model';
 
 interface FixtureCase {
@@ -45,5 +45,10 @@ describe('rounding helpers', () => {
     expect(spread(100, [1, 1, 1])).toEqual([34, 33, 33]);
     expect(spread(10, [300, 700])).toEqual([3, 7]);
     expect(spread(0, [5, 5])).toEqual([0, 0]);
+  });
+
+  it('splits a line over returned pieces so they add up to what was paid', () => {
+    expect([0, 1, 2].map((before) => shareOf(1000, 3, before, 1))).toEqual([333, 334, 333]);
+    expect(shareOf(1000, 3, 0, 2)).toBe(667);
   });
 });

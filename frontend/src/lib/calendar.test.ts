@@ -6,6 +6,7 @@ import {
   adToBs,
   bsDateOf,
   bsToAd,
+  daysSince,
   fiscalYearOf,
   formatAd,
   formatBs,
@@ -186,4 +187,11 @@ describe('choosing a past month', () => {
       '2026-11-30',
     ]);
   });
+});
+
+it('counts days by the calendar in Nepal, not by 24 hours', () => {
+  const now = nepalTime(2026, 12, 4, 0, 5);
+  expect(daysSince(nepalTime(2026, 12, 4, 0, 1), now)).toBe(0);
+  expect(daysSince(nepalTime(2026, 12, 3, 23, 59), now)).toBe(1);
+  expect(daysSince(nepalTime(2026, 11, 4), now)).toBe(30);
 });

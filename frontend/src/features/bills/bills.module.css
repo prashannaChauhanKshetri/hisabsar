@@ -59,3 +59,31 @@
 .paper > * {
   zoom: 1.15;
 }
+
+.returnLine {
+  padding-block: var(--mantine-spacing-sm);
+}
+
+/* Wraps to the next line whole, never in the middle. */
+.together {
+  white-space: nowrap;
+}
+
+.returned {
+  white-space: nowrap;
+}
+
+.returned::before {
+  content: ' · ';
+}
+
+/* No room beside the rest: on its own line, without the dot. */
+@media (max-width: 36em) {
+  .returned {
+    display: block;
+  }
+
+  .returned::before {
+    content: none;
+  }
+}
