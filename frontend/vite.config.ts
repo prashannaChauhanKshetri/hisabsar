@@ -15,6 +15,18 @@ export default defineConfig({
     tanstackRouter({ target: 'react', autoCodeSplitting: true }),
     react(),
     {
+      // Vite prints http://localhost:5173, an address with no shop in it, where login cannot work.
+      // Send page visits there to the demo shop.
+      name: 'hisabsar:localhost-to-demo-shop',
+      configureServer(server) {
+        server.middlewares.use((req, res, next) => {
+          const isPage = req.headers.accept?.includes('text/html');
+          if (!isPage || req.headers.host !== 'localhost:5173') return next();
+          res.writeHead(302, { Location: `http://femina.localhost:5173${req.url ?? '/'}` }).end();
+        });
+      },
+    },
+    {
       // public/mockServiceWorker.js serves the dev mock API (MSW). Production never registers it,
       // so it must not ship either.
       name: 'hisabsar:drop-mock-worker',
