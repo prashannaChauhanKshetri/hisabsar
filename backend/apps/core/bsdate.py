@@ -5,7 +5,7 @@ shared/calendar-fixtures.json so they can never disagree (Phase 0b decision B6).
 """
 
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date, datetime, time
 from zoneinfo import ZoneInfo
 
 import nepali_datetime
@@ -33,6 +33,11 @@ def nepal_date_of(instant: datetime) -> date:
     if instant.tzinfo is None:
         raise ValueError("instant must be timezone-aware")
     return instant.astimezone(NEPAL).date()
+
+
+def nepal_midnight(day: date) -> datetime:
+    """The instant this day starts in Nepal."""
+    return datetime.combine(day, time.min, tzinfo=NEPAL)
 
 
 def to_bs(ad: date) -> BsDate:

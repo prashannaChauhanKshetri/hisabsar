@@ -1,22 +1,23 @@
-"""Reads for selling: the counters a device can be, whether the bill series has started, and the
-catalog a counter device keeps for selling offline."""
+"""Reads for selling: the counters a device can be, whether the bill series has started, the bills
+already made, and the catalog a counter device keeps for selling offline."""
 
 import json
 from base64 import urlsafe_b64decode, urlsafe_b64encode
 from dataclasses import dataclass, fields
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 from uuid import UUID
 
-from django.db.models import Q, QuerySet
+from django.db.models import Prefetch, Q, QuerySet, Sum
 from django.utils import timezone
 
 from apps.catalog.models import Category, OptionValue, Product, Variant
+from apps.core.bsdate import nepal_midnight
 from apps.core.problems import ProblemError
 from apps.inventory.models import StockLevel
 from apps.tenancy.models import Register, Tenant
 
-from .models import BillSequence, Sale
+from .models import BillSequence, Payment, Sale, SaleLine
 
 
 def bill_prefix_locked(tenant: Tenant) -> bool:
@@ -31,6 +32,48 @@ def active_registers(tenant: Tenant) -> QuerySet[Register]:
         .select_related("outlet")
         .order_by("code")
     )
+
+
+# --- Bills already made (1D.1) ---
+
+
+def sales(
+    tenant: Tenant,
+    *,
+    search: str = "",
+    first_day: date | None = None,
+    last_day: date | None = None,
+    method: str | None = None,
+) -> QuerySet[Sale]:
+    """Bills with their item count, payments and seller: 2 queries however many bills (no N+1).
+
+    Days are Nepal days, both included. `search` also finds a bill by the number on the customer's
+    paper, when the bill was given another one later.
+    """
+    qs: QuerySet[Sale] = (
+        Sale.objects.for_tenant(tenant)
+        .select_related("created_by")
+        .prefetch_related("payments")
+        .annotate(item_count=Sum("lines__qty"))
+    )
+    if search:
+        qs = qs.filter(Q(bill_no__icontains=search) | Q(printed_bill_no__icontains=search))
+    if first_day:
+        qs = qs.filter(billed_at__gte=nepal_midnight(first_day))
+    if last_day:
+        qs = qs.filter(billed_at__lt=nepal_midnight(last_day + timedelta(days=1)))
+    if method:
+        # Not a join: it would count each item once per payment.
+        paid = Payment.objects.for_tenant(tenant).filter(method=method)
+        qs = qs.filter(pk__in=paid.values("sale_id"))
+    return qs
+
+
+def sale(tenant: Tenant, sale_id: UUID) -> Sale | None:
+    """One bill with its lines, or None if it is not in this shop."""
+    lines = Prefetch("lines", queryset=SaleLine.objects.for_tenant(tenant).order_by("position"))
+    found: Sale | None = sales(tenant).prefetch_related(lines).filter(pk=sale_id).first()
+    return found
 
 
 # --- GET /sync/pull: the device's copy of the catalog (plan §3, §8.4) ---

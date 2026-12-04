@@ -11,6 +11,12 @@ class HisabsarCursorPagination(CursorPagination):
     ordering = "-id"
 
 
+class BillCursorPagination(HisabsarCursorPagination):
+    """By the time on the bill: one made offline days ago takes its place among that day's bills."""
+
+    ordering = ("-billed_at", "-id")  # type: ignore[assignment]  # DRF accepts a tuple
+
+
 class LedgerCursorPagination(HisabsarCursorPagination):
     """Newest event first; id breaks ties between movements recorded in the same instant."""
 

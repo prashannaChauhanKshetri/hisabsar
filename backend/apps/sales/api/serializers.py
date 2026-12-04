@@ -3,6 +3,7 @@
 from typing import Any
 
 from django.core.files.storage import default_storage
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from apps.catalog.models import OptionValue
@@ -82,6 +83,59 @@ class SyncPushResponseSerializer(serializers.Serializer[Any]):
     results = PushResultSerializer(many=True)
 
 
+# --- Bills already made ---
+
+
+class SalesQuerySerializer(serializers.Serializer[Any]):
+    search = serializers.CharField(required=False, help_text="Part of a bill number")
+    firstDay = serializers.DateField(required=False, help_text="Nepal day (AD), included")
+    lastDay = serializers.DateField(required=False, help_text="Nepal day (AD), included")
+    method = serializers.ChoiceField(
+        choices=Payment.Method.choices, required=False, help_text="Paid with this, fully or partly"
+    )
+
+
+class SalePaymentSerializer(serializers.Serializer[Any]):
+    method = serializers.ChoiceField(choices=Payment.Method.choices)
+    amountNpr = serializers.IntegerField(source="amount_npr")
+    tenderedNpr = serializers.IntegerField(source="tendered_npr", help_text="Cash handed over")
+    changeNpr = serializers.IntegerField(source="change_npr")
+
+
+class SaleSummarySerializer(serializers.Serializer[Any]):
+    id = serializers.UUIDField()
+    billNo = serializers.CharField(source="bill_no")
+    printedBillNo = serializers.CharField(
+        source="printed_bill_no",
+        help_text="The number on the customer's paper, if the bill got another one later",
+    )
+    billedAt = serializers.DateTimeField(source="billed_at")
+    itemCount = serializers.IntegerField(source="item_count")
+    totalNpr = serializers.IntegerField(source="total_npr")
+    payments = SalePaymentSerializer(many=True)
+    soldBy = serializers.CharField(source="created_by.full_name", default="")
+
+
+class SalePageSerializer(serializers.Serializer[Any]):
+    next = serializers.URLField(allow_null=True)
+    previous = serializers.URLField(allow_null=True)
+    results = SaleSummarySerializer(many=True)
+
+
+class SaleLineSerializer(serializers.Serializer[Any]):
+    """As it was sold. No cost price: a bill never shows it."""
+
+    id = serializers.UUIDField()
+    productName = serializers.CharField(source="product_name")
+    productNameNe = serializers.CharField(source="product_name_ne")
+    productCode = serializers.CharField(source="product_code")
+    size = serializers.CharField()
+    colour = serializers.CharField()
+    qty = serializers.IntegerField()
+    unitPriceNpr = serializers.IntegerField(source="unit_price_npr")
+    lineDiscountNpr = serializers.IntegerField(source="line_discount_npr")
+
+
 # --- Settings → Shop ---
 
 PAN = r"^[0-9]{9}$"  # Nepal's PAN/VAT number: nine digits
@@ -108,6 +162,22 @@ class ShopSerializer(serializers.Serializer[Any]):
     )
     billFooter = serializers.CharField(source="bill_footer")
     logoUrl = serializers.CharField(source="logo_url", allow_null=True)
+
+
+class SaleDetailSerializer(SaleSummarySerializer):
+    """Everything the bill shows, to read it or print it again."""
+
+    vatMode = serializers.ChoiceField(choices=Sale.VatMode.choices, source="vat_mode")
+    vatRateBp = serializers.IntegerField(source="vat_rate_bp")
+    subtotalNpr = serializers.IntegerField(source="subtotal_npr")
+    discountNpr = serializers.IntegerField(source="discount_npr")
+    vatNpr = serializers.IntegerField(source="vat_npr")
+    lines = SaleLineSerializer(many=True)
+    shop = serializers.SerializerMethodField(help_text="As the shop is now")
+
+    @extend_schema_field(ShopSerializer)
+    def get_shop(self, sale: Sale) -> Any:
+        return ShopSerializer(self.context["shop"]).data
 
 
 class ShopUpdateSerializer(serializers.Serializer[Any]):

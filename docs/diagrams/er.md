@@ -236,6 +236,7 @@ erDiagram
         uuid variant_id FK
         int position "unique with sale_id"
         string product_name "copied: the bill never changes"
+        string product_name_ne
         string product_code
         string size
         string colour

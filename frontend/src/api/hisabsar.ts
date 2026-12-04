@@ -45,6 +45,9 @@ import type {
   ProductPage,
   ProductsListParams,
   Register,
+  SaleDetail,
+  SalePage,
+  SalesListParams,
   Session,
   Shop,
   ShopBrand,
@@ -1309,6 +1312,208 @@ export function useRegistersList<TData = Awaited<ReturnType<typeof registersList
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getRegistersListQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSalesListUrl = (params?: SalesListParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/sales?${stringifiedParams}` : `/sales`
+}
+
+/**
+ * Bills already made, newest first. Whoever sells may look them up.
+ */
+export const salesList = async (params?: SalesListParams, options?: Parameters<typeof apiFetch>[1]): Promise<SalePage> => {
+
+  return apiFetch<SalePage>(getSalesListUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getSalesListQueryKey = (params?: SalesListParams,) => {
+    return [
+    `/sales`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getSalesListQueryOptions = <TData = Awaited<ReturnType<typeof salesList>>, TError = ErrorType<Problem>>(params?: SalesListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof salesList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getSalesListQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof salesList>>> = ({ signal }) => salesList(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof salesList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type SalesListQueryResult = NonNullable<Awaited<ReturnType<typeof salesList>>>
+export type SalesListQueryError = ErrorType<Problem>
+
+
+/** Bills already made, newest first. Whoever sells may look them up. */
+export function useSalesList<TData = Awaited<ReturnType<typeof salesList>>, TError = ErrorType<Problem>>(
+ params: undefined |  SalesListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof salesList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof salesList>>,
+          TError,
+          Awaited<ReturnType<typeof salesList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Bills already made, newest first. Whoever sells may look them up. */
+export function useSalesList<TData = Awaited<ReturnType<typeof salesList>>, TError = ErrorType<Problem>>(
+ params?: SalesListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof salesList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof salesList>>,
+          TError,
+          Awaited<ReturnType<typeof salesList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Bills already made, newest first. Whoever sells may look them up. */
+export function useSalesList<TData = Awaited<ReturnType<typeof salesList>>, TError = ErrorType<Problem>>(
+ params?: SalesListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof salesList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Bills already made, newest first. Whoever sells may look them up. */
+export function useSalesList<TData = Awaited<ReturnType<typeof salesList>>, TError = ErrorType<Problem>>(
+ params?: SalesListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof salesList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getSalesListQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSalesRetrieveUrl = (saleId: string,) => {
+
+
+
+
+  return `/sales/${saleId}`
+}
+
+export const salesRetrieve = async (saleId: string, options?: Parameters<typeof apiFetch>[1]): Promise<SaleDetail> => {
+
+  return apiFetch<SaleDetail>(getSalesRetrieveUrl(saleId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getSalesRetrieveQueryKey = (saleId: string,) => {
+    return [
+    `/sales/${saleId}`
+    ] as const;
+    }
+
+
+export const getSalesRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof salesRetrieve>>, TError = ErrorType<Problem>>(saleId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof salesRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getSalesRetrieveQueryKey(saleId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof salesRetrieve>>> = ({ signal }) => salesRetrieve(saleId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: saleId !== null && saleId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof salesRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type SalesRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof salesRetrieve>>>
+export type SalesRetrieveQueryError = ErrorType<Problem>
+
+
+export function useSalesRetrieve<TData = Awaited<ReturnType<typeof salesRetrieve>>, TError = ErrorType<Problem>>(
+ saleId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof salesRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof salesRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof salesRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useSalesRetrieve<TData = Awaited<ReturnType<typeof salesRetrieve>>, TError = ErrorType<Problem>>(
+ saleId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof salesRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof salesRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof salesRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useSalesRetrieve<TData = Awaited<ReturnType<typeof salesRetrieve>>, TError = ErrorType<Problem>>(
+ saleId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof salesRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useSalesRetrieve<TData = Awaited<ReturnType<typeof salesRetrieve>>, TError = ErrorType<Problem>>(
+ saleId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof salesRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getSalesRetrieveQueryOptions(saleId,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

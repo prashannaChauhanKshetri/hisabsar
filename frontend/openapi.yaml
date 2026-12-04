@@ -471,6 +471,106 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
           description: Problem
+  /sales:
+    get:
+      operationId: salesList
+      description: Bills already made, newest first. Whoever sells may look them up.
+      parameters:
+      - in: query
+        name: cursor
+        schema:
+          type: string
+      - in: query
+        name: firstDay
+        schema:
+          type: string
+          format: date
+        description: Nepal day (AD), included
+      - in: query
+        name: lastDay
+        schema:
+          type: string
+          format: date
+        description: Nepal day (AD), included
+      - in: query
+        name: limit
+        schema:
+          type: integer
+      - in: query
+        name: method
+        schema:
+          enum:
+          - CASH
+          - QR_STATIC
+          type: string
+          minLength: 1
+        description: |-
+          Paid with this, fully or partly
+
+          * `CASH` - Cash
+          * `QR_STATIC` - Qr Static
+      - in: query
+        name: search
+        schema:
+          type: string
+          minLength: 1
+        description: Part of a bill number
+      tags:
+      - sales
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SalePage'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /sales/{sale_id}:
+    get:
+      operationId: salesRetrieve
+      parameters:
+      - in: path
+        name: sale_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - sales
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SaleDetail'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
   /shop:
     get:
       operationId: shopRetrieve
@@ -1435,6 +1535,67 @@ components:
       - id
       - name
       - outletName
+    SaleDetail:
+      type: object
+      description: Everything the bill shows, to read it or print it again.
+      properties:
+        id:
+          type: string
+          format: uuid
+        billNo:
+          type: string
+        printedBillNo:
+          type: string
+          description: The number on the customer's paper, if the bill got another
+            one later
+        billedAt:
+          type: string
+          format: date-time
+        itemCount:
+          type: integer
+        totalNpr:
+          type: integer
+        payments:
+          type: array
+          items:
+            $ref: '#/components/schemas/SalePayment'
+        soldBy:
+          type: string
+          default: ''
+        vatMode:
+          $ref: '#/components/schemas/VatMode'
+        vatRateBp:
+          type: integer
+        subtotalNpr:
+          type: integer
+        discountNpr:
+          type: integer
+        vatNpr:
+          type: integer
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/SaleLine'
+        shop:
+          allOf:
+          - $ref: '#/components/schemas/Shop'
+          readOnly: true
+          description: As the shop is now
+      required:
+      - billNo
+      - billedAt
+      - discountNpr
+      - id
+      - itemCount
+      - lines
+      - payments
+      - printedBillNo
+      - shop
+      - subtotalNpr
+      - totalNpr
+      - vatMode
+      - vatNpr
+      - vatRateBp
     SaleInRequest:
       type: object
       properties:
@@ -1486,6 +1647,39 @@ components:
       - totals
       - vatMode
       - vatRateBp
+    SaleLine:
+      type: object
+      description: 'As it was sold. No cost price: a bill never shows it.'
+      properties:
+        id:
+          type: string
+          format: uuid
+        productName:
+          type: string
+        productNameNe:
+          type: string
+        productCode:
+          type: string
+        size:
+          type: string
+        colour:
+          type: string
+        qty:
+          type: integer
+        unitPriceNpr:
+          type: integer
+        lineDiscountNpr:
+          type: integer
+      required:
+      - colour
+      - id
+      - lineDiscountNpr
+      - productCode
+      - productName
+      - productNameNe
+      - qty
+      - size
+      - unitPriceNpr
     SaleLineInRequest:
       type: object
       properties:
@@ -1507,6 +1701,78 @@ components:
       - qty
       - unitPriceNpr
       - variantId
+    SalePage:
+      type: object
+      properties:
+        next:
+          type:
+          - string
+          - 'null'
+          format: uri
+        previous:
+          type:
+          - string
+          - 'null'
+          format: uri
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/SaleSummary'
+      required:
+      - next
+      - previous
+      - results
+    SalePayment:
+      type: object
+      properties:
+        method:
+          $ref: '#/components/schemas/PaymentMethod'
+        amountNpr:
+          type: integer
+        tenderedNpr:
+          type: integer
+          description: Cash handed over
+        changeNpr:
+          type: integer
+      required:
+      - amountNpr
+      - changeNpr
+      - method
+      - tenderedNpr
+    SaleSummary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        billNo:
+          type: string
+        printedBillNo:
+          type: string
+          description: The number on the customer's paper, if the bill got another
+            one later
+        billedAt:
+          type: string
+          format: date-time
+        itemCount:
+          type: integer
+        totalNpr:
+          type: integer
+        payments:
+          type: array
+          items:
+            $ref: '#/components/schemas/SalePayment'
+        soldBy:
+          type: string
+          default: ''
+      required:
+      - billNo
+      - billedAt
+      - id
+      - itemCount
+      - payments
+      - printedBillNo
+      - totalNpr
     Session:
       type: object
       description: Who is logged in, to which shop, and what they may do (the UI checks

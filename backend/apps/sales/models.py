@@ -104,6 +104,7 @@ class SaleLine(TenantModel):
     position = models.PositiveSmallIntegerField(help_text="Order on the bill, from 0")
     # What was sold, as it was then.
     product_name = models.CharField(max_length=120)
+    product_name_ne = models.CharField(max_length=120, blank=True, db_default="")
     product_code = models.CharField(max_length=40)
     size = models.CharField(max_length=40, blank=True)
     colour = models.CharField(max_length=40, blank=True)

@@ -259,6 +259,7 @@ def record_sale(
             variant=variants[line.variant_id],
             position=position,
             product_name=variants[line.variant_id].product.name,
+            product_name_ne=variants[line.variant_id].product.name_ne,
             product_code=variants[line.variant_id].product.code,
             size=variants[line.variant_id].size,
             colour=variants[line.variant_id].colour,
