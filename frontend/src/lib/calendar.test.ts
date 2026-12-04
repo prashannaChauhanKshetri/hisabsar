@@ -10,8 +10,11 @@ import {
   formatAd,
   formatBs,
   formatDate,
+  formatMonth,
+  isoDay,
   monthOf,
   nepalDateOf,
+  recentMonths,
 } from './calendar';
 
 const date = (year: number, month: number, day: number) => ({ year, month, day });
@@ -151,5 +154,36 @@ describe('shared calendar fixtures (frontend and backend must agree)', () => {
     expect(nepalDateOf(instant)).toEqual({ year: y, month: m, day: d });
     expect(bsDateOf(instant)).toEqual({ year: c.bs[0], month: c.bs[1], day: c.bs[2] });
     expect(fiscalYearOf(instant)).toMatchObject({ code: c.fyCode, label: c.fyLabel });
+  });
+});
+
+describe('choosing a past month', () => {
+  const now = nepalTime(2026, 12, 4);
+
+  it('lists months newest first, across the new year, with no gap or overlap', () => {
+    const months = recentMonths(now, 'bs', 12);
+    expect(months.map((m) => formatMonth(m, 'bs', { language: 'en' })).slice(0, 9)).toEqual([
+      '2083 Mangsir',
+      '2083 Kartik',
+      '2083 Ashwin',
+      '2083 Bhadra',
+      '2083 Shrawan',
+      '2083 Ashadh',
+      '2083 Jestha',
+      '2083 Baisakh',
+      '2082 Chaitra',
+    ]);
+    months.slice(1).forEach((month, i) => {
+      expect(isoDay(month.last, 1)).toBe(isoDay(months[i]?.first ?? month.last));
+    });
+  });
+
+  it('uses AD months when dates are shown in AD', () => {
+    const [december, november] = recentMonths(now, 'ad', 2);
+    expect(december && formatMonth(december, 'ad', { language: 'en' })).toBe('Dec 2026');
+    expect(november && [isoDay(november.first), isoDay(november.last)]).toEqual([
+      '2026-11-01',
+      '2026-11-30',
+    ]);
   });
 });

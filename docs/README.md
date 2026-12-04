@@ -71,6 +71,7 @@ Every guide here follows the same four headings, so you always know where to loo
 | [`frontend/routing-and-shell.md`](frontend/routing-and-shell.md) | How are pages, the sidebar, the top bar and shortcuts wired? |
 | [`frontend/auth-and-mock-api.md`](frontend/auth-and-mock-api.md) | How does login work today without a backend? What changes when Django arrives? |
 | [`frontend/testing.md`](frontend/testing.md) | Which tests exist, how do I run them, and how are screenshots made? |
+| [`frontend/bills.md`](frontend/bills.md) | How are old bills found and printed again? |
 | [`frontend/products.md`](frontend/products.md) | How do the product list and the size × colour grid work? |
 | [`frontend/labels.md`](frontend/labels.md) | How are price tags with barcodes chosen, sized and printed? |
 | [`frontend/brand.md`](frontend/brand.md) | Which logo file goes where? What may not be changed? |

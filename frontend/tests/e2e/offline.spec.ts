@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 
 import {
   chooseCounter,
@@ -7,24 +7,11 @@ import {
   expectNoSeriousA11yIssues,
   logIn,
   screenshot,
+  sellOne,
 } from './helpers';
 
 // The built app (see playwright.config.ts): the dev server does not keep its files on the device.
 test.use({ baseURL: 'http://femina.localhost:4173' });
-
-const isPhone = () => test.info().project.name === 'phone';
-
-async function sellOne(page: Page, code: string) {
-  await page.getByRole('searchbox', { name: 'Find an item' }).fill(code);
-  await page.getByRole('button', { name: new RegExp(`Kurtha ${code}`) }).click();
-  if (isPhone()) await page.getByRole('button', { name: /1 item/ }).click();
-  await page.getByRole('button', { name: /^Pay NPR/ }).click();
-  const checkout = page.getByRole('dialog', { name: 'Checkout' });
-  await checkout.getByRole('button', { name: 'NPR 1,000', exact: true }).click();
-  await checkout.getByRole('button', { name: /^Complete sale/ }).click();
-  await expect(checkout.getByRole('heading', { name: 'Bill saved' })).toBeVisible();
-  await checkout.getByRole('button', { name: 'New sale' }).click();
-}
 
 test('opens and sells with no internet, then sends each bill once', async ({ page, context }) => {
   test.slow(); // creates a product and waits for the device to pull it

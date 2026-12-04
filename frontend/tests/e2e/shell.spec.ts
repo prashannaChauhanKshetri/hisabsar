@@ -47,9 +47,9 @@ test.describe('app shell', () => {
     await screenshot(page, 'home');
     await expectNoSeriousA11yIssues(page);
 
-    await page.goto('/bills');
-    await expect(page.getByRole('heading', { name: 'Bills is not built yet' })).toBeVisible();
-    await screenshot(page, 'bills');
+    await page.goto('/stock');
+    await expect(page.getByRole('heading', { name: 'Stock is not built yet' })).toBeVisible();
+    await screenshot(page, 'stock');
   });
 
   test('display menu', async ({ page }) => {

@@ -85,3 +85,18 @@ export async function controlsBelowTouchSize(page: Page, root = 'main'): Promise
   }
   return tooSmall;
 }
+
+export const isPhone = () => test.info().project.name === 'phone';
+
+/** On Sell: one piece of a `createAndOpen` product, paid in cash. */
+export async function sellOne(page: Page, code: string) {
+  await page.getByRole('searchbox', { name: 'Find an item' }).fill(code);
+  await page.getByRole('button', { name: new RegExp(`Kurtha ${code}`) }).click();
+  if (isPhone()) await page.getByRole('button', { name: /1 item/ }).click();
+  await page.getByRole('button', { name: /^Pay NPR/ }).click();
+  const checkout = page.getByRole('dialog', { name: 'Checkout' });
+  await checkout.getByRole('button', { name: 'NPR 1,000', exact: true }).click();
+  await checkout.getByRole('button', { name: /^Complete sale/ }).click();
+  await expect(checkout.getByRole('heading', { name: 'Bill saved' })).toBeVisible();
+  await checkout.getByRole('button', { name: 'New sale' }).click();
+}

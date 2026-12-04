@@ -111,6 +111,27 @@ export function monthOf(instant: Date, calendar: Calendar): Period {
   return { first: bsToAd({ year, month, day: 1 }), last: addDays(bsToAd(next), -1) };
 }
 
+/** This month and the ones before it, newest first. */
+export function recentMonths(now: Date, calendar: Calendar, count: number): Period[] {
+  const months: Period[] = [];
+  let instant = now;
+  while (months.length < count) {
+    const month = monthOf(instant, calendar);
+    months.push(month);
+    // The day before this month. 06:00 UTC is about noon in Nepal, safely inside that day.
+    const { year, month: number, day } = month.first;
+    instant = new Date(Date.UTC(year, number - 1, day - 1, 6));
+  }
+  return months;
+}
+
+/** `2026-12-03`: a day as the API takes it. `daysLater` counts from there (-1 = the day before). */
+export function isoDay(day: CalendarDate, daysLater = 0): string {
+  return new Date(Date.UTC(day.year, day.month - 1, day.day + daysLater))
+    .toISOString()
+    .slice(0, 10);
+}
+
 export interface FiscalYear extends Period {
   /** BS year the fiscal year starts in: 2083 for FY 2083/84. */
   readonly startYearBs: number;
@@ -187,6 +208,19 @@ export function formatAd(
     language === 'en'
       ? `${String(day)} ${name} ${String(year)}`
       : `${String(year)} ${name} ${String(day)}`;
+  return nepaliDigits ? toNepaliDigits(text) : text;
+}
+
+/** `2083 Mangsir` / `Dec 2026` */
+export function formatMonth(
+  month: Period,
+  calendar: Calendar,
+  { language, nepaliDigits = false }: DateFormatOptions,
+): string {
+  const { year, month: number } = calendar === 'bs' ? adToBs(month.first) : month.first;
+  const name = (calendar === 'bs' ? BS_MONTHS : AD_MONTHS)[language][number - 1] ?? '';
+  const text =
+    calendar === 'ad' && language === 'en' ? `${name} ${String(year)}` : `${String(year)} ${name}`;
   return nepaliDigits ? toNepaliDigits(text) : text;
 }
 

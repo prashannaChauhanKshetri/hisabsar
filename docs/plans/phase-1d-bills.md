@@ -6,7 +6,7 @@
 
 | Step | Branch | Contents |
 | --- | --- | --- |
-| 1D.1 | `feat/bills-list` | The Bills page: newest first, search by bill number, filter by day or month (BS) and payment. A bill opens with its items, payments and who made it. **Reprint**, marked COPY. |
+| 1D.1 **(built)** | `feat/bills-list` | The Bills page: newest first, search by bill number, filter by today, yesterday or a month (BS), and by payment. A bill opens with its items, payments and who made it. **Reprint**, marked COPY. |
 | 1D.2 | `feat/bill-cancel` | **Cancel** with a reason. The bill keeps its number and stays in the list, marked Cancelled (with a filter for them); its stock comes back through new stock entries. |
 | 1D.3 | `feat/returns` | **Return** chosen items from a bill, and **exchange** them for others in one step. Never more than was sold, counting earlier returns. A return has its own printed slip. |
 

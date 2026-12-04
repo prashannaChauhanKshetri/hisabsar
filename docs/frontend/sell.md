@@ -26,7 +26,7 @@ network. Milestone 1C.5 adds paying: the checkout panel, the done screen and the
 | `features/sell/payment.ts` | Quick amounts, what is still missing, and the payments to save (pure, unit-tested) |
 | `features/sell/Keypad.tsx` | Number pad for cash on phones and in touch mode |
 | `features/sell/SaleDone.tsx` | Bill number, change to give, Print bill, New sale |
-| `features/sell/BillPrint.tsx`, `bill.module.css` | The 80 mm bill, printed through the browser's print dialog |
+| `components/ui/BillPrint.tsx`, `bill.module.css` | The 80 mm bill, printed through the browser's print dialog |
 | `lib/option-order.ts` | Sizes and colours in the shop's order (shared with Products) |
 | `lib/money.ts` `formatRupees` | `1,25,000` without "NPR", for the bill's amount column and price ranges |
 | `lib/device.ts` `autoPrint` | Settings → This device → "Print the bill automatically" (off by default, P6) |

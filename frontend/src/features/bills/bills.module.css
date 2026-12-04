@@ -1,0 +1,61 @@
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.list li + li {
+  border-top: 1px solid var(--hs-border);
+}
+
+/* The number and what it was on the left, the total on the right. On a wide screen the details get
+   their own column. */
+.row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: var(--mantine-spacing-md);
+  width: 100%;
+  min-height: 3rem; /* a 48 px touch target */
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+
+  @mixin larger-than $mantine-breakpoint-sm {
+    grid-template-columns: 14rem 1fr auto;
+  }
+
+  @mixin hover {
+    background: var(--hs-surface);
+  }
+}
+
+/* Inside the row: the card would cut it off. */
+.list .row:focus-visible {
+  outline-offset: -2px;
+}
+
+.details {
+  grid-row: 2;
+
+  @mixin larger-than $mantine-breakpoint-sm {
+    grid-row: auto;
+  }
+}
+
+.total {
+  grid-column: -2;
+  grid-row: 1 / -1;
+}
+
+/* The bill as paper: always black on white, also in dark mode. Larger than life, to read easily. */
+.paper {
+  display: flex;
+  justify-content: center;
+  padding: var(--mantine-spacing-md) 0;
+  border: 1px solid var(--hs-border);
+  border-radius: var(--mantine-radius-md);
+  background: white;
+}
+
+.paper > * {
+  zoom: 1.15;
+}

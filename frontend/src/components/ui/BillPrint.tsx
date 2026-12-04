@@ -36,17 +36,28 @@ export interface PrintedBill {
   copy?: boolean;
 }
 
-interface BillPrintProps {
+interface BillProps {
   bill: PrintedBill;
   shop: Shop;
 }
 
+/** The bill as the 80 mm printer receives it. Hidden on screen; a portal into <body>, so the print
+ * CSS can hide everything else. */
+export function BillPrint(props: BillProps) {
+  return createPortal(
+    <div data-print-root className={classes.printRoot}>
+      <style>{'@page { size: 80mm auto; margin: 4mm; }'}</style>
+      <BillPaper {...props} />
+    </div>,
+    document.body,
+  );
+}
+
 /**
- * The bill as the 80 mm printer receives it (plan §2a). With no VAT it is an Estimate that says it
- * is not a tax invoice; with VAT, a Tax invoice with the PAN/VAT number and the VAT line. Hidden on
- * screen; a portal into <body>, so the print CSS can hide everything else.
+ * What is on the bill (plan §2a). With no VAT it is an Estimate that says it is not a tax invoice;
+ * with VAT, a Tax invoice with the PAN/VAT number and the VAT line.
  */
-export function BillPrint({ bill, shop }: BillPrintProps) {
+export function BillPaper({ bill, shop }: BillProps) {
   const { t, i18n } = useTranslation();
   const nepaliDigits = usePreferences((s) => s.nepaliDigits);
   const rupees = (npr: number) => formatRupees(npr, { nepaliDigits });
@@ -56,148 +67,144 @@ export function BillPrint({ bill, shop }: BillPrintProps) {
   const cash = bill.payments.find((p) => p.method === 'CASH');
   const qr = bill.payments.find((p) => p.method === 'QR_STATIC');
 
-  return createPortal(
-    <div data-print-root className={classes.printRoot}>
-      <style>{'@page { size: 80mm auto; margin: 4mm; }'}</style>
-      <div className={classes.bill}>
-        <div className={classes.center}>
-          {shop.logoUrl && <img src={shop.logoUrl} alt="" className={classes.logo} />}
-          <div className={classes.shopName}>{shop.name}</div>
-          {shop.legalName && shop.legalName !== shop.name && <div>{shop.legalName}</div>}
-          {shop.address && <div>{shop.address}</div>}
-          {shop.phone && <div>{t('bill.phone', { phone: shop.phone })}</div>}
-          {shop.panVatNo && <div>{t('bill.pan', { pan: shop.panVatNo })}</div>}
-        </div>
-
-        <hr className={classes.rule} />
-        <div className={classes.center}>
-          <div className={classes.kind}>{vatOn ? t('bill.taxInvoice') : t('bill.estimate')}</div>
-          {!vatOn && <div className={classes.muted}>{t('bill.notTaxInvoice')}</div>}
-          {bill.copy && <div className={classes.kind}>{t('bill.copy')}</div>}
-        </div>
-        <table className={classes.pairs}>
-          <tbody>
-            <tr>
-              <td>{t('bill.number')}</td>
-              <td className={classes.num}>{bill.billNo}</td>
-            </tr>
-            <tr>
-              <td>{t('bill.date')}</td>
-              <td className={classes.num}>
-                {formatBs(billedAt, {
-                  language: i18n.language === 'ne' ? 'ne' : 'en',
-                  nepaliDigits,
-                })}
-                {', '}
-                {formatTime(billedAt)}
-              </td>
-            </tr>
-            <tr>
-              <td>{t('bill.counter')}</td>
-              <td className={classes.num}>{bill.billNo.split('-').at(-3)}</td>
-            </tr>
-          </tbody>
-        </table>
-
-        <hr className={classes.rule} />
-        <table className={classes.table}>
-          <thead>
-            <tr>
-              <th>{t('bill.item')}</th>
-              <th className={`${classes.colQty ?? ''} ${classes.num ?? ''}`}>{t('bill.qty')}</th>
-              <th className={`${classes.colRate ?? ''} ${classes.num ?? ''}`}>{t('bill.rate')}</th>
-              <th className={`${classes.colAmount ?? ''} ${classes.num ?? ''}`}>
-                {t('bill.amount')}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {bill.lines.map((line, i) => (
-              <Fragment key={i}>
-                <tr>
-                  <td colSpan={4} className={classes.itemName}>
-                    {localName(line, i18n.language)} ({line.size}, {line.colour}) {line.code}
-                  </td>
-                </tr>
-                <tr>
-                  <td />
-                  <td className={classes.num}>{rupees(line.qty)}</td>
-                  <td className={classes.num}>{rupees(line.unitPriceNpr)}</td>
-                  <td className={classes.num}>{rupees(line.unitPriceNpr * line.qty)}</td>
-                </tr>
-                {line.lineDiscountNpr > 0 && (
-                  <tr className={classes.muted}>
-                    <td colSpan={3}>{t('bill.lineDiscount')}</td>
-                    <td className={classes.num}>−{rupees(line.lineDiscountNpr)}</td>
-                  </tr>
-                )}
-              </Fragment>
-            ))}
-          </tbody>
-        </table>
-
-        <hr className={classes.rule} />
-        <table className={classes.pairs}>
-          <tbody>
-            <tr>
-              <td>{t('bill.subtotal')}</td>
-              <td className={classes.num}>{rupees(bill.subtotalNpr)}</td>
-            </tr>
-            {bill.discountNpr > 0 && (
-              <tr>
-                <td>{t('bill.discount')}</td>
-                <td className={classes.num}>−{rupees(bill.discountNpr)}</td>
-              </tr>
-            )}
-            {vatOn && (
-              <tr>
-                <td>
-                  {bill.vatMode === 'included'
-                    ? t('bill.vatIncluded', { rate: vatRate })
-                    : t('bill.vat', { rate: vatRate })}
-                </td>
-                <td className={classes.num}>{rupees(bill.vatNpr)}</td>
-              </tr>
-            )}
-            <tr className={classes.total}>
-              <td>{t('bill.total')}</td>
-              <td className={classes.num}>NPR {rupees(bill.totalNpr)}</td>
-            </tr>
-          </tbody>
-        </table>
-
-        <hr className={classes.rule} />
-        <table className={classes.pairs}>
-          <tbody>
-            {cash && (
-              <tr>
-                <td>{t('bill.cash')}</td>
-                <td className={classes.num}>{rupees(cash.tenderedNpr ?? cash.amountNpr)}</td>
-              </tr>
-            )}
-            {qr && (
-              <tr>
-                <td>{t('bill.qr')}</td>
-                <td className={classes.num}>{rupees(qr.amountNpr)}</td>
-              </tr>
-            )}
-            {bill.changeNpr > 0 && (
-              <tr>
-                <td>{t('bill.change')}</td>
-                <td className={classes.num}>{rupees(bill.changeNpr)}</td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-
-        {shop.billFooter && (
-          <>
-            <hr className={classes.rule} />
-            <div className={classes.center}>{shop.billFooter}</div>
-          </>
-        )}
+  return (
+    <div className={classes.bill}>
+      <div className={classes.center}>
+        {shop.logoUrl && <img src={shop.logoUrl} alt="" className={classes.logo} />}
+        <div className={classes.shopName}>{shop.name}</div>
+        {shop.legalName && shop.legalName !== shop.name && <div>{shop.legalName}</div>}
+        {shop.address && <div>{shop.address}</div>}
+        {shop.phone && <div>{t('bill.phone', { phone: shop.phone })}</div>}
+        {shop.panVatNo && <div>{t('bill.pan', { pan: shop.panVatNo })}</div>}
       </div>
-    </div>,
-    document.body,
+
+      <hr className={classes.rule} />
+      <div className={classes.center}>
+        <div className={classes.kind}>{vatOn ? t('bill.taxInvoice') : t('bill.estimate')}</div>
+        {!vatOn && <div className={classes.muted}>{t('bill.notTaxInvoice')}</div>}
+        {bill.copy && <div className={classes.kind}>{t('bill.copy')}</div>}
+      </div>
+      <table className={classes.pairs}>
+        <tbody>
+          <tr>
+            <td>{t('bill.number')}</td>
+            <td className={classes.num}>{bill.billNo}</td>
+          </tr>
+          <tr>
+            <td>{t('bill.date')}</td>
+            <td className={classes.num}>
+              {formatBs(billedAt, {
+                language: i18n.language === 'ne' ? 'ne' : 'en',
+                nepaliDigits,
+              })}
+              {', '}
+              {formatTime(billedAt)}
+            </td>
+          </tr>
+          <tr>
+            <td>{t('bill.counter')}</td>
+            <td className={classes.num}>{bill.billNo.split('-').at(-3)}</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <hr className={classes.rule} />
+      <table className={classes.table}>
+        <thead>
+          <tr>
+            <th>{t('bill.item')}</th>
+            <th className={`${classes.colQty ?? ''} ${classes.num ?? ''}`}>{t('bill.qty')}</th>
+            <th className={`${classes.colRate ?? ''} ${classes.num ?? ''}`}>{t('bill.rate')}</th>
+            <th className={`${classes.colAmount ?? ''} ${classes.num ?? ''}`}>
+              {t('bill.amount')}
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {bill.lines.map((line, i) => (
+            <Fragment key={i}>
+              <tr>
+                <td colSpan={4} className={classes.itemName}>
+                  {localName(line, i18n.language)} ({line.size}, {line.colour}) {line.code}
+                </td>
+              </tr>
+              <tr>
+                <td />
+                <td className={classes.num}>{rupees(line.qty)}</td>
+                <td className={classes.num}>{rupees(line.unitPriceNpr)}</td>
+                <td className={classes.num}>{rupees(line.unitPriceNpr * line.qty)}</td>
+              </tr>
+              {line.lineDiscountNpr > 0 && (
+                <tr className={classes.muted}>
+                  <td colSpan={3}>{t('bill.lineDiscount')}</td>
+                  <td className={classes.num}>−{rupees(line.lineDiscountNpr)}</td>
+                </tr>
+              )}
+            </Fragment>
+          ))}
+        </tbody>
+      </table>
+
+      <hr className={classes.rule} />
+      <table className={classes.pairs}>
+        <tbody>
+          <tr>
+            <td>{t('bill.subtotal')}</td>
+            <td className={classes.num}>{rupees(bill.subtotalNpr)}</td>
+          </tr>
+          {bill.discountNpr > 0 && (
+            <tr>
+              <td>{t('bill.discount')}</td>
+              <td className={classes.num}>−{rupees(bill.discountNpr)}</td>
+            </tr>
+          )}
+          {vatOn && (
+            <tr>
+              <td>
+                {bill.vatMode === 'included'
+                  ? t('bill.vatIncluded', { rate: vatRate })
+                  : t('bill.vat', { rate: vatRate })}
+              </td>
+              <td className={classes.num}>{rupees(bill.vatNpr)}</td>
+            </tr>
+          )}
+          <tr className={classes.total}>
+            <td>{t('bill.total')}</td>
+            <td className={classes.num}>NPR {rupees(bill.totalNpr)}</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <hr className={classes.rule} />
+      <table className={classes.pairs}>
+        <tbody>
+          {cash && (
+            <tr>
+              <td>{t('bill.cash')}</td>
+              <td className={classes.num}>{rupees(cash.tenderedNpr ?? cash.amountNpr)}</td>
+            </tr>
+          )}
+          {qr && (
+            <tr>
+              <td>{t('bill.qr')}</td>
+              <td className={classes.num}>{rupees(qr.amountNpr)}</td>
+            </tr>
+          )}
+          {bill.changeNpr > 0 && (
+            <tr>
+              <td>{t('bill.change')}</td>
+              <td className={classes.num}>{rupees(bill.changeNpr)}</td>
+            </tr>
+          )}
+        </tbody>
+      </table>
+
+      {shop.billFooter && (
+        <>
+          <hr className={classes.rule} />
+          <div className={classes.center}>{shop.billFooter}</div>
+        </>
+      )}
+    </div>
   );
 }
