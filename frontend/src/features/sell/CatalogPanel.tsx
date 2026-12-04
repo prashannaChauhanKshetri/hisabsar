@@ -68,12 +68,14 @@ export function CatalogPanel({ catalog, onAdd, searchRef, touch, className }: Ca
       setQuery('');
       return;
     }
-    if (/^\d{4,}$/.test(query.trim())) {
-      setUnknownBarcode(query.trim());
-      return;
-    }
     const matches = matchProducts(catalog.products, query, categoryId);
-    if (matches.length === 1 && matches[0]) pick(matches[0]);
+    if (matches.length === 1 && matches[0]) {
+      pick(matches[0]);
+    } else if (matches.length === 0 && /^\d{4,}$/.test(query.trim())) {
+      setUnknownBarcode(query.trim());
+      // The next scan replaces this one instead of being typed after it.
+      searchRef.current?.select();
+    }
   };
 
   const categoryButton = (id: string | null, label: string) => (
@@ -104,6 +106,10 @@ export function CatalogPanel({ catalog, onAdd, searchRef, touch, className }: Ca
         rightSectionPointerEvents="none"
         value={query}
         error={unknownBarcode && t('sell.barcodeUnknown', { code: unknownBarcode })}
+        // Coming back to the box selects what is in it, so the next scan or search replaces it.
+        onFocus={(event) => {
+          event.currentTarget.select();
+        }}
         onChange={(event) => {
           setQuery(event.currentTarget.value);
           setUnknownBarcode(null);

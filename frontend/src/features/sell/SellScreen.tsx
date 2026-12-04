@@ -90,6 +90,14 @@ function billOf(
   }
 }
 
+/** The bill's logo, loaded: printing at once would leave it out. Offline it may never come (1 s). */
+async function logoReady() {
+  const logo = document.querySelector<HTMLImageElement>('[data-print-root] img');
+  if (!logo) return;
+  const timeout = new Promise((resolve) => setTimeout(resolve, 1000));
+  await Promise.race([logo.decode().catch(() => undefined), timeout]);
+}
+
 function Counter({ catalog, register }: { catalog: SellCatalog; register: DeviceRegister }) {
   const { t, i18n } = useTranslation();
   const touch = useTouchMode();
@@ -109,6 +117,7 @@ function Counter({ catalog, register }: { catalog: SellCatalog; register: Device
   const autoPrint = useDevice((s) => s.autoPrint);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [done, setDone] = useState<CompletedSale | null>(null);
+  const [saleCount, setSaleCount] = useState(0);
   const [printing, setPrinting] = useState<CompletedSale | null>(null);
 
   const bill = useMemo(() => billOf(lines, billDiscount, catalog), [lines, billDiscount, catalog]);
@@ -167,10 +176,11 @@ function Counter({ catalog, register }: { catalog: SellCatalog; register: Device
   };
 
   /** Only the bill goes to the printer (see bill.module.css); it is taken away afterwards. */
-  const print = (sale: CompletedSale) => {
+  const print = async (sale: CompletedSale) => {
     flushSync(() => {
       setPrinting(sale);
     });
+    await logoReady();
     window.addEventListener(
       'afterprint',
       () => {
@@ -184,13 +194,19 @@ function Counter({ catalog, register }: { catalog: SellCatalog; register: Device
   const completed = (sale: CompletedSale) => {
     setDone(sale);
     clear();
-    if (autoPrint) print(sale);
+    if (autoPrint) void print(sale);
+  };
+
+  const backToCart = () => {
+    setCheckoutOpen(false);
+    if (!touch) searchRef.current?.focus();
   };
 
   const newSale = () => {
     setDone(null);
     setCheckoutOpen(false);
-    if (!touch) searchRef.current?.focus();
+    // A fresh catalog for the next customer: no search or category left over, search focused.
+    setSaleCount((n) => n + 1);
   };
 
   useHotkeys(
@@ -232,6 +248,7 @@ function Counter({ catalog, register }: { catalog: SellCatalog; register: Device
     <div className={classes.counter}>
       {wide && cartPanel}
       <CatalogPanel
+        key={saleCount}
         catalog={catalog}
         onAdd={addToCart}
         searchRef={searchRef}
@@ -268,14 +285,10 @@ function Counter({ catalog, register }: { catalog: SellCatalog; register: Device
       <Drawer.Root
         opened={checkoutOpen}
         // Esc or a tap outside: back to the cart with nothing lost, or after a sale, the next one.
-        onClose={
-          done
-            ? newSale
-            : () => {
-                setCheckoutOpen(false);
-              }
-        }
+        onClose={done ? newSale : backToCart}
         position="left"
+        // Focus goes to the search box (where the next scan lands), not back to Pay.
+        returnFocus={false}
         size={wide ? '40%' : '100%'}
       >
         <Drawer.Overlay />
@@ -285,7 +298,7 @@ function Counter({ catalog, register }: { catalog: SellCatalog; register: Device
               <SaleDone
                 sale={done}
                 onPrint={() => {
-                  print(done);
+                  void print(done);
                 }}
                 onNewSale={newSale}
               />
@@ -298,9 +311,7 @@ function Counter({ catalog, register }: { catalog: SellCatalog; register: Device
                   shop={catalog.shop}
                   register={register}
                   touch={touch}
-                  onBack={() => {
-                    setCheckoutOpen(false);
-                  }}
+                  onBack={backToCart}
                   onCompleted={completed}
                 />
               )

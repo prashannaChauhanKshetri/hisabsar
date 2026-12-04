@@ -139,6 +139,7 @@ export function CheckoutPanel({
   const qrTick = (amount: number) => (
     <Checkbox
       size="lg"
+      iconColor={hs('onPrimary')}
       label={t('checkout.qrPaid', { amount: npr(amount) })}
       description={t('checkout.qrHelp')}
       checked={draft.qrConfirmed}
@@ -248,6 +249,8 @@ export function CheckoutPanel({
             fullWidth
             size="lg"
             aria-label={t('checkout.method')}
+            // The default track is the panel's own colour, which would hide it.
+            styles={{ root: { background: hs('border') } }}
             data={[
               { value: 'cash', label: t('checkout.cash') },
               { value: 'qr', label: t('checkout.qr') },

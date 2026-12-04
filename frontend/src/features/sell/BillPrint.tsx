@@ -66,7 +66,7 @@ export function BillPrint({ sale, shop, registerCode }: BillPrintProps) {
           <div className={classes.kind}>{vatOn ? t('bill.taxInvoice') : t('bill.estimate')}</div>
           {!vatOn && <div className={classes.muted}>{t('bill.notTaxInvoice')}</div>}
         </div>
-        <table className={classes.table}>
+        <table className={classes.pairs}>
           <tbody>
             <tr>
               <td>{t('bill.number')}</td>
@@ -134,7 +134,7 @@ export function BillPrint({ sale, shop, registerCode }: BillPrintProps) {
         </table>
 
         <hr className={classes.rule} />
-        <table className={classes.table}>
+        <table className={classes.pairs}>
           <tbody>
             <tr>
               <td>{t('bill.subtotal')}</td>
@@ -164,7 +164,7 @@ export function BillPrint({ sale, shop, registerCode }: BillPrintProps) {
         </table>
 
         <hr className={classes.rule} />
-        <table className={classes.table}>
+        <table className={classes.pairs}>
           <tbody>
             {cash && (
               <tr>

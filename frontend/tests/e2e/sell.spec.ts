@@ -58,6 +58,10 @@ test('search, tap a product, pick size and colour, and build the bill', async ({
   await search.fill('99999999');
   await search.press('Enter');
   await expect(page.getByText('No item has the barcode 99999999.')).toBeVisible();
+  // What comes next (a scanner types) replaces it, instead of being added to it.
+  await page.keyboard.type('88888888');
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('No item has the barcode 88888888.')).toBeVisible();
 
   await search.fill(code);
   const tile = page.getByRole('button', { name: new RegExp(name) });
@@ -127,6 +131,35 @@ test('pay in cash, see the change, print the 80 mm bill, start the next sale', a
   const checkout = page.getByRole('dialog', { name: 'Checkout' });
   await expect(checkout.getByText('Amount to pay')).toBeVisible();
   const complete = checkout.getByRole('button', { name: 'Complete sale' });
+
+  // QR: one tick. Split: the cash part, the rest by QR; the tick does not carry over.
+  await checkout.getByText('QR', { exact: true }).click();
+  await checkout.getByRole('checkbox', { name: 'Customer paid NPR 1,000 by QR' }).check();
+  await expect(complete).toBeEnabled();
+  await screenshot(page, 'checkout-qr');
+  await expectNoSeriousA11yIssues(page);
+  await checkout.getByText('Split', { exact: true }).click();
+  if (isTouch()) {
+    const pad = checkout.getByRole('group', { name: 'Number pad' });
+    for (const key of ['4', '00'])
+      await pad.getByRole('button', { name: key, exact: true }).click();
+  } else {
+    await checkout.getByRole('textbox', { name: 'Cash part' }).fill('400');
+  }
+  await expect(
+    checkout.getByRole('checkbox', { name: 'Customer paid NPR 600 by QR' }),
+  ).not.toBeChecked();
+  await expect(complete).toBeDisabled();
+  await screenshot(page, 'checkout-split');
+  await expectNoSeriousA11yIssues(page);
+  await checkout.getByText('Cash', { exact: true }).click();
+  // Start the cash from empty again.
+  if (isTouch()) {
+    const back = checkout.getByRole('button', { name: 'Delete the last digit' });
+    for (let i = 0; i < 3; i += 1) await back.click();
+  } else {
+    await checkout.getByRole('textbox', { name: 'Cash received' }).fill('');
+  }
   await expect(complete).toBeDisabled();
   await expect(checkout.getByText('Enter the cash received')).toBeVisible();
 
@@ -166,6 +199,18 @@ test('pay in cash, see the change, print the 80 mm bill, start the next sale', a
   await expect(sheet).toContainText(`${name} (S, Black)`);
   await expect(sheet).toContainText('NPR 1,000');
   await expect(sheet).toContainText('Change');
+  // Nothing runs past the 72 mm the printer can reach: a cut bill number is a wrong bill number.
+  const cut = await sheet.evaluate((root) => {
+    const right = root.querySelector('hr')?.getBoundingClientRect().right ?? 0;
+    return [...root.querySelectorAll('td, th, div > div')]
+      .filter((el) => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        return range.getBoundingClientRect().right > right + 0.5;
+      })
+      .map((el) => el.textContent);
+  });
+  expect(cut).toEqual([]);
   await sheet.screenshot({
     path: `tests/e2e/screenshots/${test.info().project.name}/bill-80mm.png`,
   });
@@ -173,6 +218,9 @@ test('pay in cash, see the change, print the 80 mm bill, start the next sale', a
 
   await checkout.getByRole('button', { name: 'New sale' }).click();
   await expect(checkout).toBeHidden();
+  // Ready for the next customer: nothing left in the search, and a scan lands there.
+  await expect(page.getByRole('searchbox', { name: 'Find an item' })).toHaveValue('');
+  if (!isTouch()) await expect(page.getByRole('searchbox', { name: 'Find an item' })).toBeFocused();
   if (!isPhone())
     await expect(page.getByRole('heading', { name: 'The cart is empty' })).toBeVisible();
 });

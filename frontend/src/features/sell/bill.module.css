@@ -65,6 +65,17 @@
   table-layout: fixed;
 }
 
+/* A label and its value: the value takes the width it needs (a bill number must never be cut). */
+.pairs {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.pairs td {
+  vertical-align: top;
+  padding-top: 0.6mm;
+}
+
 .table th {
   font-weight: 600;
   text-align: start;
