@@ -58,6 +58,12 @@ class Sale(TenantModel):
     register = models.ForeignKey(Register, on_delete=models.PROTECT, related_name="+")
     client_uuid = models.UUIDField(help_text="Made by the device; the idempotency key")
     bill_no = models.CharField(max_length=40)
+    printed_bill_no = models.CharField(
+        max_length=40,
+        blank=True,
+        db_default="",
+        help_text="The number first printed, when another bill already had it",
+    )
     fiscal_year_bs = models.CharField(max_length=4)
     seq = models.PositiveIntegerField()
     kind = models.CharField(max_length=10, choices=Kind.choices, default=Kind.SALE)

@@ -20,7 +20,6 @@ export interface PushResult {
      * Why a bill was refused
      *
      * * `bill_number_invalid` - bill_number_invalid
-     * * `bill_number_taken` - bill_number_taken
      * * `unknown_variant` - unknown_variant
      * * `invalid_discount` - invalid_discount
      * * `invalid_sale` - invalid_sale

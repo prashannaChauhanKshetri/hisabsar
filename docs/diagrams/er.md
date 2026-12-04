@@ -216,6 +216,7 @@ erDiagram
         uuid register_id FK
         uuid client_uuid UK "made by the device; idempotency key"
         string bill_no UK "FEM-R1-8384-000125"
+        string printed_bill_no "first printed number, if it was taken"
         string fiscal_year_bs "8384 = 2083/84"
         int seq "unique with register and fiscal year"
         string kind "SALE (RETURN, EXCHANGE in 1D)"

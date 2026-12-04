@@ -13,9 +13,6 @@ from uuid import UUID
 from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
 from django.db import IntegrityError, transaction
-from django.db.models import F
-from django.db.models.functions import Greatest
-from django.utils import timezone
 from uuid_utils.compat import uuid7
 
 from apps.accounts.models import User
@@ -36,7 +33,6 @@ from .shop_settings import shop_settings
 
 RefusalCode = Literal[
     "bill_number_invalid",
-    "bill_number_taken",
     "unknown_variant",
     "invalid_discount",
     "invalid_sale",
@@ -45,7 +41,6 @@ RefusalCode = Literal[
 ]
 REFUSAL_CODES: tuple[RefusalCode, ...] = (
     "bill_number_invalid",
-    "bill_number_taken",
     "unknown_variant",
     "invalid_discount",
     "invalid_sale",
@@ -111,7 +106,11 @@ def push_sales(
     *, tenant: Tenant, user: User, register: Register, sales: list[SaleIn]
 ) -> list[PushResult]:
     """Record each bill in its own savepoint: one refused bill does not block the others."""
-    return [_push_one(tenant=tenant, user=user, register=register, data=data) for data in sales]
+    highest_seq = max((data.seq for data in sales), default=0)
+    return [
+        _push_one(tenant=tenant, user=user, register=register, data=data, highest_seq=highest_seq)
+        for data in sales
+    ]
 
 
 def _existing(tenant: Tenant, client_uuid: UUID) -> Sale | None:
@@ -119,22 +118,25 @@ def _existing(tenant: Tenant, client_uuid: UUID) -> Sale | None:
     return sale
 
 
-def _push_one(*, tenant: Tenant, user: User, register: Register, data: SaleIn) -> PushResult:
+def _push_one(
+    *, tenant: Tenant, user: User, register: Register, data: SaleIn, highest_seq: int
+) -> PushResult:
     found = _existing(tenant, data.client_uuid)
     if found is not None:
         return PushResult(data.client_uuid, "duplicate", found)
     try:
         with transaction.atomic():
-            sale = record_sale(tenant=tenant, user=user, register=register, data=data)
+            sale = record_sale(
+                tenant=tenant, user=user, register=register, data=data, highest_seq=highest_seq
+            )
     except SaleRefused as refused:
         return PushResult(data.client_uuid, "refused", code=refused.code)
     except IntegrityError:
-        # Another request saved the same bill a moment ago (a retry racing the first push), or a
-        # different bill already has this number (two devices set to the same register).
+        # Another request saved the same bill a moment ago (a retry racing the first push).
         found = _existing(tenant, data.client_uuid)
         if found is not None:
             return PushResult(data.client_uuid, "duplicate", found)
-        return PushResult(data.client_uuid, "refused", code="bill_number_taken")
+        return PushResult(data.client_uuid, "refused", code="invalid_sale")
     return PushResult(data.client_uuid, "saved", sale)
 
 
@@ -184,12 +186,19 @@ def _compute(data: SaleIn) -> BillAmounts:
 
 
 @transaction.atomic
-def record_sale(*, tenant: Tenant, user: User, register: Register, data: SaleIn) -> Sale:
-    """One bill: check it, then write it, its lines, payments, stock and the bill counter."""
+def record_sale(
+    *, tenant: Tenant, user: User, register: Register, data: SaleIn, highest_seq: int = 0
+) -> Sale:
+    """One bill: check it, then write it, its lines, payments, stock and the bill counter.
+
+    Two devices set to the same register can print the same number while offline. The second bill
+    to arrive gets the next free number and keeps the printed one on record (owner's decision,
+    1C.6). `highest_seq` is the highest number the device sent along, so the new number is not one
+    it has already printed.
+    """
     fiscal_year = fiscal_year_of(data.billed_at)
-    expected_no = (
-        f"{shop_settings(tenant).bill_prefix}-{register.code}-{fiscal_year.code}-{data.seq:06d}"
-    )
+    series = f"{shop_settings(tenant).bill_prefix}-{register.code}-{fiscal_year.code}"
+    expected_no = f"{series}-{data.seq:06d}"
     if data.seq < 1 or data.bill_no != expected_no:
         raise SaleRefused("bill_number_invalid", f"Expected bill number {expected_no}")
 
@@ -205,15 +214,33 @@ def record_sale(*, tenant: Tenant, user: User, register: Register, data: SaleIn)
     bill = _compute(data)
     payments = _check_payments(data.payments, bill.total_npr)
 
+    BillSequence.objects.bulk_create(
+        [BillSequence(tenant=tenant, register=register, fiscal_year_bs=fiscal_year.code)],
+        ignore_conflicts=True,
+    )
+    # Locked until this bill is saved, so two pushes never take the same number.
+    sequence: BillSequence = (
+        BillSequence.objects.for_tenant(tenant)
+        .select_for_update()
+        .get(register=register, fiscal_year_bs=fiscal_year.code)
+    )
+    seq = data.seq
+    taken = Sale.objects.for_tenant(tenant).filter(
+        register=register, fiscal_year_bs=fiscal_year.code, seq=seq
+    )
+    if taken.exists():
+        seq = max(sequence.last_seq, highest_seq) + 1
+
     sale: Sale = Sale.objects.create(
         tenant=tenant,
         created_by=user,
         outlet=register.outlet,
         register=register,
         client_uuid=data.client_uuid,
-        bill_no=data.bill_no,
+        bill_no=f"{series}-{seq:06d}",
+        printed_bill_no=data.bill_no if seq != data.seq else "",
         fiscal_year_bs=fiscal_year.code,
-        seq=data.seq,
+        seq=seq,
         vat_mode=data.vat_mode,
         vat_rate_bp=data.vat_rate_bp,
         bill_discount_type=data.bill_discount.type if data.bill_discount else "",
@@ -267,13 +294,8 @@ def record_sale(*, tenant: Tenant, user: User, register: Register, data: SaleIn)
         occurred_at=data.billed_at,
     )
 
-    BillSequence.objects.bulk_create(
-        [BillSequence(tenant=tenant, register=register, fiscal_year_bs=fiscal_year.code)],
-        ignore_conflicts=True,
-    )
-    BillSequence.objects.for_tenant(tenant).filter(
-        register=register, fiscal_year_bs=fiscal_year.code
-    ).update(last_seq=Greatest(F("last_seq"), data.seq), updated_at=timezone.now())
+    sequence.last_seq = max(sequence.last_seq, seq)
+    sequence.save(update_fields=["last_seq", "updated_at"])
     return sale
 
 

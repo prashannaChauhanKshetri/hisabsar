@@ -190,13 +190,26 @@ def test_bills_that_do_not_add_up_are_refused(
         assert not Sale.objects.for_tenant(femina).exists()
 
 
-def test_two_devices_on_the_same_register_cannot_share_a_number(shops: Any) -> None:
+def test_a_number_another_device_already_used_becomes_the_next_free_one(shops: Any) -> None:
     femina, _ = shops
     browser = owner()
     ids = variants(browser)
     push(browser, femina, bill(ids["M"], 7))
-    [other_device] = push(browser, femina, bill(ids["L"], 7))
-    assert (other_device["status"], other_device["code"]) == ("refused", "bill_number_taken")
+    # The other device printed 7 and 8 on the same register while offline.
+    clash, fine = bill(ids["M"], 7), bill(ids["M"], 8)
+    results = push(browser, femina, clash, fine)
+    # 8 keeps the number on the customer's paper; only 7 changes, and not to 8.
+    assert [(r["status"], r["billNo"]) for r in results] == [
+        ("saved", "FEM-R1-8384-000009"),
+        ("saved", "FEM-R1-8384-000008"),
+    ]
+    # A retry after a lost answer still tells the device the new number.
+    [again] = push(browser, femina, clash)
+    assert (again["status"], again["billNo"]) == ("duplicate", "FEM-R1-8384-000009")
+    with tenant_context(femina):
+        printed = Sale.objects.for_tenant(femina).order_by("seq").values_list("printed_bill_no")
+        assert [p for (p,) in printed] == ["", "", "FEM-R1-8384-000007"]
+        assert BillSequence.objects.for_tenant(femina).get().last_seq == 9
 
 
 def test_split_payment_discounts_and_vat_added_on_top(shops: Any) -> None:
