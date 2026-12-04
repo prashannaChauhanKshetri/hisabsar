@@ -322,6 +322,8 @@ def test_bills_are_append_only_for_the_app(shops: Any) -> None:
         "DELETE FROM sales_sale",
         "UPDATE sales_refund SET amount_npr = 1",
         "DELETE FROM sales_refund",
+        "UPDATE sales_salereturn SET total_npr = 1",
+        "DELETE FROM sales_salereturnline",
     ]
     for statement in statements:
         with (

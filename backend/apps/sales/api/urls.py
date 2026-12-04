@@ -6,6 +6,7 @@ urlpatterns = [
     path("sales", views.SalesView.as_view(), name="sales"),
     path("sales/<uuid:sale_id>", views.SaleDetailView.as_view(), name="sale"),
     path("sales/<uuid:sale_id>/cancel", views.SaleCancelView.as_view(), name="sale-cancel"),
+    path("sales/<uuid:sale_id>/returns", views.SaleReturnsView.as_view(), name="sale-returns"),
     path("sync/push", views.SyncPushView.as_view(), name="sync-push"),
     path("sync/pull", views.SyncPullView.as_view(), name="sync-pull"),
     path("shop", views.ShopView.as_view(), name="shop"),

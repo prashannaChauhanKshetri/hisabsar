@@ -629,6 +629,65 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
           description: Problem
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /sales/{sale_id}/returns:
+    post:
+      operationId: salesReturn
+      description: Take items back and give back what the customer paid for them.
+        409 return_too_many when more than was sold; 409 bill_cancelled.
+      parameters:
+      - in: path
+        name: sale_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - sales
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaleReturnCreateRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SaleDetail'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
   /shop:
     get:
       operationId: shopRetrieve
@@ -1385,6 +1444,9 @@ components:
       - unknown_register
       - bill_prefix_locked
       - pan_required
+      - bill_cancelled
+      - bill_has_returns
+      - return_too_many
       - error
       type: string
       description: |-
@@ -1407,6 +1469,9 @@ components:
         * `unknown_register` - unknown_register
         * `bill_prefix_locked` - bill_prefix_locked
         * `pan_required` - pan_required
+        * `bill_cancelled` - bill_cancelled
+        * `bill_has_returns` - bill_has_returns
+        * `return_too_many` - return_too_many
         * `error` - error
     ProblemErrorItem:
       type: object
@@ -1613,6 +1678,23 @@ components:
       - id
       - name
       - outletName
+    ReturnLineInRequest:
+      type: object
+      properties:
+        saleLineId:
+          type: string
+          format: uuid
+        qty:
+          type: integer
+          maximum: 999
+          minimum: 1
+        damaged:
+          type: boolean
+          description: 'True: it does not go back into stock'
+      required:
+      - damaged
+      - qty
+      - saleLineId
     SaleCancelRequest:
       type: object
       properties:
@@ -1660,6 +1742,10 @@ components:
         soldBy:
           type: string
           default: ''
+        returnedNpr:
+          type: integer
+          readOnly: true
+          description: Given back for returned items
         vatMode:
           $ref: '#/components/schemas/VatMode'
         vatRateBp:
@@ -1688,7 +1774,11 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Refund'
-          description: Money given back
+          description: Given back when the bill was cancelled
+        returns:
+          type: array
+          items:
+            $ref: '#/components/schemas/SaleReturn'
         shop:
           allOf:
           - $ref: '#/components/schemas/Shop'
@@ -1706,6 +1796,8 @@ components:
       - payments
       - printedBillNo
       - refunds
+      - returnedNpr
+      - returns
       - shop
       - status
       - subtotalNpr
@@ -1787,6 +1879,12 @@ components:
           type: integer
         lineDiscountNpr:
           type: integer
+        totalNpr:
+          type: integer
+          description: What the customer paid for this line
+        returnedQty:
+          type: integer
+          readOnly: true
       required:
       - colour
       - id
@@ -1795,7 +1893,9 @@ components:
       - productName
       - productNameNe
       - qty
+      - returnedQty
       - size
+      - totalNpr
       - unitPriceNpr
     SaleLineInRequest:
       type: object
@@ -1856,6 +1956,73 @@ components:
       - changeNpr
       - method
       - tenderedNpr
+    SaleReturn:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        returnNo:
+          type: string
+        returnedAt:
+          type: string
+          format: date-time
+        takenBy:
+          type: string
+          default: ''
+        vatNpr:
+          type: integer
+        totalNpr:
+          type: integer
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/SaleReturnLine'
+        refunds:
+          type: array
+          items:
+            $ref: '#/components/schemas/Refund'
+      required:
+      - id
+      - lines
+      - refunds
+      - returnNo
+      - returnedAt
+      - totalNpr
+      - vatNpr
+    SaleReturnCreateRequest:
+      type: object
+      properties:
+        clientUuid:
+          type: string
+          format: uuid
+          description: Made by the device; sending it again is safe
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReturnLineInRequest'
+          maxItems: 200
+          minItems: 1
+        refundMethod:
+          $ref: '#/components/schemas/PaymentMethod'
+      required:
+      - clientUuid
+      - lines
+      - refundMethod
+    SaleReturnLine:
+      type: object
+      properties:
+        saleLineId:
+          type: string
+          format: uuid
+        qty:
+          type: integer
+        damaged:
+          type: boolean
+      required:
+      - damaged
+      - qty
+      - saleLineId
     SaleStatus:
       enum:
       - COMPLETED
@@ -1892,6 +2059,10 @@ components:
         soldBy:
           type: string
           default: ''
+        returnedNpr:
+          type: integer
+          readOnly: true
+          description: Given back for returned items
       required:
       - billNo
       - billedAt
@@ -1899,6 +2070,7 @@ components:
       - itemCount
       - payments
       - printedBillNo
+      - returnedNpr
       - status
       - totalNpr
     Session:

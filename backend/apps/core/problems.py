@@ -35,6 +35,9 @@ PROBLEM_CODES = (
     "unknown_register",
     "bill_prefix_locked",
     "pan_required",
+    "bill_cancelled",
+    "bill_has_returns",
+    "return_too_many",
     "error",
 )
 

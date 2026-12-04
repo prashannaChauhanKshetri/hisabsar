@@ -26,6 +26,9 @@
  * * `unknown_register` - unknown_register
  * * `bill_prefix_locked` - bill_prefix_locked
  * * `pan_required` - pan_required
+ * * `bill_cancelled` - bill_cancelled
+ * * `bill_has_returns` - bill_has_returns
+ * * `return_too_many` - return_too_many
  * * `error` - error
  */
 export type ProblemCode = typeof ProblemCode[keyof typeof ProblemCode];
@@ -51,5 +54,8 @@ export const ProblemCode = {
   unknown_register: 'unknown_register',
   bill_prefix_locked: 'bill_prefix_locked',
   pan_required: 'pan_required',
+  bill_cancelled: 'bill_cancelled',
+  bill_has_returns: 'bill_has_returns',
+  return_too_many: 'return_too_many',
   error: 'error',
 } as const;

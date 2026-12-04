@@ -27,6 +27,7 @@ class BillSequence(TenantModel):
     register = models.ForeignKey(Register, on_delete=models.PROTECT, related_name="+")
     fiscal_year_bs = models.CharField(max_length=4)  # "8384" for 2083/84
     last_seq = models.PositiveIntegerField(default=0)
+    last_return_seq = models.PositiveIntegerField(default=0, db_default=0)
 
     class Meta:
         constraints: ClassVar = [
@@ -41,7 +42,7 @@ class BillSequence(TenantModel):
 
 class Sale(TenantModel):
     class Kind(models.TextChoices):
-        SALE = "SALE"  # RETURN and EXCHANGE arrive in 1D.3
+        SALE = "SALE"  # returns are SaleReturn (ADR 0014)
 
     class Status(models.TextChoices):
         COMPLETED = "COMPLETED"
@@ -173,16 +174,79 @@ class Payment(TenantModel):
         return f"{self.method} {self.amount_npr}"
 
 
+class SaleReturn(TenantModel):
+    """Items a customer brought back from one bill (plan §8.3, ADR 0014). Append-only.
+
+    Amounts are positive: what was given back. `created_at` is when it happened.
+    """
+
+    sale = models.ForeignKey(Sale, on_delete=models.PROTECT, related_name="returns")
+    client_uuid = models.UUIDField(help_text="Made by the device; the idempotency key")
+    return_no = models.CharField(max_length=40)
+    vat_npr = models.BigIntegerField(help_text="VAT that was in, or on top of, these items")
+    total_npr = models.BigIntegerField(help_text="What the customer had paid for these items")
+
+    class Meta:
+        constraints: ClassVar = [
+            models.UniqueConstraint(fields=["tenant", "client_uuid"], name="return_client_uuid"),
+            models.UniqueConstraint(fields=["tenant", "return_no"], name="return_no"),
+            models.CheckConstraint(
+                condition=Q(total_npr__gte=0, vat_npr__gte=0), name="return_amounts_not_negative"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return self.return_no
+
+
+class SaleReturnLine(TenantModel):
+    sale_return = models.ForeignKey(SaleReturn, on_delete=models.PROTECT, related_name="lines")
+    sale_line = models.ForeignKey(SaleLine, on_delete=models.PROTECT, related_name="returned")
+    qty = models.PositiveIntegerField()
+    damaged = models.BooleanField(help_text="True: it did not go back into stock (R4)")
+    vat_npr = models.BigIntegerField()
+    total_npr = models.BigIntegerField()
+
+    class Meta:
+        constraints: ClassVar = [
+            models.UniqueConstraint(
+                fields=["sale_return", "sale_line"], name="return_line_once_per_return"
+            ),
+            models.CheckConstraint(
+                condition=Q(qty__gte=1, total_npr__gte=0, vat_npr__gte=0),
+                name="return_line_amounts_valid",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.sale_line_id} x{self.qty}"
+
+
 class Refund(TenantModel):
     """Money given back to a customer, on the day it was given (`created_at`). Append-only."""
 
     sale = models.ForeignKey(Sale, on_delete=models.PROTECT, related_name="refunds")
+    sale_return = models.ForeignKey(
+        SaleReturn,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="refunds",
+        help_text="Empty: the whole bill was cancelled",
+    )
     method = models.CharField(max_length=12, choices=Payment.Method.choices)
     amount_npr = models.BigIntegerField()
 
     class Meta:
         constraints: ClassVar = [
-            models.UniqueConstraint(fields=["sale", "method"], name="one_refund_per_method"),
+            models.UniqueConstraint(
+                fields=["sale", "method"],
+                condition=Q(sale_return=None),
+                name="one_refund_per_method",
+            ),
+            models.UniqueConstraint(
+                fields=["sale_return", "method"], name="one_refund_per_return_method"
+            ),
             models.CheckConstraint(condition=Q(amount_npr__gt=0), name="refund_amount_positive"),
         ]
 

@@ -48,6 +48,7 @@ import type {
   SaleCancelRequest,
   SaleDetail,
   SalePage,
+  SaleReturnCreateRequest,
   SalesListParams,
   Session,
   Shop,
@@ -1598,6 +1599,79 @@ export const useSalesCancel = <TError = ErrorType<Problem>,
         TContext
       > => {
       return useMutation(getSalesCancelMutationOptions(options), queryClient);
+    }
+
+export const getSalesReturnUrl = (saleId: string,) => {
+
+
+
+
+  return `/sales/${saleId}/returns`
+}
+
+/**
+ * Take items back and give back what the customer paid for them. 409 return_too_many when more than was sold; 409 bill_cancelled.
+ */
+export const salesReturn = async (saleId: string,
+    saleReturnCreateRequest: SaleReturnCreateRequest, options?: Parameters<typeof apiFetch>[1]): Promise<SaleDetail> => {
+
+  return apiFetch<SaleDetail>(getSalesReturnUrl(saleId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(saleReturnCreateRequest)
+  }
+);}
+
+
+
+
+
+export const getSalesReturnMutationKey = () => ['salesReturn'] as const;
+
+export const getSalesReturnMutationOptions = <TError = ErrorType<Problem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof salesReturn>>, TError,SalesReturnMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof salesReturn>>, TError,SalesReturnMutationVariables, TContext> => {
+
+const mutationKey = getSalesReturnMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof salesReturn>>, SalesReturnMutationVariables> = (props) => {
+          const {saleId,data} = props ?? {};
+
+          return  salesReturn(saleId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SalesReturnMutationResult = NonNullable<Awaited<ReturnType<typeof salesReturn>>>
+    export type SalesReturnMutationBody = SaleReturnCreateRequest
+    export type SalesReturnMutationError = ErrorType<Problem>
+    export type SalesReturnMutationVariables = {saleId: string;data: SaleReturnCreateRequest}
+
+    /** Take items back and give back what the customer paid for them. 409 return_too_many when more than was sold; 409 bill_cancelled. */
+export const useSalesReturn = <TError = ErrorType<Problem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof salesReturn>>, TError,SalesReturnMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof salesReturn>>,
+        TError,
+        SalesReturnMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSalesReturnMutationOptions(options), queryClient);
     }
 
 export const getShopRetrieveUrl = () => {

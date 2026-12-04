@@ -10,7 +10,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.accounts.permission_codes import SALES_CANCEL, SALES_CREATE, SETTINGS_EDIT
+from apps.accounts.permission_codes import RETURNS_CREATE, SALES_CANCEL, SALES_CREATE, SETTINGS_EDIT
 from apps.accounts.permissions import HasPerm
 from apps.core.pagination import BillCursorPagination
 from apps.core.problems import ProblemError
@@ -19,7 +19,7 @@ from apps.tenancy.models import Register, Tenant
 
 from .. import selectors, services
 from ..pricing import Discount
-from ..services import LineIn, PaymentIn, SaleIn, TotalsIn
+from ..services import LineIn, PaymentIn, ReturnLineIn, SaleIn, TotalsIn
 from ..shop_settings import shop_settings
 from .serializers import (
     LogoUploadSerializer,
@@ -27,6 +27,7 @@ from .serializers import (
     SaleCancelSerializer,
     SaleDetailSerializer,
     SalePageSerializer,
+    SaleReturnCreateSerializer,
     SalesQuerySerializer,
     SaleSummarySerializer,
     ShopBrandSerializer,
@@ -213,7 +214,7 @@ class SaleCancelView(APIView):
         operation_id="salesCancel",
         tags=["sales"],
         request=SaleCancelSerializer,
-        responses={200: SaleDetailSerializer, **problems(400, 403, 404)},
+        responses={200: SaleDetailSerializer, **problems(400, 403, 404, 409)},
         description=(
             "The bill keeps its number and amounts; its stock and money go back today. Sending it "
             "again is safe: a bill is cancelled once."
@@ -227,6 +228,36 @@ class SaleCancelView(APIView):
             user=request.user,  # type: ignore[arg-type]
             sale_id=sale_id,
             reason=data.validated_data["reason"],
+            refund_method=data.validated_data["refundMethod"],
+        )
+        return _sale_response(_tenant(request), sale_id)
+
+
+class SaleReturnsView(APIView):
+    permission_classes = (HasPerm(RETURNS_CREATE),)
+
+    @extend_schema(
+        operation_id="salesReturn",
+        tags=["sales"],
+        request=SaleReturnCreateSerializer,
+        responses={200: SaleDetailSerializer, **problems(400, 403, 404, 409)},
+        description=(
+            "Take items back and give back what the customer paid for them. 409 return_too_many "
+            "when more than was sold; 409 bill_cancelled."
+        ),
+    )
+    def post(self, request: Request, sale_id: UUID) -> Response:
+        data = SaleReturnCreateSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        services.return_items(
+            tenant=_tenant(request),
+            user=request.user,  # type: ignore[arg-type]
+            sale_id=sale_id,
+            client_uuid=data.validated_data["clientUuid"],
+            lines=[
+                ReturnLineIn(line["saleLineId"], line["qty"], line["damaged"])
+                for line in data.validated_data["lines"]
+            ],
             refund_method=data.validated_data["refundMethod"],
         )
         return _sale_response(_tenant(request), sale_id)

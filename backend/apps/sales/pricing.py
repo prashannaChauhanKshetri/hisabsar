@@ -100,6 +100,14 @@ def spread(amount: int, weights: list[int]) -> list[int]:
     return floors
 
 
+def share_of(amount: int, qty: int, before: int, count: int) -> int:
+    """The part of a line's `amount` for `count` of its `qty` pieces, after `before` came back.
+
+    Counted from the running total, so returning every piece, in any steps, adds up to `amount`.
+    """
+    return half_up(amount * (before + count), qty) - half_up(amount * before, qty)
+
+
 def _vat(net: int, mode: VatMode, rate_bp: int) -> int:
     if mode == "none" or net == 0:
         return 0

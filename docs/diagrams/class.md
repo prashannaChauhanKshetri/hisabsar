@@ -257,6 +257,17 @@ classDiagram
         +vat_npr
         +total_npr
     }
+    class SaleReturn {
+        <<append-only>>
+        +return_no
+        +total_npr
+    }
+    class SaleReturnLine {
+        <<append-only>>
+        +qty
+        +damaged
+        +total_npr
+    }
     class Refund {
         <<append-only>>
         +method
@@ -276,6 +287,9 @@ classDiagram
     Sale "1" --> "1..*" SaleLine
     Sale "1" --> "1..*" Payment
     Sale "1" --> "0..*" Refund
+    Sale "1" --> "0..*" SaleReturn
+    SaleReturn "1" --> "1..*" SaleReturnLine
+    SaleReturnLine "*" --> "1" SaleLine
     SaleLine "*" --> "1" Variant
     Register "1" --> "*" Sale
     Register "1" --> "*" BillSequence

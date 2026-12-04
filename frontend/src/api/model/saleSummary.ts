@@ -19,4 +19,6 @@ export interface SaleSummary {
   totalNpr: number;
   payments: SalePayment[];
   soldBy?: string;
+  /** Given back for returned items */
+  readonly returnedNpr: number;
 }

@@ -17,7 +17,7 @@ from apps.core.problems import ProblemError
 from apps.inventory.models import StockLevel
 from apps.tenancy.models import Register, Tenant
 
-from .models import BillSequence, Payment, Sale, SaleLine
+from .models import BillSequence, Payment, Refund, Sale, SaleLine, SaleReturn
 
 
 def bill_prefix_locked(tenant: Tenant) -> bool:
@@ -46,7 +46,7 @@ def sales(
     method: str | None = None,
     status: str | None = None,
 ) -> QuerySet[Sale]:
-    """Bills with their item count, payments and seller: 2 queries however many bills (no N+1).
+    """Bills with their item count, payments and seller: 3 queries however many bills (no N+1).
 
     Days are Nepal days, both included. `search` also finds a bill by the number on the customer's
     paper, when the bill was given another one later.
@@ -54,7 +54,7 @@ def sales(
     qs: QuerySet[Sale] = (
         Sale.objects.for_tenant(tenant)
         .select_related("created_by")
-        .prefetch_related("payments")
+        .prefetch_related("payments", "returns")
         .annotate(item_count=Sum("lines__qty"))
     )
     if search:
@@ -74,11 +74,27 @@ def sales(
 
 def sale(tenant: Tenant, sale_id: UUID) -> Sale | None:
     """One bill with its lines, or None if it is not in this shop."""
-    lines = Prefetch("lines", queryset=SaleLine.objects.for_tenant(tenant).order_by("position"))
+    lines = Prefetch(
+        "lines",
+        queryset=SaleLine.objects.for_tenant(tenant)
+        .prefetch_related("returned")
+        .order_by("position"),
+    )
+    returns = Prefetch(
+        "returns",
+        queryset=SaleReturn.objects.for_tenant(tenant)
+        .select_related("created_by")
+        .prefetch_related("lines", "refunds")
+        .order_by("id"),
+    )
+    cancel_refunds = Prefetch(
+        "refunds", queryset=Refund.objects.for_tenant(tenant).filter(sale_return=None)
+    )
     found: Sale | None = (
         sales(tenant)
         .select_related("cancelled_by")
-        .prefetch_related(lines, "refunds")
+        .prefetch_related(None)  # the list's plain "returns" would clash with the full one
+        .prefetch_related("payments", lines, returns, cancel_refunds)
         .filter(pk=sale_id)
         .first()
     )

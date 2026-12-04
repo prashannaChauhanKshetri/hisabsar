@@ -19,4 +19,7 @@ export interface SaleLine {
   qty: number;
   unitPriceNpr: number;
   lineDiscountNpr: number;
+  /** What the customer paid for this line */
+  totalNpr: number;
+  readonly returnedQty: number;
 }

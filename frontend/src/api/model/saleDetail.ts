@@ -8,6 +8,7 @@
 import type { Refund } from './refund';
 import type { SaleLine } from './saleLine';
 import type { SalePayment } from './salePayment';
+import type { SaleReturn } from './saleReturn';
 import type { SaleStatus } from './saleStatus';
 import type { Shop } from './shop';
 import type { VatMode } from './vatMode';
@@ -26,6 +27,8 @@ export interface SaleDetail {
   totalNpr: number;
   payments: SalePayment[];
   soldBy?: string;
+  /** Given back for returned items */
+  readonly returnedNpr: number;
   vatMode: VatMode;
   vatRateBp: number;
   subtotalNpr: number;
@@ -36,8 +39,9 @@ export interface SaleDetail {
   cancelledAt: string | null;
   cancelledBy?: string;
   cancelReason: string;
-  /** Money given back */
+  /** Given back when the bill was cancelled */
   refunds: Refund[];
+  returns: SaleReturn[];
   /** As the shop is now */
   readonly shop: Shop;
 }

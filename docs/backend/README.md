@@ -14,7 +14,7 @@ API schema the frontend's client is built from.
 | `apps/audit` | Append-only `AuditLog` and `record()` |
 | `apps/catalog` | Categories, sizes and colours, products, variants with barcodes, price history, photos; the catalog API |
 | `apps/inventory` | Append-only stock ledger (`StockMovement`) and stock levels |
-| `apps/sales` | Append-only `Sale`, `SaleLine`, `Payment`; `BillSequence` per register and fiscal year; pure `compute_bill`; `POST /sync/push`; `GET /sales`, `/sales/{id}` and `/sales/{id}/cancel` (the Bills page; money given back is a `Refund`); Settings → Shop (`/shop`, `/shop/logo`, public `/shop/brand`), `/registers`, and `GET /sync/pull` (the counter's offline catalog, in pages) |
+| `apps/sales` | Append-only `Sale`, `SaleLine`, `Payment`; `BillSequence` per register and fiscal year; pure `compute_bill`; `POST /sync/push`; `GET /sales`, `/sales/{id}`, `/sales/{id}/cancel` and `/sales/{id}/returns` (the Bills page; money given back is a `Refund`); Settings → Shop (`/shop`, `/shop/logo`, public `/shop/brand`), `/registers`, and `GET /sync/pull` (the counter's offline catalog, in pages) |
 
 ## Why it is built this way
 

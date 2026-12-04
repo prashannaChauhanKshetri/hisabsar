@@ -27,8 +27,24 @@ from apps.inventory.models import StockMovement
 from apps.inventory.services import MovementLine, record_movements
 from apps.tenancy.models import Register, Tenant
 
-from .models import BillSequence, Payment, Refund, Sale, SaleLine
-from .pricing import BillAmounts, Discount, LineInput, PricingError, VatMode, compute_bill
+from .models import (
+    BillSequence,
+    Payment,
+    Refund,
+    Sale,
+    SaleLine,
+    SaleReturn,
+    SaleReturnLine,
+)
+from .pricing import (
+    BillAmounts,
+    Discount,
+    LineInput,
+    PricingError,
+    VatMode,
+    compute_bill,
+    share_of,
+)
 from .selectors import bill_prefix_locked
 from .shop_settings import shop_settings
 
@@ -316,6 +332,12 @@ def cancel_sale(
     )
     if sale is None or sale.status == Sale.Status.CANCELLED:
         return sale
+    if SaleReturn.objects.for_tenant(tenant).filter(sale=sale).exists():
+        raise ProblemError(
+            status_code=409,
+            code="bill_has_returns",
+            title="Items were already returned from this bill",
+        )
 
     now = timezone.now()
     sale.status = Sale.Status.CANCELLED
@@ -354,6 +376,138 @@ def cancel_sale(
         bill_no=sale.bill_no,
         total_npr=sale.total_npr,
         reason=reason,
+    )
+    return sale
+
+
+@dataclass(frozen=True)
+class ReturnLineIn:
+    sale_line_id: UUID
+    qty: int
+    damaged: bool
+
+
+@transaction.atomic
+def return_items(
+    *,
+    tenant: Tenant,
+    user: User,
+    sale_id: UUID,
+    client_uuid: UUID,
+    lines: list[ReturnLineIn],
+    refund_method: str,
+) -> Sale | None:
+    """Take items back from a bill, at any time (R1), and give back what the customer paid for them.
+
+    Never more than was sold, counting earlier returns. Damaged items do not go back into stock
+    (R4). Sending the same `client_uuid` again changes nothing. None when the bill is not in this
+    shop.
+    """
+    # Locked, so two returns (or a return and a cancel) at once cannot both take the same item.
+    sale: Sale | None = (
+        Sale.objects.for_tenant(tenant).select_for_update().filter(pk=sale_id).first()
+    )
+    if sale is None:
+        return None
+    if SaleReturn.objects.for_tenant(tenant).filter(client_uuid=client_uuid).exists():
+        return sale
+    if sale.status == Sale.Status.CANCELLED:
+        raise ProblemError(status_code=409, code="bill_cancelled", title="This bill was cancelled")
+
+    sold: dict[UUID, SaleLine] = {
+        line.pk: line
+        for line in SaleLine.objects.for_tenant(tenant)
+        .filter(sale=sale)
+        .select_related("variant")
+        .prefetch_related("returned")
+    }
+    if len({line.sale_line_id for line in lines}) != len(lines) or any(
+        line.sale_line_id not in sold for line in lines
+    ):
+        raise ProblemError(
+            status_code=400, code="validation_error", title="An item is not on this bill"
+        )
+    rows = []
+    for line in lines:
+        item = sold[line.sale_line_id]
+        before = sum(r.qty for r in item.returned.all())
+        if before + line.qty > item.qty:
+            raise ProblemError(
+                status_code=409, code="return_too_many", title="More than was sold on this bill"
+            )
+        rows.append(
+            SaleReturnLine(
+                tenant=tenant,
+                created_by=user,
+                sale_line=item,
+                qty=line.qty,
+                damaged=line.damaged,
+                vat_npr=share_of(item.vat_npr, item.qty, before, line.qty),
+                total_npr=share_of(item.total_npr, item.qty, before, line.qty),
+            )
+        )
+
+    now = timezone.now()
+    fiscal_year = fiscal_year_of(now)
+    BillSequence.objects.bulk_create(
+        [BillSequence(tenant=tenant, register=sale.register, fiscal_year_bs=fiscal_year.code)],
+        ignore_conflicts=True,
+    )
+    sequence: BillSequence = (
+        BillSequence.objects.for_tenant(tenant)
+        .select_for_update()
+        .get(register=sale.register, fiscal_year_bs=fiscal_year.code)
+    )
+    sequence.last_return_seq += 1
+    sequence.save(update_fields=["last_return_seq", "updated_at"])
+    prefix = shop_settings(tenant).bill_prefix
+    series = f"{prefix}-{sale.register.code}-{fiscal_year.code}"
+    returned: SaleReturn = SaleReturn.objects.create(
+        tenant=tenant,
+        created_by=user,
+        sale=sale,
+        client_uuid=client_uuid,
+        return_no=f"{series}-R{sequence.last_return_seq:06d}",
+        vat_npr=sum(row.vat_npr for row in rows),
+        total_npr=sum(row.total_npr for row in rows),
+    )
+    for row in rows:
+        row.sale_return = returned
+    SaleReturnLine.objects.bulk_create(rows)
+
+    good = [
+        MovementLine(row.sale_line.variant, row.qty, row.sale_line.unit_cost_npr)
+        for row in rows
+        if not row.damaged
+    ]
+    if good:
+        record_movements(
+            tenant=tenant,
+            user=user,
+            outlet=sale.outlet,
+            lines=good,
+            kind=StockMovement.Kind.RETURN,
+            source=returned,
+            occurred_at=now,
+        )
+    if returned.total_npr:
+        Refund.objects.create(
+            tenant=tenant,
+            created_by=user,
+            sale=sale,
+            sale_return=returned,
+            method=refund_method,
+            amount_npr=returned.total_npr,
+        )
+    audit(
+        tenant=tenant,
+        actor=user,
+        action=AuditLog.Action.SALE_RETURNED,
+        object_type="Sale",
+        object_id=str(sale.pk),
+        bill_no=sale.bill_no,
+        return_no=returned.return_no,
+        total_npr=returned.total_npr,
     )
     return sale
 

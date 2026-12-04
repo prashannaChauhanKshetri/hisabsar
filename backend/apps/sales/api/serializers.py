@@ -8,7 +8,7 @@ from rest_framework import serializers
 
 from apps.catalog.models import OptionValue
 
-from ..models import Payment, Sale
+from ..models import Payment, Sale, SaleLine
 from ..pricing import MAX_VAT_RATE_BP
 from ..services import REFUSAL_CODES
 from ..shop_settings import BILL_FOOTER_MAX, BILL_PREFIX
@@ -119,6 +119,37 @@ class SaleCancelSerializer(serializers.Serializer[Any]):
     )
 
 
+class ReturnLineInSerializer(serializers.Serializer[Any]):
+    saleLineId = serializers.UUIDField()
+    qty = serializers.IntegerField(min_value=1, max_value=MAX_QTY)
+    damaged = serializers.BooleanField(help_text="True: it does not go back into stock")
+
+
+class SaleReturnCreateSerializer(serializers.Serializer[Any]):
+    clientUuid = serializers.UUIDField(help_text="Made by the device; sending it again is safe")
+    lines = serializers.ListField(
+        child=ReturnLineInSerializer(), min_length=1, max_length=MAX_LINES_PER_SALE
+    )
+    refundMethod = serializers.ChoiceField(choices=Payment.Method.choices)
+
+
+class SaleReturnLineSerializer(serializers.Serializer[Any]):
+    saleLineId = serializers.UUIDField(source="sale_line_id")
+    qty = serializers.IntegerField()
+    damaged = serializers.BooleanField()
+
+
+class SaleReturnSerializer(serializers.Serializer[Any]):
+    id = serializers.UUIDField()
+    returnNo = serializers.CharField(source="return_no")
+    returnedAt = serializers.DateTimeField(source="created_at")
+    takenBy = serializers.CharField(source="created_by.full_name", default="")
+    vatNpr = serializers.IntegerField(source="vat_npr")
+    totalNpr = serializers.IntegerField(source="total_npr")
+    lines = SaleReturnLineSerializer(many=True)
+    refunds = RefundSerializer(many=True)
+
+
 class SaleSummarySerializer(serializers.Serializer[Any]):
     id = serializers.UUIDField()
     status = serializers.ChoiceField(choices=Sale.Status.choices)
@@ -132,6 +163,10 @@ class SaleSummarySerializer(serializers.Serializer[Any]):
     totalNpr = serializers.IntegerField(source="total_npr")
     payments = SalePaymentSerializer(many=True)
     soldBy = serializers.CharField(source="created_by.full_name", default="")
+    returnedNpr = serializers.SerializerMethodField(help_text="Given back for returned items")
+
+    def get_returnedNpr(self, sale: Sale) -> int:  # camelCase is the wire name
+        return sum(r.total_npr for r in sale.returns.all())
 
 
 class SalePageSerializer(serializers.Serializer[Any]):
@@ -152,6 +187,13 @@ class SaleLineSerializer(serializers.Serializer[Any]):
     qty = serializers.IntegerField()
     unitPriceNpr = serializers.IntegerField(source="unit_price_npr")
     lineDiscountNpr = serializers.IntegerField(source="line_discount_npr")
+    totalNpr = serializers.IntegerField(
+        source="total_npr", help_text="What the customer paid for this line"
+    )
+    returnedQty = serializers.SerializerMethodField()
+
+    def get_returnedQty(self, line: SaleLine) -> int:  # camelCase is the wire name
+        return sum(r.qty for r in line.returned.all())
 
 
 # --- Settings → Shop ---
@@ -194,7 +236,8 @@ class SaleDetailSerializer(SaleSummarySerializer):
     cancelledAt = serializers.DateTimeField(source="cancelled_at", allow_null=True)
     cancelledBy = serializers.CharField(source="cancelled_by.full_name", default="")
     cancelReason = serializers.CharField(source="cancel_reason")
-    refunds = RefundSerializer(many=True, help_text="Money given back")
+    refunds = RefundSerializer(many=True, help_text="Given back when the bill was cancelled")
+    returns = SaleReturnSerializer(many=True)
     shop = serializers.SerializerMethodField(help_text="As the shop is now")
 
     @extend_schema_field(ShopSerializer)

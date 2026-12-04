@@ -207,6 +207,10 @@ erDiagram
     SALE ||--|{ SALE_LINE : "items (1–N, at least one)"
     SALE ||--|{ PAYMENT : "paid by (1–N, one per method)"
     SALE ||--o{ REFUND : "given back (one per method)"
+    SALE ||--o{ SALE_RETURN : "items brought back"
+    SALE_RETURN ||--|{ SALE_RETURN_LINE : "items (1–N)"
+    SALE_RETURN ||--o{ REFUND : "given back"
+    SALE_LINE ||--o{ SALE_RETURN_LINE : "never more than sold"
     VARIANT ||--o{ SALE_LINE : "sold as"
     SALE ||--o{ STOCK_MOVEMENT : "kind SALE, one per line"
 
@@ -220,7 +224,7 @@ erDiagram
         string printed_bill_no "first printed number, if it was taken"
         string fiscal_year_bs "8384 = 2083/84"
         int seq "unique with register and fiscal year"
-        string kind "SALE (RETURN, EXCHANGE in 1D)"
+        string kind "SALE (returns: ADR 0014)"
         string status "COMPLETED | CANCELLED"
         timestamptz cancelled_at "nullable"
         uuid cancelled_by_id FK "nullable"
@@ -261,10 +265,30 @@ erDiagram
         bigint tendered_npr "cash handed over"
         bigint change_npr
     }
+    SALE_RETURN {
+        uuid id PK
+        uuid tenant_id FK "RLS, append-only"
+        uuid sale_id FK
+        uuid client_uuid UK "idempotency key"
+        string return_no UK "FEM-R1-8384-R000001"
+        bigint vat_npr
+        bigint total_npr "what the customer had paid"
+    }
+    SALE_RETURN_LINE {
+        uuid id PK
+        uuid tenant_id FK "RLS, append-only"
+        uuid sale_return_id FK
+        uuid sale_line_id FK "unique with sale_return_id"
+        int qty
+        bool damaged "true: not back in stock"
+        bigint vat_npr
+        bigint total_npr
+    }
     REFUND {
         uuid id PK
         uuid tenant_id FK "RLS, append-only"
         uuid sale_id FK
+        uuid sale_return_id FK "empty: the bill was cancelled"
         string method "CASH | QR_STATIC; unique with sale_id"
         bigint amount_npr
         timestamptz created_at "the day the money went back"
