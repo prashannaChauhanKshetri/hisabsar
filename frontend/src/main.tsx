@@ -31,6 +31,13 @@ async function startDevTools(): Promise<void> {
   await worker.start({ onUnhandledFrame: 'bypass', quiet: true });
 }
 
+// Built app only: in development the files change all the time.
+if (import.meta.env.PROD) {
+  void import('./app/app-updates').then(({ keepAppOnDevice }) => {
+    keepAppOnDevice();
+  });
+}
+
 const queryClient = createQueryClient();
 const router = createAppRouter(queryClient);
 

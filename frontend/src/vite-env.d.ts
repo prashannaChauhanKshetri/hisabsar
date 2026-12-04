@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+/// <reference types="vite-plugin-pwa/client" />
 
 interface ImportMetaEnv {
   /** "off" in dev → use the real Django API (via the Vite proxy) instead of the mock (MSW). */

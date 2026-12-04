@@ -76,5 +76,12 @@ export default defineConfig({
       reuseExistingServer: !process.env['CI'],
       timeout: 60_000,
     },
+    // The built app: only it keeps its files on the device (offline.spec.ts).
+    {
+      command: 'pnpm build && pnpm preview',
+      url: 'http://femina.localhost:4173',
+      reuseExistingServer: !process.env['CI'],
+      timeout: 60_000,
+    },
   ],
 });

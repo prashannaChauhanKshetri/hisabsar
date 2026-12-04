@@ -33,6 +33,13 @@ export async function logIn(page: Page, path = '/') {
   await page.waitForURL((url) => url.pathname !== '/login');
 }
 
+/** Makes this browser counter R1. */
+export async function chooseCounter(page: Page) {
+  await page.goto('/settings?section=device');
+  await page.getByPlaceholder('Choose a counter').click();
+  await page.getByRole('option', { name: /^R1 · / }).click();
+}
+
 /** A one-size, one-colour product (Black S, NPR 1,000, 2 in stock), opened from the list. */
 export async function createAndOpen(page: Page) {
   const code = `E2E-${Math.random().toString(36).slice(2, 10).toUpperCase()}`;

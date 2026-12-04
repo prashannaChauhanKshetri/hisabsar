@@ -11,13 +11,16 @@ export function createQueryClient(): QueryClient {
     defaultOptions: {
       queries: {
         staleTime: 30_000,
+        // With no network, fail and say so. The default waits for it, so pages would load forever.
+        networkMode: 'always',
+        refetchOnReconnect: true,
         retry: (failureCount, error) => {
           const clientError =
             error instanceof ApiError && error.status >= 400 && error.status < 500;
           return !clientError && failureCount < 2;
         },
       },
-      mutations: { retry: false },
+      mutations: { retry: false, networkMode: 'always' },
     },
   });
 }

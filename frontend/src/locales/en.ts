@@ -98,6 +98,11 @@ export const en = {
     title: 'This page could not load',
     body: 'Hisabsar could not be reached. Check the internet connection.',
     retry: 'Try again',
+    sell: 'Open Sell',
+  },
+  update: {
+    ready: 'A new version of Hisabsar is ready.',
+    now: 'Update',
   },
   settings: {
     title: 'Settings',
@@ -349,6 +354,9 @@ export const en = {
     noResultsTitle: 'Nothing matches “{{query}}”',
     noResultsBody: 'Try another name, design code or barcode.',
     barcodeUnknown: 'No item has the barcode {{code}}.',
+    offlineTooLongTitle: 'Connect to the internet to keep selling',
+    offlineTooLongBody:
+      'This device has been offline for 12 hours. Bills already made are safe, and Sell opens again by itself once connected.',
     scan: 'Scan',
     scanTitle: 'Scan a price tag',
     scanPicture: 'Camera picture',

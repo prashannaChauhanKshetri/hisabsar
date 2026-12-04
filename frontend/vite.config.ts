@@ -4,6 +4,7 @@ import { fileURLToPath, URL } from 'node:url';
 import { tanstackRouter } from '@tanstack/router-plugin/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
+import { VitePWA } from 'vite-plugin-pwa';
 
 // Dev server note: open http://femina.localhost:5173. Vite allows `*.localhost` hosts by default,
 // and the subdomain is how the app (and later the API) knows which shop it is serving.
@@ -37,6 +38,25 @@ export default defineConfig({
         });
       },
     },
+    // Keeps the built app on the device, so it opens with no internet (src/app/app-updates.tsx).
+    VitePWA({
+      injectRegister: false,
+      manifest: false,
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,svg,wasm,woff2}'],
+        globIgnores: ['mockServiceWorker.js'],
+        navigateFallbackDenylist: [/^\/api\//, /^\/media\//],
+        // Photos and the bill's logo, once seen. Every upload has its own address, so a copy never
+        // goes out of date.
+        runtimeCaching: [
+          {
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith('/media/'),
+            handler: 'CacheFirst',
+            options: { cacheName: 'photos', expiration: { maxEntries: 1000 } },
+          },
+        ],
+      },
+    }),
   ],
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },

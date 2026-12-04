@@ -17,6 +17,9 @@ Billing never waits for the network.
 | `lib/offline/events.ts` | "The outbox changed", so the Sell screen and the engine never import each other |
 | `app/offline-sync.tsx` | Starts the engine with the generated API calls, for people with `sales.create` on a device that has chosen its counter |
 
+| `app/app-updates.tsx`, `VitePWA` in `vite.config.ts` | The built app's files stay on the device, so it opens with no internet. A new version waits for someone to press **Update** |
+| `features/auth/remembered-session.ts` | Who was logged in, so Sell opens offline, for 12 hours after the server last answered |
+
 ## Why it is built this way
 
 - **Saved first, sent later.** A bill is complete the moment it is in the outbox; the push is
@@ -41,9 +44,16 @@ Billing never waits for the network.
   fiscal-year reset, server high-water mark, paging and resume, register change, push outcomes,
   network failure, engine and badge). Tests run on `fake-indexeddb`, one fresh database each.
 - End to end: `tests/e2e/device-store.spec.ts` chooses counter R1 and reads the browser's database.
-- Selling with the network cut is 1C.6 (`test/offline-sell`).
+- `tests/e2e/offline.spec.ts` uses the built app on port 4173 (the dev server does not keep its files on
+  the device): reload and sell with the network cut, reconnect, and the 12-hour limit.
 
 ## Questions
+
+- **Which pages open offline?** Only Sell. Any other page says it needs the internet and links to Sell.
+- **What if the login ended while a device was offline?** Its next contact with the server sends it to the
+  login page. Bills waiting on it stay there and are sent after the next login.
+- **Does `make phone` open offline?** No. Browsers keep an app on the device only when they trust its
+  certificate, and `make phone` uses a home-made one.
 
 - **What if two devices are set to the same counter?** The server refuses the second bill with a
   number it already has (`bill_number_taken`); that bill shows as needing attention.

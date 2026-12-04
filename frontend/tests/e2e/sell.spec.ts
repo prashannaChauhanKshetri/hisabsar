@@ -1,7 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import { code128Widths, QUIET_ZONE } from '../../src/lib/code128';
-import { controlsBelowTouchSize, expectNoSeriousA11yIssues, logIn, screenshot } from './helpers';
+import {
+  chooseCounter,
+  controlsBelowTouchSize,
+  expectNoSeriousA11yIssues,
+  logIn,
+  screenshot,
+} from './helpers';
 
 /** Black S (NPR 1,000, 2 in stock) and Black M (NPR 1,200, 1 in stock). */
 async function createTwoSizeProduct(page: Page) {
@@ -20,12 +26,6 @@ async function createTwoSizeProduct(page: Page) {
   await page.getByRole('button', { name: 'Save product' }).click();
   await expect(page).toHaveURL(/\/products$/);
   return { code, name };
-}
-
-async function chooseCounter(page: Page) {
-  await page.goto('/settings?section=device');
-  await page.getByPlaceholder('Choose a counter').click();
-  await page.getByRole('option', { name: /^R1 · / }).click();
 }
 
 const isPhone = () => test.info().project.name === 'phone';
