@@ -119,6 +119,8 @@ test.describe('labels', () => {
     test.skip(['tablet-touch', 'phone'].includes(info.project.name), 'Keyboard devices only');
     const { code, name } = await createAndOpen(page);
     await page.goto('/labels');
+    // The shortcut listener exists only after React mounts.
+    await expect(page.getByRole('list', { name: 'Choose items' })).toBeVisible();
     await page.keyboard.press('/');
     await page.keyboard.type(code);
     await expect(

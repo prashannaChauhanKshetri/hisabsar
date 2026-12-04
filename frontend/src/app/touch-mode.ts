@@ -36,6 +36,9 @@ export const touchThemeOverride = createTheme({
     Textarea: { defaultProps: { size: 'lg' } },
     SegmentedControl: { defaultProps: { size: 'lg' } },
     ActionIcon: { defaultProps: { size: TOUCH_TARGET } },
+    // The X of every dialog and drawer.
+    ModalCloseButton: { defaultProps: { size: TOUCH_TARGET, iconSize: 20 } },
+    DrawerCloseButton: { defaultProps: { size: TOUCH_TARGET, iconSize: 20 } },
     // Mantine's largest Chip is 40 px tall.
     Chip: { defaultProps: { size: 'lg' }, styles: { label: { height: rem(TOUCH_TARGET) } } },
     NavLink: { styles: { root: { minHeight: rem(TOUCH_TARGET) } } },
