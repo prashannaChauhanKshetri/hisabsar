@@ -64,7 +64,8 @@ check: lint typecheck test backend-check ## Everything CI runs before e2e (front
 
 # ---------------------------------------------------------------- database (Docker)
 
-db-up: ## Start local PostgreSQL 16 on port 5433 and wait until it is ready
+db-up: ## Start local PostgreSQL 16 on port 5433 (opens Docker if needed) and wait until it is ready
+	@docker info >/dev/null 2>&1 || docker desktop start
 	$(COMPOSE_DEV) up -d --wait db
 
 db-down: ## Stop local PostgreSQL (data kept)

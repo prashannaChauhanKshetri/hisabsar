@@ -32,20 +32,17 @@ to type `python`, `pytest` or `manage.py` commands yourself.
 ### First time only
 
 1. Install Docker Desktop, Node 24 or newer, pnpm and [uv](https://docs.astral.sh/uv/).
-2. Open Docker Desktop and wait until it says it is running.
-3. Run:
+2. Run:
 
 ```bash
 make install           # packages for the app
 make backend-install   # creates backend/.venv and installs the Python packages
-make db-up             # starts the database
+make db-up             # opens Docker and starts the database
 make migrate           # creates the tables
 make seed              # adds the demo shop and its login
 ```
 
 ### Run the app every day
-
-Open Docker Desktop first. Then:
 
 ```bash
 # Terminal 1
@@ -118,8 +115,8 @@ uv add package-name
 You are in another folder, or the environment does not exist yet. Run `make backend-install` from the project
 folder, then `cd backend` and try again.
 
-**`Cannot connect to the Docker daemon`**
-Docker Desktop is not running. Open it, wait, and try again.
+**`Cannot connect to the Docker daemon`** or **`failed to connect to the docker API`**
+Docker Desktop is not running. Run `make db-up`, which opens it.
 
 **`connection refused` on port 5433**
 The database is not running. Run `make db-up`.
