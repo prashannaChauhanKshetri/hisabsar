@@ -6,12 +6,12 @@ Bikram Sambat dates.
 
 First shop: **Femina**, a women's clothing shop in Nepalgunj.
 
-> Status: Phase 0a, the frontend foundations. The app shell and owner login run against a mock API.
-> The Django backend comes next (Phase 0b).
+> Status: Phase 1. Products, price tags, shop settings and the Sell screen work on the real backend.
 
 ## Run it
 
-Needs Node 24 LTS or newer and pnpm (see [ADR 0005](docs/adr/0005-node-24-lts-pnpm.md)).
+Needs Node 24 LTS or newer, pnpm (see [ADR 0005](docs/adr/0005-node-24-lts-pnpm.md)), Docker Desktop
+(running) and [uv](https://docs.astral.sh/uv/).
 
 ```bash
 git clone https://github.com/prashannaChauhanKshetri/hisabsar.git && cd hisabsar
@@ -24,28 +24,32 @@ make dev                                # terminal 2: open http://femina.localho
 
 No backend at hand? `make dev-mock` runs the app against the mock API (login only).
 
-Sign in with the demo owner from the mock API: press **Fill in the demo owner (dev only)**, then
-**Sign in**. Or type `owner@femina.test` / `femina-demo-2083`. (No 2FA for now: ADR 0011.)
+Sign in with the demo owner: press **Fill in the demo owner (dev only)**, then **Sign in**. Or type `owner@femina.test` / `femina-demo-2083`. (No 2FA for now: ADR 0011.)
 Use Chrome or Firefox: Safari does not resolve `*.localhost` subdomains.
 
-### Backend (Phase 0b, in progress)
-
-Needs Docker Desktop running and [uv](https://docs.astral.sh/uv/).
+### On a real phone
 
 ```bash
-make db-up              # PostgreSQL 16 in Docker on port 5433 (roles created on first start)
-make backend-install    # Python 3.13 + Django 5.2 LTS from backend/uv.lock
-make backend-check      # ruff, mypy --strict, pytest
-make migrate && make seed   # tables + the Femina demo shop and owner
-make backend-dev        # Django on :8000; then `make dev` to use it from the app
+make phone   # prints the address to open on a phone on the same Wi-Fi; Ctrl+C stops everything
 ```
+
+It serves the built app over HTTPS, which the camera scanner needs. The certificate is made on this
+computer, so the phone warns about it once. While it runs, anyone on the same Wi-Fi can open the demo shop.
+
+### Settings
+
+None are needed for local work. To change one, copy [`.env.example`](.env.example) to `backend/.env`.
 
 ## Everyday commands
 
 | Command | Does |
 | --- | --- |
-| `make dev` | Dev server with the mock API |
-| `make check` | Lint, typecheck and unit tests (what CI runs first) |
+| `make db-up` / `make db-down` | Start / stop the database (data kept) |
+| `make db-reset` | **Deletes all local data**; then run `make migrate && make seed` |
+| `make backend-dev` | Django API on port 8000 |
+| `make dev` | The app on port 5173, using that API |
+| `make phone` | The whole app for a phone on the same Wi-Fi |
+| `make check` | Every check before e2e: lint, types and tests, app and backend (needs `make db-up`) |
 | `make e2e` | Playwright on laptop, tablet (touch) and phone, light and dark, with screenshots |
 | `make storybook` | Component workbench |
 | `make client` | Regenerate the API client from `frontend/openapi.yaml` |

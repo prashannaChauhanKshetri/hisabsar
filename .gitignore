@@ -10,6 +10,7 @@
 !.env.example
 *.pem
 *.key
+.certs/
 
 # --- Node / frontend ---
 node_modules/

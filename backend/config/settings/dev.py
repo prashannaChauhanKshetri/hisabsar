@@ -1,7 +1,10 @@
 """Local development: Postgres in Docker (infra/docker-compose.dev.yml), Django from uv."""
 
 from .base import *  # noqa: F403
-from .base import env
+from .base import BASE_DIR, env
+
+# Optional local overrides; real environment variables win (see .env.example).
+env.read_env(BASE_DIR / ".env")
 
 DEBUG = True
 # *.localhost: the shop comes from the subdomain (femina.localhost), as in production.

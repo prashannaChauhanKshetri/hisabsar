@@ -10,7 +10,7 @@ OWNER_DB := postgres://hisabsar_owner:hisabsar_owner@localhost:5433/hisabsar
 
 .PHONY: help install dev test lint format typecheck e2e client storybook build check \
 	db-up db-down db-reset backend-install backend-dev migrate backend-test backend-lint \
-	backend-typecheck backend-check seed schema dev-mock
+	backend-typecheck backend-check seed schema dev-mock phone
 
 help: ## List targets
 	@grep -E '^[a-z0-9-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-18s %s\n", $$1, $$2}'
@@ -25,6 +25,9 @@ dev: ## App against the real API (run make backend-dev too) — http://femina.lo
 
 dev-mock: ## App against the mock API (MSW, login only): no backend needed
 	$(FE) dev:mock
+
+phone: ## Try the app on a real phone on the same Wi-Fi, camera included (Ctrl+C stops everything)
+	@./scripts/phone.sh
 
 test: ## Unit and component tests (Vitest)
 	$(FE) test
