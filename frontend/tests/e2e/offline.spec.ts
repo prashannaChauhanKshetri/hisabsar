@@ -187,6 +187,8 @@ test('logging out waits until every bill is sent', async ({ page }) => {
 });
 
 test('after 12 hours without the server, Sell asks for the internet', async ({ page, context }) => {
+  // Before the page opens: while it is being installed, the clock reads 1970 for a moment.
+  await page.clock.install();
   await logIn(page);
   await chooseCounter(page);
   await page.goto('/sell');
@@ -195,7 +197,6 @@ test('after 12 hours without the server, Sell asks for the internet', async ({ p
   await context.setOffline(true);
 
   // The page stays open past the limit.
-  await page.clock.install();
   await page.reload();
   await expect(page.getByRole('searchbox', { name: 'Find an item' })).toBeVisible();
   await page.clock.fastForward('12:01:00');
