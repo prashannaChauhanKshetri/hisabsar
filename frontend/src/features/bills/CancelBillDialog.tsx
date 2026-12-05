@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { getSalesListQueryKey, getSalesRetrieveQueryKey, useSalesCancel } from '@/api/hisabsar';
-import type { PaymentMethod, SaleDetail } from '@/api/model';
+import type { RefundMethodEnum, SaleDetail } from '@/api/model';
 import { ErrorAlert } from '@/components/ui/ErrorAlert';
 
 import { type RefundChoice, RefundFields } from './RefundFields';
@@ -16,12 +16,14 @@ export function CancelBillDialog({ sale, onClose }: { sale: SaleDetail; onClose:
   const queryClient = useQueryClient();
   const cancel = useSalesCancel();
   const [reason, setReason] = useState('');
+  // Paid partly with returned items (an exchange): it all goes back as money (R5).
+  const asPaid = sale.payments.length > 1 && !sale.payments.some((p) => p.method === 'EXCHANGE');
   const [refund, setRefund] = useState<RefundChoice>(
-    sale.payments.length > 1 ? 'paid' : (sale.payments[0]?.method ?? 'CASH'),
+    asPaid ? 'paid' : sale.payments[0]?.method === 'QR_STATIC' ? 'QR_STATIC' : 'CASH',
   );
   const [qrSent, setQrSent] = useState(false);
 
-  const back = (method: PaymentMethod) =>
+  const back = (method: RefundMethodEnum) =>
     refund === 'paid'
       ? (sale.payments.find((p) => p.method === method)?.amountNpr ?? 0)
       : refund === method
@@ -30,7 +32,7 @@ export function CancelBillDialog({ sale, onClose }: { sale: SaleDetail; onClose:
   const cash = back('CASH');
   const qr = back('QR_STATIC');
   const choices: RefundChoice[] = ['CASH', 'QR_STATIC'];
-  if (sale.payments.length > 1) choices.unshift('paid');
+  if (asPaid) choices.unshift('paid');
 
   const submit = () => {
     cancel.mutate(

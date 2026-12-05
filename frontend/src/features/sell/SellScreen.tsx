@@ -11,6 +11,7 @@ import { RouterButton } from '@/components/ui/RouterLinks';
 import { useBillPrint } from '@/components/ui/use-bill-print';
 import { BillMathsError, computeBill } from '@/lib/bill-maths';
 import { type DeviceRegister, useDevice } from '@/lib/device';
+import { useExchange } from '@/lib/exchange';
 import { localName } from '@/lib/local-name';
 import { formatNpr } from '@/lib/money';
 import { deviceDb } from '@/lib/offline/db';
@@ -20,6 +21,7 @@ import { itemCount, useCart } from './cart-store';
 import { type BillState, CartPanel } from './CartPanel';
 import { CatalogPanel } from './CatalogPanel';
 import { CheckoutPanel, type CompletedSale } from './CheckoutPanel';
+import { ExchangeBanner } from './ExchangeBanner';
 import { holdCart, pruneHolds, recallCart, useHeldCarts } from './holds';
 import { PhoneCartBar } from './PhoneCartBar';
 import { printedBill } from './printed-bill';
@@ -111,6 +113,8 @@ function Counter({ catalog, register }: { catalog: SellCatalog; register: Device
   const [done, setDone] = useState<CompletedSale | null>(null);
   const [saleCount, setSaleCount] = useState(0);
   const { print, sheet } = useBillPrint(catalog.shop);
+  const exchange = useExchange((s) => s.exchange);
+  const clearExchange = useExchange((s) => s.clear);
 
   const bill = useMemo(() => billOf(lines, billDiscount, catalog), [lines, billDiscount, catalog]);
   const count = itemCount(lines);
@@ -170,6 +174,7 @@ function Counter({ catalog, register }: { catalog: SellCatalog; register: Device
   const completed = (sale: CompletedSale) => {
     setDone(sale);
     clear();
+    clearExchange();
     if (autoPrint) void print(printedBill(sale));
   };
 
@@ -200,8 +205,13 @@ function Counter({ catalog, register }: { catalog: SellCatalog; register: Device
     [],
   );
 
+  const banner = exchange && (
+    <ExchangeBanner exchange={exchange} touch={touch} onCancel={clearExchange} />
+  );
+
   const cartPanel = (
     <CartPanel
+      top={banner}
       bill={bill}
       vat={{ mode: catalog.shop.vatMode, rateBp: catalog.shop.vatRateBp }}
       onHand={catalog.onHand}
@@ -229,6 +239,7 @@ function Counter({ catalog, register }: { catalog: SellCatalog; register: Device
         onAdd={addToCart}
         searchRef={searchRef}
         touch={touch}
+        top={wide ? null : banner}
         className={!wide && lines.length > 0 ? classes.catalogWithBar : undefined}
       />
       {!wide && lines.length > 0 && (
@@ -286,6 +297,7 @@ function Counter({ catalog, register }: { catalog: SellCatalog; register: Device
                   billDiscount={billDiscount}
                   shop={catalog.shop}
                   register={register}
+                  exchange={exchange}
                   touch={touch}
                   onBack={backToCart}
                   onCompleted={completed}

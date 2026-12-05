@@ -1,7 +1,7 @@
 // How the customer pays (plan §3a): cash with change, QR (one tick, A12), or split between them.
 // Decides what is still missing before the sale can complete, and the payments to save.
 
-import type { PaymentInRequest } from '@/api/model';
+import type { PaymentInRequest, RefundMethodEnum } from '@/api/model';
 
 export type PayMethod = 'cash' | 'qr' | 'split';
 
@@ -15,7 +15,7 @@ export interface PaymentDraft {
 
 export type Settlement =
   | { ready: true; payments: PaymentInRequest[]; changeNpr: number }
-  | { ready: false; reason: 'cash_missing' | 'qr_unconfirmed' | 'split_invalid' }
+  | { ready: false; reason: 'cash_missing' | 'qr_unconfirmed' | 'split_invalid' | 'refund_unsent' }
   | { ready: false; reason: 'cash_short'; shortNpr: number };
 
 function roundUp(amount: number, step: number): number {
@@ -66,4 +66,28 @@ export function settle(totalNpr: number, draft: PaymentDraft): Settlement {
     payments: [{ method: 'CASH', amountNpr: totalNpr, tenderedNpr: cash }],
     changeNpr: cash - totalNpr,
   };
+}
+
+/** An exchange: the returned items pay `creditNpr` of the bill, first; the rest as settled. */
+export function withCredit(settlement: Settlement, creditNpr: number): Settlement {
+  if (!settlement.ready || creditNpr === 0) return settlement;
+  return {
+    ...settlement,
+    payments: [{ method: 'EXCHANGE', amountNpr: creditNpr }, ...settlement.payments],
+  };
+}
+
+/**
+ * An exchange where the returned items cover the whole bill. What is left goes back to the
+ * customer: in cash, or by QR once the cashier has sent it (R2).
+ */
+export function settleByExchange(
+  totalNpr: number,
+  giveBackNpr: number,
+  refund: { method: RefundMethodEnum; sent: boolean },
+): Settlement {
+  if (giveBackNpr > 0 && refund.method === 'QR_STATIC' && !refund.sent) {
+    return { ready: false, reason: 'refund_unsent' };
+  }
+  return { ready: true, payments: [{ method: 'EXCHANGE', amountNpr: totalNpr }], changeNpr: 0 };
 }

@@ -1,6 +1,6 @@
 import { Button, Group, Kbd, Text, TextInput } from '@mantine/core';
 import { IconBarcode, IconSearch } from '@tabler/icons-react';
-import { type RefObject, useDeferredValue, useEffect, useState } from 'react';
+import { type ReactNode, type RefObject, useDeferredValue, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { SyncProduct, SyncVariant } from '@/api/model';
@@ -22,10 +22,19 @@ interface CatalogPanelProps {
   /** Touch screens: no keyboard hints, and no focus jumps that would pop up the on-screen keyboard. */
   touch: boolean;
   className?: string | undefined;
+  /** Shown above the search, e.g. an exchange in progress (phones: the cart is out of sight). */
+  top?: ReactNode;
 }
 
 /** The right side of the counter: search (name, code or barcode), category chips, product tiles. */
-export function CatalogPanel({ catalog, onAdd, searchRef, touch, className }: CatalogPanelProps) {
+export function CatalogPanel({
+  catalog,
+  onAdd,
+  searchRef,
+  touch,
+  className,
+  top,
+}: CatalogPanelProps) {
   const { t, i18n } = useTranslation();
   const [query, setQuery] = useState('');
   const [categoryId, setCategoryId] = useState<string | null>(null);
@@ -120,6 +129,7 @@ export function CatalogPanel({ catalog, onAdd, searchRef, touch, className }: Ca
 
   return (
     <section className={`${classes.catalog} ${className ?? ''}`} aria-label={t('sell.searchLabel')}>
+      {top}
       <Group gap="xs" align="flex-start" wrap="nowrap">
         <TextInput
           ref={searchRef}

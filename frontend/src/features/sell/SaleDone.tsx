@@ -40,6 +40,20 @@ export function SaleDone({ sale, onPrint, onNewSale }: SaleDoneProps) {
           <Text size="sm" c={hs('text2')} maw="22rem">
             {t('checkout.savedHelp')}
           </Text>
+          {sale.giveBack && (
+            <Stack gap={0} mt="lg" align="center">
+              <Text size="sm" c={hs('text2')}>
+                {sale.giveBack.method === 'CASH'
+                  ? t('checkout.giveBackCash')
+                  : t('checkout.giveBackQr')}
+              </Text>
+              <MoneyText
+                value={sale.giveBack.amountNpr}
+                className={classes.change}
+                c={hs('text')}
+              />
+            </Stack>
+          )}
           {sale.changeNpr > 0 && (
             <Stack gap={0} mt="lg" align="center">
               <Text size="sm" c={hs('text2')}>

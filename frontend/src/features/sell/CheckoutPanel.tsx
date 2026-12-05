@@ -15,13 +15,14 @@ import { IconArrowLeft, IconChevronDown, IconChevronUp } from '@tabler/icons-rea
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { Shop } from '@/api/model';
+import type { RefundMethodEnum, Shop } from '@/api/model';
 import { hs } from '@/app/tokens';
 import { ErrorAlert } from '@/components/ui/ErrorAlert';
 import { MoneyInput } from '@/components/ui/MoneyInput';
 import { MoneyText } from '@/components/ui/MoneyText';
 import type { BillAmounts, Discount } from '@/lib/bill-maths';
 import type { DeviceRegister } from '@/lib/device';
+import { type Exchange, exchangeRequest } from '@/lib/exchange';
 import { localName } from '@/lib/local-name';
 import { formatNpr } from '@/lib/money';
 import { deviceDb, type OutboxBill } from '@/lib/offline/db';
@@ -30,12 +31,14 @@ import { usePreferences } from '@/lib/preferences';
 
 import { type CartLine, itemCount } from './cart-store';
 import { Keypad } from './Keypad';
-import { type PaymentDraft, quickAmounts, settle } from './payment';
+import { type PaymentDraft, quickAmounts, settle, settleByExchange, withCredit } from './payment';
 import classes from './sell.module.css';
 
 export interface CompletedSale {
   bill: OutboxBill;
   changeNpr: number;
+  /** An exchange: what goes back to the customer, and how. */
+  giveBack: { amountNpr: number; method: RefundMethodEnum } | null;
   /** Names, sizes and colours for the printed bill, as they were sold. */
   lines: Pick<CartLine, 'variantId' | 'name' | 'nameNe' | 'code' | 'size' | 'colour'>[];
 }
@@ -46,6 +49,8 @@ interface CheckoutPanelProps {
   billDiscount: Discount | null;
   shop: Shop;
   register: DeviceRegister;
+  /** Items brought back that pay part of this bill (1D.4). */
+  exchange: Exchange | null;
   touch: boolean;
   onBack: () => void;
   onCompleted: (sale: CompletedSale) => void;
@@ -61,6 +66,7 @@ export function CheckoutPanel({
   billDiscount,
   shop,
   register,
+  exchange,
   touch,
   onBack,
   onCompleted,
@@ -76,9 +82,19 @@ export function CheckoutPanel({
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
 
-  const total = amounts.totalNpr;
+  const [refundMethod, setRefundMethod] = useState<RefundMethodEnum>('CASH');
+  const [refundSent, setRefundSent] = useState(false);
+
+  const billTotal = amounts.totalNpr;
+  // In an exchange, the returned items pay first; `total` is what is left to pay.
+  const credit = exchange ? Math.min(exchange.creditNpr, billTotal) : 0;
+  const total = billTotal - credit;
+  const giveBackNpr = exchange ? exchange.creditNpr - credit : 0;
   const quick = quickAmounts(total);
-  const settlement = settle(total, draft);
+  const settlement =
+    exchange && total === 0
+      ? settleByExchange(billTotal, giveBackNpr, { method: refundMethod, sent: refundSent })
+      : withCredit(settle(total, draft), credit);
   const npr = (value: number) => formatNpr(value, { nepaliDigits });
   const setCash = (cashNpr: number | null) => {
     setDraft((d) => ({ ...d, cashNpr }));
@@ -102,9 +118,15 @@ export function CheckoutPanel({
         discount: l.discount,
       })),
       payments: settlement.payments,
+      ...(exchange ? { exchange: exchangeRequest(exchange, refundMethod) } : {}),
     })
       .then((bill) => {
-        onCompleted({ bill, changeNpr: settlement.changeNpr, lines });
+        onCompleted({
+          bill,
+          changeNpr: settlement.changeNpr,
+          giveBack: giveBackNpr > 0 ? { amountNpr: giveBackNpr, method: refundMethod } : null,
+          lines,
+        });
       })
       .catch(() => {
         setFailed(true);
@@ -177,9 +199,21 @@ export function CheckoutPanel({
         <Stack gap="md">
           <div>
             <Text size="sm" c={hs('text2')}>
-              {t('checkout.toPay')}
+              {giveBackNpr > 0 ? t('checkout.giveBack') : t('checkout.toPay')}
             </Text>
-            <MoneyText value={total} className={classes.grandTotal} c={hs('text')} />
+            <MoneyText
+              value={giveBackNpr > 0 ? giveBackNpr : total}
+              className={classes.grandTotal}
+              c={hs('text')}
+            />
+            {exchange && (
+              <Text size="sm" c={hs('text2')} className="hs-num">
+                {t('checkout.exchangeSum', {
+                  total: npr(billTotal),
+                  credit: npr(exchange.creditNpr),
+                })}
+              </Text>
+            )}
             <Text size="sm" c={hs('text2')}>
               {shop.vatMode === 'none'
                 ? `${t('checkout.estimate')} · ${t('checkout.notTaxInvoice')}`
@@ -245,66 +279,106 @@ export function CheckoutPanel({
             </Collapse>
           </div>
 
-          <SegmentedControl
-            fullWidth
-            size="lg"
-            aria-label={t('checkout.method')}
-            // The default track is the panel's own colour, which would hide it.
-            styles={{ root: { background: hs('border') } }}
-            data={[
-              { value: 'cash', label: t('checkout.cash') },
-              { value: 'qr', label: t('checkout.qr') },
-              { value: 'split', label: t('checkout.split') },
-            ]}
-            value={draft.method}
-            onChange={(method) => {
-              // A tick for one amount must not carry over to another.
-              setDraft((d) => ({ ...d, method, qrConfirmed: false }));
-            }}
-          />
-
-          {draft.method === 'cash' && (
+          {exchange && total === 0 ? (
+            giveBackNpr > 0 ? (
+              <>
+                <SegmentedControl
+                  fullWidth
+                  size="lg"
+                  aria-label={t('checkout.giveBackHow')}
+                  styles={{ root: { background: hs('border') } }}
+                  data={[
+                    { value: 'CASH', label: t('checkout.cash') },
+                    { value: 'QR_STATIC', label: t('checkout.qr') },
+                  ]}
+                  value={refundMethod}
+                  onChange={(value) => {
+                    setRefundMethod(value);
+                    setRefundSent(false);
+                  }}
+                />
+                {refundMethod === 'CASH' ? (
+                  <Text c={hs('text')}>{t('bills.giveCash', { amount: npr(giveBackNpr) })}</Text>
+                ) : (
+                  <Checkbox
+                    size="lg"
+                    iconColor={hs('onPrimary')}
+                    label={t('bills.qrSent', { amount: npr(giveBackNpr) })}
+                    description={t('bills.qrSentHelp')}
+                    checked={refundSent}
+                    onChange={(event) => {
+                      setRefundSent(event.currentTarget.checked);
+                    }}
+                  />
+                )}
+              </>
+            ) : (
+              <Text c={hs('text')}>{t('checkout.nothingToPay')}</Text>
+            )
+          ) : (
             <>
-              {cashInput(
-                t('checkout.cashReceived'),
-                <SimpleGrid
-                  cols={quick.length}
-                  spacing="xs"
-                  role="group"
-                  aria-label={t('checkout.quickAmounts')}
-                >
-                  {quick.map((amount) => (
-                    <Button
-                      key={amount}
-                      type="button"
-                      variant={draft.cashNpr === amount ? 'light' : 'default'}
-                      color="teal"
-                      px="xs"
-                      className="hs-num"
-                      onClick={() => {
-                        setCash(amount);
-                      }}
-                    >
-                      {npr(amount)}
-                    </Button>
-                  ))}
-                </SimpleGrid>,
-              )}
-            </>
-          )}
+              <SegmentedControl
+                fullWidth
+                size="lg"
+                aria-label={t('checkout.method')}
+                // The default track is the panel's own colour, which would hide it.
+                styles={{ root: { background: hs('border') } }}
+                data={[
+                  { value: 'cash', label: t('checkout.cash') },
+                  { value: 'qr', label: t('checkout.qr') },
+                  { value: 'split', label: t('checkout.split') },
+                ]}
+                value={draft.method}
+                onChange={(method) => {
+                  // A tick for one amount must not carry over to another.
+                  setDraft((d) => ({ ...d, method, qrConfirmed: false }));
+                }}
+              />
 
-          {draft.method === 'qr' && qrTick(total)}
-
-          {draft.method === 'split' && (
-            <>
-              {cashInput(t('checkout.cashPart'))}
-              {draft.cashNpr !== null && draft.cashNpr > 0 && draft.cashNpr < total && (
+              {draft.method === 'cash' && (
                 <>
-                  <Group justify="space-between">
-                    <Text c={hs('text2')}>{t('checkout.qrPart')}</Text>
-                    <MoneyText value={total - draft.cashNpr} fw={600} />
-                  </Group>
-                  {qrTick(total - draft.cashNpr)}
+                  {cashInput(
+                    t('checkout.cashReceived'),
+                    <SimpleGrid
+                      cols={quick.length}
+                      spacing="xs"
+                      role="group"
+                      aria-label={t('checkout.quickAmounts')}
+                    >
+                      {quick.map((amount) => (
+                        <Button
+                          key={amount}
+                          type="button"
+                          variant={draft.cashNpr === amount ? 'light' : 'default'}
+                          color="teal"
+                          px="xs"
+                          className="hs-num"
+                          onClick={() => {
+                            setCash(amount);
+                          }}
+                        >
+                          {npr(amount)}
+                        </Button>
+                      ))}
+                    </SimpleGrid>,
+                  )}
+                </>
+              )}
+
+              {draft.method === 'qr' && qrTick(total)}
+
+              {draft.method === 'split' && (
+                <>
+                  {cashInput(t('checkout.cashPart'))}
+                  {draft.cashNpr !== null && draft.cashNpr > 0 && draft.cashNpr < total && (
+                    <>
+                      <Group justify="space-between">
+                        <Text c={hs('text2')}>{t('checkout.qrPart')}</Text>
+                        <MoneyText value={total - draft.cashNpr} fw={600} />
+                      </Group>
+                      {qrTick(total - draft.cashNpr)}
+                    </>
+                  )}
                 </>
               )}
             </>
@@ -313,7 +387,7 @@ export function CheckoutPanel({
       </div>
 
       <div className={classes.totals}>
-        {draft.method === 'cash' && settlement.ready && (
+        {total > 0 && draft.method === 'cash' && settlement.ready && (
           // In the footer, never scrolled away: the largest number once the cash covers the bill.
           <Stack gap={0} mb="sm">
             <Text size="sm" c={hs('text2')}>

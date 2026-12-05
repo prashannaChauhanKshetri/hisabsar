@@ -3,16 +3,18 @@ import { useMediaQuery } from '@mantine/hooks';
 import { notifications } from '@mantine/notifications';
 import { IconMinus, IconPlus } from '@tabler/icons-react';
 import { useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { getSalesListQueryKey, getSalesRetrieveQueryKey, useSalesReturn } from '@/api/hisabsar';
-import type { PaymentMethod, SaleDetail } from '@/api/model';
+import type { RefundMethodEnum, SaleDetail } from '@/api/model';
 import { hs } from '@/app/tokens';
 import { TOUCH_TARGET, useTouchMode } from '@/app/touch-mode';
 import { ErrorAlert } from '@/components/ui/ErrorAlert';
 import { shareOf } from '@/lib/bill-maths';
 import { daysSince } from '@/lib/calendar';
+import { useExchange } from '@/lib/exchange';
 import { localName } from '@/lib/local-name';
 
 import classes from './bills.module.css';
@@ -33,7 +35,10 @@ export function ReturnDialog({ sale, onClose }: { sale: SaleDetail; onClose: () 
   // One key for this return: pressing again after a lost answer cannot take the items back twice.
   const [clientUuid] = useState(() => crypto.randomUUID());
   const [back, setBack] = useState<Record<string, Back>>({});
-  const [method, setMethod] = useState<PaymentMethod>(sale.payments[0]?.method ?? 'CASH');
+  const paidBy = sale.payments[0]?.method;
+  const [method, setMethod] = useState<RefundMethodEnum>(paidBy === 'QR_STATIC' ? paidBy : 'CASH');
+  const navigate = useNavigate();
+  const startExchange = useExchange((s) => s.start);
   const [qrSent, setQrSent] = useState(false);
 
   const chosen = sale.lines.flatMap((line) => {
@@ -63,6 +68,26 @@ export function ReturnDialog({ sale, onClose }: { sale: SaleDetail; onClose: () 
   const change = (id: string, next: Back) => {
     setBack((b) => ({ ...b, [id]: next }));
     setQrSent(false); // the amount changed
+  };
+
+  // The items pay for new ones on Sell; nothing is saved until that bill is.
+  const exchange = () => {
+    startExchange({
+      saleId: sale.id,
+      billNo: sale.billNo,
+      creditNpr: totalNpr,
+      items: chosen.map(({ line, qty, damaged }) => ({
+        saleLineId: line.id,
+        qty,
+        damaged,
+        name: line.productName,
+        nameNe: line.productNameNe,
+        size: line.size,
+        colour: line.colour,
+      })),
+    });
+    onClose();
+    void navigate({ to: '/sell' });
   };
 
   const submit = () => {
@@ -191,6 +216,9 @@ export function ReturnDialog({ sale, onClose }: { sale: SaleDetail; onClose: () 
         <Group justify="flex-end" gap="sm">
           <Button variant="default" onClick={close}>
             {t('products.cancel')}
+          </Button>
+          <Button variant="default" disabled={sent || chosen.length === 0} onClick={exchange}>
+            {t('bills.exchange')}
           </Button>
           <Button
             disabled={chosen.length === 0 || (qrNpr > 0 && !qrSent)}

@@ -202,3 +202,60 @@ test('take an item back: the money, the stock and a slip', async ({ page }) => {
   await page.getByRole('textbox', { name: /^Search by name/ }).fill(code);
   await expect(page.getByRole('listitem').filter({ hasText: code })).toContainText('1 in stock');
 });
+
+test('exchange: bring one back, take two, pay the difference', async ({ page }) => {
+  test.slow();
+  const { billNo, code, name } = await sellNew(page);
+
+  await page.goto('/bills');
+  const row = page.getByRole('button', { name: new RegExp(billNo) });
+  await row.click();
+  const bill = page.getByRole('dialog', { name: billNo, exact: true });
+  await bill.getByRole('button', { name: 'Return items' }).click();
+  const dialog = page.getByRole('dialog', { name: `Return from ${billNo}` });
+  await dialog.getByRole('button', { name: `One more ${name}` }).click();
+  await dialog.getByRole('button', { name: 'Exchange' }).click();
+
+  // On Sell, what came back stays in view while the new items are chosen.
+  await expect(page).toHaveURL(/\/sell$/);
+  const banner = page.getByRole('region', { name: 'Exchange' });
+  await expect(banner).toContainText(`Exchange from ${billNo}`);
+  await expect(banner).toContainText('worth NPR 1,000');
+  await page.getByRole('searchbox', { name: 'Find an item' }).fill(code);
+  const tile = page.getByRole('button', { name: new RegExp(`^Kurtha ${code}`) });
+  await tile.click();
+  await tile.click();
+  await screenshot(page, 'sell-exchange');
+  await expectNoSeriousA11yIssues(page);
+  if (isTouch()) expect(await controlsBelowTouchSize(page)).toEqual([]);
+  if (test.info().project.name === 'phone') {
+    await page.getByRole('button', { name: /2 items/ }).click();
+  }
+  await page.getByRole('button', { name: /^Pay NPR/ }).click();
+
+  const checkout = page.getByRole('dialog', { name: 'Checkout' });
+  await expect(
+    checkout.getByText('Bill NPR 2,000, less NPR 1,000 for the items brought back'),
+  ).toBeVisible();
+  await checkout.getByRole('button', { name: 'NPR 1,000', exact: true }).click();
+  await screenshot(page, 'sell-exchange-checkout');
+  await expectNoSeriousA11yIssues(page);
+  const pushed = page.waitForResponse((r) => r.url().endsWith('/sync/push'));
+  await checkout.getByRole('button', { name: /^Complete sale/ }).click();
+  await expect(checkout.getByRole('heading', { name: 'Bill saved' })).toBeVisible();
+  const { results } = (await (await pushed).json()) as {
+    results: { status: string; billNo: string }[];
+  };
+  expect(results[0]?.status).toBe('saved');
+  await checkout.getByRole('button', { name: 'New sale' }).click();
+  await expect(banner).toBeHidden();
+
+  // The old bill shows the return; the new one, paid partly by the exchange.
+  await page.goto('/bills');
+  await expect(row).toContainText('Returned NPR 1,000');
+  await page.getByRole('button', { name: new RegExp(results[0]?.billNo ?? '-') }).click();
+  const exchanged = page.getByRole('dialog', { name: results[0]?.billNo ?? '-', exact: true });
+  await expect(exchanged.getByText('Exchange', { exact: true })).toBeVisible();
+  await screenshot(page, 'bill-exchanged');
+  await expectNoSeriousA11yIssues(page);
+});

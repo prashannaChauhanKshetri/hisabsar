@@ -275,7 +275,7 @@ classDiagram
     }
     class Payment {
         <<append-only>>
-        +method  «CASH | QR_STATIC»
+        +method  «CASH | QR_STATIC | EXCHANGE»
         +amount_npr
         +tendered_npr
         +change_npr

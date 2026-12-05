@@ -24,6 +24,8 @@ const REASONS = [
   'invalid_discount',
   'totals_mismatch',
   'payments_mismatch',
+  'exchange_invalid',
+  'exchange_bill_changed',
 ] as const;
 
 function reasonOf(code: string | null) {
@@ -36,6 +38,7 @@ async function toPrint(bill: OutboxBill): Promise<PrintedBill> {
   const products = await deviceDb.products.bulkGet(variants.map((v) => v?.productId ?? ''));
   return printedBill({
     bill: { ...bill, sale: { ...bill.sale, billNo: bill.newBillNo ?? bill.sale.billNo } },
+    giveBack: null,
     changeNpr: bill.sale.payments.reduce(
       (change, p) => change + (p.tenderedNpr ?? p.amountNpr) - p.amountNpr,
       0,

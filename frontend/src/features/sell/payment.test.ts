@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { quickAmounts, settle } from './payment';
+import { quickAmounts, settle, settleByExchange, withCredit } from './payment';
 
 describe('quick amounts', () => {
   it('offers the exact amount, then the next hundred, 500 and 1,000 up', () => {
@@ -58,5 +58,29 @@ describe('settle', () => {
         reason: 'split_invalid',
       });
     }
+  });
+});
+
+describe('exchanges', () => {
+  it('pays with the returned items first, then as settled', () => {
+    const rest = settle(1450, { method: 'cash', cashNpr: 1500, qrConfirmed: false });
+    expect(withCredit(rest, 1000)).toEqual({
+      ready: true,
+      payments: [
+        { method: 'EXCHANGE', amountNpr: 1000 },
+        { method: 'CASH', amountNpr: 1450, tenderedNpr: 1500 },
+      ],
+      changeNpr: 50,
+    });
+  });
+
+  it('gives the difference back in cash, or by QR once it is sent', () => {
+    const paid = { ready: true, payments: [{ method: 'EXCHANGE', amountNpr: 800 }], changeNpr: 0 };
+    expect(settleByExchange(800, 200, { method: 'CASH', sent: false })).toEqual(paid);
+    expect(settleByExchange(800, 200, { method: 'QR_STATIC', sent: false })).toEqual({
+      ready: false,
+      reason: 'refund_unsent',
+    });
+    expect(settleByExchange(800, 200, { method: 'QR_STATIC', sent: true })).toEqual(paid);
   });
 });

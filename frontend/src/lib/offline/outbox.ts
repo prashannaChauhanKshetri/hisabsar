@@ -1,7 +1,7 @@
 // Saving a bill on the device: numbered, totalled and stored in one transaction, before anything
 // else (plan §8.1). The sync engine sends it when the network allows.
 
-import type { PaymentInRequest, SaleInRequest, VatMode } from '@/api/model';
+import type { ExchangeInRequest, PaymentInRequest, SaleInRequest, VatMode } from '@/api/model';
 
 import { BillMathsError, computeBill, type Discount } from '../bill-maths';
 import { fiscalYearOf } from '../calendar';
@@ -29,6 +29,8 @@ export interface NewSale {
   lines: NewSaleLine[];
   payments: PaymentInRequest[];
   billedAt?: Date;
+  /** Items brought back from another bill that pay part of this one (1D.4). */
+  exchange?: ExchangeInRequest;
 }
 
 /**
@@ -66,6 +68,7 @@ export async function saveSale(db: DeviceDb, input: NewSale): Promise<OutboxBill
         vatNpr: amounts.vatNpr,
         totalNpr: amounts.totalNpr,
       },
+      ...(input.exchange ? { exchange: input.exchange } : {}),
     };
     const row: OutboxBill = {
       clientUuid: sale.clientUuid,

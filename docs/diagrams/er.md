@@ -260,7 +260,7 @@ erDiagram
         uuid id PK
         uuid tenant_id FK "RLS, append-only"
         uuid sale_id FK
-        string method "CASH | QR_STATIC; unique with sale_id"
+        string method "CASH | QR_STATIC | EXCHANGE; unique with sale_id"
         bigint amount_npr
         bigint tendered_npr "cash handed over"
         bigint change_npr
@@ -289,7 +289,7 @@ erDiagram
         uuid tenant_id FK "RLS, append-only"
         uuid sale_id FK
         uuid sale_return_id FK "empty: the bill was cancelled"
-        string method "CASH | QR_STATIC; unique with sale_id"
+        string method "CASH | QR_STATIC | EXCHANGE; unique with sale_id"
         bigint amount_npr
         timestamptz created_at "the day the money went back"
     }

@@ -47,6 +47,8 @@ interface CartPanelProps {
   touch: boolean;
   /** On a phone the cart is a sheet over the catalog: this closes it. */
   onClose?: () => void;
+  /** Shown above the lines, e.g. an exchange in progress. */
+  top?: ReactNode;
 }
 
 const timeFormat = new Intl.DateTimeFormat('en-GB', {
@@ -66,6 +68,7 @@ export function CartPanel({
   onPay,
   touch,
   onClose,
+  top,
 }: CartPanelProps) {
   const { t, i18n } = useTranslation();
   const nepaliDigits = usePreferences((s) => s.nepaliDigits);
@@ -149,6 +152,7 @@ export function CartPanel({
         )}
       </Group>
 
+      {top && <div className={classes.cartTop}>{top}</div>}
       {lines.length === 0 ? (
         <div className={classes.lines}>
           <EmptyState

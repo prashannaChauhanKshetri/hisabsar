@@ -73,6 +73,9 @@ export const ne: Messages<typeof en> = {
     reason_unknown_variant: 'स्वीकार भएन: यसको एउटा सामान यो पसलमा छैन।',
     reason_invalid_discount: 'स्वीकार भएन: यसको छुट मिलेन।',
     reason_totals_mismatch: 'स्वीकार भएन: जम्मा रकम सामानसँग मिलेन।',
+    reason_exchange_invalid: 'स्वीकार भएन: फिर्ता ल्याएका सामान आफ्नो बिलसँग मिलेनन्।',
+    reason_exchange_bill_changed:
+      'स्वीकार भएन: सामान आएको बिल बीचमै बदलियो (रद्द भयो, वा सामान पहिले नै फिर्ता भयो)।',
     reason_payments_mismatch: 'स्वीकार भएन: भुक्तानी जम्मा रकमसँग मिलेन।',
     reason_other: 'सर्भरले स्वीकार गरेन।',
   },
@@ -362,6 +365,10 @@ export const ne: Messages<typeof en> = {
     nameRequired: 'साइजको नाम दिनुहोस्',
   },
   sell: {
+    exchange: 'साटफेर',
+    exchangeFrom: '{{number}} बाट साटफेर',
+    exchangeBack: 'फिर्ता: {{items}}, {{amount}} बराबर',
+    exchangeCancel: 'साटफेर रद्द',
     searchLabel: 'सामान खोज्नुहोस्',
     searchPlaceholder: 'नाम, डिजाइन कोड वा बारकोड',
     categories: 'वर्गहरू',
@@ -443,6 +450,13 @@ export const ne: Messages<typeof en> = {
     billProblem_invalid_sale: 'पसलको भ्याट सेटिङ मिलेन। सेटिङ → पसल हेर्नुहोस्।',
   },
   checkout: {
+    giveBack: 'फिर्ता दिनुहोस्',
+    giveBackHow: 'फरक रकम कसरी फिर्ता दिने',
+    giveBackCash: 'नगदमा फिर्ता दिनुहोस्',
+    giveBackQr: 'QR बाट फिर्ता पठाइयो',
+    exchangeSum: 'बिल {{total}}, फिर्ता ल्याएका सामानको {{credit}} घटाएर',
+    nothingToPay: 'तिर्नु पर्दैन: फिर्ता ल्याएका सामानले बिल पुग्छ।',
+    reason_refund_unsent: 'पैसा फिर्ता पठाएपछि टिक लगाउनुहोस्',
     title: 'भुक्तानी',
     back: 'कार्टमा फर्कनुहोस्',
     toPay: 'तिर्नुपर्ने रकम',
@@ -475,6 +489,8 @@ export const ne: Messages<typeof en> = {
     newSale: 'नयाँ बिक्री',
   },
   bills: {
+    EXCHANGE: 'साटफेर',
+    exchange: 'साटफेर',
     title: 'बिलहरू',
     search: 'बिल नम्बरले खोज्नुहोस्',
     period: 'कहिले',
@@ -522,6 +538,7 @@ export const ne: Messages<typeof en> = {
     printReturn: 'पर्ची छाप्नुहोस्',
   },
   bill: {
+    exchange: 'साटफेर',
     phone: 'फोन {{phone}}',
     pan: 'प्यान/भ्याट नं. {{pan}}',
     estimate: 'अनुमान',

@@ -51,18 +51,25 @@ flowchart TD
     SAVE -. "in the background" .-> SYNC[[Sync to server when online]]
 ```
 
-## 3. Return or exchange (planned, plan §8.3)
+## 3. Return or exchange (1D.3, 1D.4; ADR 0014, 0015)
 
 ```mermaid
 flowchart TD
-    A([Find the original bill]) --> B[Select lines and quantities]
-    B --> C{Quantity more than sold<br/>minus earlier returns?}
-    C -- yes --> B
+    A([Open the bill on Bills]) --> B[Choose items and quantities,<br/>damaged or not]
+    B --> C{More than sold<br/>minus earlier returns?}
+    C -- yes: not allowed --> B
     C -- no --> D{Exchange?}
-    D -- yes --> E[Add new items] --> F
-    D -- no --> F[Difference: refund or customer pays]
-    F --> G[One RETURN/EXCHANGE sale:<br/>negative lines, stock added back]
-    G --> H([Print, original bill unchanged])
+    D -- no --> R[Give the money back:<br/>cash, or QR ticked as sent]
+    R --> S[Return + refund saved;<br/>stock back unless damaged]
+    S --> T([Print the return slip])
+    D -- yes --> E[Sell screen: choose new items]
+    E --> F{New bill more than<br/>the returned value?}
+    F -- yes --> G[Customer pays the difference]
+    F -- no --> H[Shop gives the difference back]
+    G --> I[New bill saved on the device;<br/>part paid by Exchange]
+    H --> I
+    I --> J[[Sync: new bill and return<br/>saved together, or refused together]]
+    I --> K([Print the new bill])
 ```
 
 ## 4. Day close (planned, plan §12.7.9)

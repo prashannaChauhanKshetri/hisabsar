@@ -1,13 +1,13 @@
 import { Checkbox, SegmentedControl, Text } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 
-import type { PaymentMethod } from '@/api/model';
+import type { RefundMethodEnum } from '@/api/model';
 import { hs } from '@/app/tokens';
 import { formatNpr } from '@/lib/money';
 import { usePreferences } from '@/lib/preferences';
 
 /** `paid`: each part goes back the way it came. Only a split bill needs that choice. */
-export type RefundChoice = 'paid' | PaymentMethod;
+export type RefundChoice = 'paid' | RefundMethodEnum;
 
 interface RefundFieldsProps {
   choices: RefundChoice[];

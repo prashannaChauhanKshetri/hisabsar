@@ -69,6 +69,7 @@ export function BillPaper({ bill, shop }: BillProps) {
   const vatRate = String(bill.vatRateBp / 100);
   const cash = bill.payments.find((p) => p.method === 'CASH');
   const qr = bill.payments.find((p) => p.method === 'QR_STATIC');
+  const exchange = bill.payments.find((p) => p.method === 'EXCHANGE');
 
   return (
     <div className={classes.bill}>
@@ -190,6 +191,12 @@ export function BillPaper({ bill, shop }: BillProps) {
       <hr className={classes.rule} />
       <table className={classes.pairs}>
         <tbody>
+          {exchange && (
+            <tr>
+              <td>{t('bill.exchange')}</td>
+              <td className={classes.num}>{rupees(exchange.amountNpr)}</td>
+            </tr>
+          )}
           {cash && (
             <tr>
               <td>{t('bill.cash')}</td>

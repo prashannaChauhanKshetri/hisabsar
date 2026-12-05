@@ -203,6 +203,10 @@
   border-bottom: 1px solid var(--hs-border);
 }
 
+.cartTop {
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md) 0;
+}
+
 .lines {
   flex: 1;
   min-height: 0;
@@ -373,4 +377,24 @@
 
 .waiting li + li {
   border-top: 1px solid var(--hs-border);
+}
+
+/* ---- Exchange ---- */
+
+.exchange {
+  padding: var(--mantine-spacing-sm);
+  border: 1px solid var(--hs-control-border);
+  border-radius: var(--mantine-radius-md);
+  background: var(--hs-surface);
+}
+
+.exchangeIcon {
+  flex: none;
+  margin-top: rem(2px);
+  color: var(--hs-text-2);
+}
+
+.exchangeText {
+  flex: 1 1 16rem;
+  min-width: 0;
 }
