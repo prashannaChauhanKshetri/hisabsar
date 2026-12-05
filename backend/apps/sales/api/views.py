@@ -11,7 +11,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.accounts.permission_codes import RETURNS_CREATE, SALES_CANCEL, SALES_CREATE, SETTINGS_EDIT
-from apps.accounts.permissions import HasPerm
+from apps.accounts.permissions import HasPerm, has_perm
 from apps.core.pagination import BillCursorPagination
 from apps.core.problems import ProblemError
 from apps.core.schema import problems
@@ -19,7 +19,7 @@ from apps.tenancy.models import Register, Tenant
 
 from .. import selectors, services
 from ..pricing import Discount
-from ..services import LineIn, PaymentIn, ReturnLineIn, SaleIn, TotalsIn
+from ..services import ExchangeIn, LineIn, PaymentIn, ReturnLineIn, SaleIn, TotalsIn
 from ..shop_settings import shop_settings
 from .serializers import (
     LogoUploadSerializer,
@@ -102,7 +102,18 @@ def _sale_in(raw: dict[str, Any]) -> SaleIn:
         totals=TotalsIn(
             totals["subtotalNpr"], totals["discountNpr"], totals["vatNpr"], totals["totalNpr"]
         ),
+        exchange=_exchange_in(raw["exchange"]),
     )
+
+
+def _return_lines(raw: list[dict[str, Any]]) -> list[ReturnLineIn]:
+    return [ReturnLineIn(line["saleLineId"], line["qty"], line["damaged"]) for line in raw]
+
+
+def _exchange_in(raw: dict[str, Any] | None) -> ExchangeIn | None:
+    if raw is None:
+        return None
+    return ExchangeIn(raw["saleId"], _return_lines(raw["lines"]), raw["refundMethod"])
 
 
 class SyncPushView(APIView):
@@ -116,8 +127,9 @@ class SyncPushView(APIView):
         request=SyncPushSerializer,
         responses={200: SyncPushResponseSerializer, **problems(400, 403)},
         description=(
-            "Bills in the order they were made. Each is answered on its own: saved, duplicate "
-            "(already received; safe to forget) or refused with a code (keep it and show it)."
+            "Bills in the order they were made, exchanges included. Each is answered on its own: "
+            "saved, duplicate (already received; safe to forget) or refused with a code (keep it "
+            "and show it)."
         ),
     )
     def post(self, request: Request) -> Response:
@@ -130,6 +142,7 @@ class SyncPushView(APIView):
             user=request.user,  # type: ignore[arg-type]
             register=register,
             sales=[_sale_in(raw) for raw in data.validated_data["sales"]],
+            may_return=has_perm(request, RETURNS_CREATE),
         )
         return Response(SyncPushResponseSerializer({"results": results}).data)
 
@@ -254,10 +267,7 @@ class SaleReturnsView(APIView):
             user=request.user,  # type: ignore[arg-type]
             sale_id=sale_id,
             client_uuid=data.validated_data["clientUuid"],
-            lines=[
-                ReturnLineIn(line["saleLineId"], line["qty"], line["damaged"])
-                for line in data.validated_data["lines"]
-            ],
+            lines=_return_lines(data.validated_data["lines"]),
             refund_method=data.validated_data["refundMethod"],
         )
         return _sale_response(_tenant(request), sale_id)

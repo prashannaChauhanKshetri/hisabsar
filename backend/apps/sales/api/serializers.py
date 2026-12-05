@@ -30,6 +30,10 @@ class SaleLineInSerializer(serializers.Serializer[Any]):
     discount = DiscountSerializer(allow_null=True, required=False, default=None)
 
 
+# Money is given back in cash or by QR (R2).
+REFUND_METHODS = [(Payment.Method.CASH, "Cash"), (Payment.Method.QR_STATIC, "QR")]
+
+
 class PaymentInSerializer(serializers.Serializer[Any]):
     method = serializers.ChoiceField(choices=Payment.Method.choices)
     amountNpr = serializers.IntegerField(min_value=1)
@@ -43,6 +47,22 @@ class TotalsSerializer(serializers.Serializer[Any]):
     discountNpr = serializers.IntegerField(min_value=0)
     vatNpr = serializers.IntegerField(min_value=0)
     totalNpr = serializers.IntegerField(min_value=0)
+
+
+class ReturnLineInSerializer(serializers.Serializer[Any]):
+    saleLineId = serializers.UUIDField()
+    qty = serializers.IntegerField(min_value=1, max_value=MAX_QTY)
+    damaged = serializers.BooleanField(help_text="True: it does not go back into stock")
+
+
+class ExchangeInSerializer(serializers.Serializer[Any]):
+    saleId = serializers.UUIDField(help_text="The bill the items came from")
+    lines = serializers.ListField(
+        child=ReturnLineInSerializer(), min_length=1, max_length=MAX_LINES_PER_SALE
+    )
+    refundMethod = serializers.ChoiceField(
+        choices=REFUND_METHODS, help_text="For the difference, when the new items cost less"
+    )
 
 
 class SaleInSerializer(serializers.Serializer[Any]):
@@ -60,6 +80,12 @@ class SaleInSerializer(serializers.Serializer[Any]):
         child=PaymentInSerializer(), max_length=len(Payment.Method.choices)
     )
     totals = TotalsSerializer()
+    exchange = ExchangeInSerializer(
+        required=False,
+        default=None,
+        allow_null=True,
+        help_text="Set when items brought back from another bill pay for this one",
+    )
 
 
 class SyncPushSerializer(serializers.Serializer[Any]):
@@ -111,7 +137,7 @@ class RefundSerializer(serializers.Serializer[Any]):
 class SaleCancelSerializer(serializers.Serializer[Any]):
     reason = serializers.CharField(max_length=200)
     refundMethod = serializers.ChoiceField(
-        choices=Payment.Method.choices,
+        choices=REFUND_METHODS,
         allow_null=True,
         required=False,
         default=None,
@@ -119,18 +145,12 @@ class SaleCancelSerializer(serializers.Serializer[Any]):
     )
 
 
-class ReturnLineInSerializer(serializers.Serializer[Any]):
-    saleLineId = serializers.UUIDField()
-    qty = serializers.IntegerField(min_value=1, max_value=MAX_QTY)
-    damaged = serializers.BooleanField(help_text="True: it does not go back into stock")
-
-
 class SaleReturnCreateSerializer(serializers.Serializer[Any]):
     clientUuid = serializers.UUIDField(help_text="Made by the device; sending it again is safe")
     lines = serializers.ListField(
         child=ReturnLineInSerializer(), min_length=1, max_length=MAX_LINES_PER_SALE
     )
-    refundMethod = serializers.ChoiceField(choices=Payment.Method.choices)
+    refundMethod = serializers.ChoiceField(choices=REFUND_METHODS)
 
 
 class SaleReturnLineSerializer(serializers.Serializer[Any]):

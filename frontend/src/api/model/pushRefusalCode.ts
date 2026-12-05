@@ -13,6 +13,8 @@
  * * `invalid_sale` - invalid_sale
  * * `totals_mismatch` - totals_mismatch
  * * `payments_mismatch` - payments_mismatch
+ * * `exchange_invalid` - exchange_invalid
+ * * `exchange_bill_changed` - exchange_bill_changed
  */
 export type PushRefusalCode = typeof PushRefusalCode[keyof typeof PushRefusalCode];
 
@@ -24,4 +26,6 @@ export const PushRefusalCode = {
   invalid_sale: 'invalid_sale',
   totals_mismatch: 'totals_mismatch',
   payments_mismatch: 'payments_mismatch',
+  exchange_invalid: 'exchange_invalid',
+  exchange_bill_changed: 'exchange_bill_changed',
 } as const;

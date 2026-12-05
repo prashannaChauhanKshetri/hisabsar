@@ -502,6 +502,7 @@ paths:
           enum:
           - CASH
           - QR_STATIC
+          - EXCHANGE
           type: string
           minLength: 1
         description: |-
@@ -509,6 +510,7 @@ paths:
 
           * `CASH` - Cash
           * `QR_STATIC` - Qr Static
+          * `EXCHANGE` - Exchange
       - in: query
         name: search
         schema:
@@ -876,9 +878,9 @@ paths:
   /sync/push:
     post:
       operationId: syncPush
-      description: 'Bills in the order they were made. Each is answered on its own:
-        saved, duplicate (already received; safe to forget) or refused with a code
-        (keep it and show it).'
+      description: 'Bills in the order they were made, exchanges included. Each is
+        answered on its own: saved, duplicate (already received; safe to forget) or
+        refused with a code (keep it and show it).'
       tags:
       - sync
       requestBody:
@@ -1072,6 +1074,31 @@ components:
       description: |-
         * `npr` - Npr
         * `percent` - Percent
+    ExchangeInRequest:
+      type: object
+      properties:
+        saleId:
+          type: string
+          format: uuid
+          description: The bill the items came from
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReturnLineInRequest'
+          maxItems: 200
+          minItems: 1
+        refundMethod:
+          allOf:
+          - $ref: '#/components/schemas/RefundMethodEnum'
+          description: |-
+            For the difference, when the new items cost less
+
+            * `CASH` - Cash
+            * `QR_STATIC` - QR
+      required:
+      - lines
+      - refundMethod
+      - saleId
     LoginRequest:
       type: object
       properties:
@@ -1312,10 +1339,12 @@ components:
       enum:
       - CASH
       - QR_STATIC
+      - EXCHANGE
       type: string
       description: |-
         * `CASH` - Cash
         * `QR_STATIC` - Qr Static
+        * `EXCHANGE` - Exchange
     Photo:
       type: object
       description: 'URLs come from the storage: /media/... on the local disk, the
@@ -1598,6 +1627,8 @@ components:
       - invalid_sale
       - totals_mismatch
       - payments_mismatch
+      - exchange_invalid
+      - exchange_bill_changed
       type: string
       description: |-
         * `bill_number_invalid` - bill_number_invalid
@@ -1606,6 +1637,8 @@ components:
         * `invalid_sale` - invalid_sale
         * `totals_mismatch` - totals_mismatch
         * `payments_mismatch` - payments_mismatch
+        * `exchange_invalid` - exchange_invalid
+        * `exchange_bill_changed` - exchange_bill_changed
     PushResult:
       type: object
       properties:
@@ -1633,6 +1666,8 @@ components:
             * `invalid_sale` - invalid_sale
             * `totals_mismatch` - totals_mismatch
             * `payments_mismatch` - payments_mismatch
+            * `exchange_invalid` - exchange_invalid
+            * `exchange_bill_changed` - exchange_bill_changed
           oneOf:
           - $ref: '#/components/schemas/PushRefusalCode'
           - $ref: '#/components/schemas/NullEnum'
@@ -1660,6 +1695,14 @@ components:
       required:
       - amountNpr
       - method
+    RefundMethodEnum:
+      enum:
+      - CASH
+      - QR_STATIC
+      type: string
+      description: |-
+        * `CASH` - Cash
+        * `QR_STATIC` - QR
     Register:
       type: object
       properties:
@@ -1707,9 +1750,9 @@ components:
             How the money is given back; null = the way it was paid
 
             * `CASH` - Cash
-            * `QR_STATIC` - Qr Static
+            * `QR_STATIC` - QR
           oneOf:
-          - $ref: '#/components/schemas/PaymentMethod'
+          - $ref: '#/components/schemas/RefundMethodEnum'
           - $ref: '#/components/schemas/NullEnum'
       required:
       - reason
@@ -1843,9 +1886,15 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/PaymentInRequest'
-          maxItems: 2
+          maxItems: 3
         totals:
           $ref: '#/components/schemas/TotalsRequest'
+        exchange:
+          oneOf:
+          - $ref: '#/components/schemas/ExchangeInRequest'
+          - type: 'null'
+          description: Set when items brought back from another bill pay for this
+            one
       required:
       - billNo
       - billedAt
@@ -2004,7 +2053,7 @@ components:
           maxItems: 200
           minItems: 1
         refundMethod:
-          $ref: '#/components/schemas/PaymentMethod'
+          $ref: '#/components/schemas/RefundMethodEnum'
       required:
       - clientUuid
       - lines

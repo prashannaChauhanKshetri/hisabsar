@@ -9,6 +9,7 @@
 /**
  * * `CASH` - Cash
  * * `QR_STATIC` - Qr Static
+ * * `EXCHANGE` - Exchange
  */
 export type PaymentMethod = typeof PaymentMethod[keyof typeof PaymentMethod];
 
@@ -16,4 +17,5 @@ export type PaymentMethod = typeof PaymentMethod[keyof typeof PaymentMethod];
 export const PaymentMethod = {
   CASH: 'CASH',
   QR_STATIC: 'QR_STATIC',
+  EXCHANGE: 'EXCHANGE',
 } as const;

@@ -55,6 +55,8 @@ RefusalCode = Literal[
     "invalid_sale",
     "totals_mismatch",
     "payments_mismatch",
+    "exchange_invalid",
+    "exchange_bill_changed",
 ]
 REFUSAL_CODES: tuple[RefusalCode, ...] = (
     "bill_number_invalid",
@@ -63,6 +65,8 @@ REFUSAL_CODES: tuple[RefusalCode, ...] = (
     "invalid_sale",
     "totals_mismatch",
     "payments_mismatch",
+    "exchange_invalid",
+    "exchange_bill_changed",
 )
 
 
@@ -109,6 +113,23 @@ class SaleIn:
     lines: list[LineIn]
     payments: list[PaymentIn]
     totals: TotalsIn
+    exchange: "ExchangeIn | None" = None
+
+
+@dataclass(frozen=True)
+class ReturnLineIn:
+    sale_line_id: UUID
+    qty: int
+    damaged: bool
+
+
+@dataclass(frozen=True)
+class ExchangeIn:
+    """Items brought back from an earlier bill, paid for with this one (plan §8.3, 1D.4)."""
+
+    sale_id: UUID
+    lines: list[ReturnLineIn]
+    refund_method: str  # for the difference, when the new items cost less
 
 
 @dataclass(frozen=True)
@@ -120,12 +141,27 @@ class PushResult:
 
 
 def push_sales(
-    *, tenant: Tenant, user: User, register: Register, sales: list[SaleIn]
+    *,
+    tenant: Tenant,
+    user: User,
+    register: Register,
+    sales: list[SaleIn],
+    may_return: bool = False,
 ) -> list[PushResult]:
-    """Record each bill in its own savepoint: one refused bill does not block the others."""
+    """Record each bill in its own savepoint: one refused bill does not block the others.
+
+    `may_return`: the user may take items back, so their bills may be exchanges.
+    """
     highest_seq = max((data.seq for data in sales), default=0)
     return [
-        _push_one(tenant=tenant, user=user, register=register, data=data, highest_seq=highest_seq)
+        _push_one(
+            tenant=tenant,
+            user=user,
+            register=register,
+            data=data,
+            highest_seq=highest_seq,
+            may_return=may_return,
+        )
         for data in sales
     ]
 
@@ -136,7 +172,13 @@ def _existing(tenant: Tenant, client_uuid: UUID) -> Sale | None:
 
 
 def _push_one(
-    *, tenant: Tenant, user: User, register: Register, data: SaleIn, highest_seq: int
+    *,
+    tenant: Tenant,
+    user: User,
+    register: Register,
+    data: SaleIn,
+    highest_seq: int,
+    may_return: bool,
 ) -> PushResult:
     found = _existing(tenant, data.client_uuid)
     if found is not None:
@@ -146,6 +188,12 @@ def _push_one(
             sale = record_sale(
                 tenant=tenant, user=user, register=register, data=data, highest_seq=highest_seq
             )
+            if data.exchange is not None:
+                if not may_return:
+                    raise SaleRefused("exchange_invalid", "Not allowed to take items back")
+                _exchange(
+                    tenant=tenant, user=user, new_sale=sale, data=data, exchange=data.exchange
+                )
     except SaleRefused as refused:
         return PushResult(data.client_uuid, "refused", code=refused.code)
     except IntegrityError:
@@ -157,10 +205,14 @@ def _push_one(
     return PushResult(data.client_uuid, "saved", sale)
 
 
-def _check_payments(payments: list[PaymentIn], total_npr: int) -> list[Payment]:
+def _check_payments(
+    payments: list[PaymentIn], total_npr: int, *, exchange: bool = False
+) -> list[Payment]:
     methods = [p.method for p in payments]
     if len(set(methods)) != len(methods) or not set(methods) <= set(Payment.Method.values):
         raise SaleRefused("payments_mismatch", "Each payment method can be used once")
+    if Payment.Method.EXCHANGE in methods and not exchange:
+        raise SaleRefused("payments_mismatch", "Only an exchange is paid with returned items")
     if sum(p.amount_npr for p in payments) != total_npr:
         raise SaleRefused("payments_mismatch", "Payments do not add up to the total")
     rows = []
@@ -229,7 +281,7 @@ def record_sale(
         raise SaleRefused("unknown_variant", "An item on the bill is not in this shop")
 
     bill = _compute(data)
-    payments = _check_payments(data.payments, bill.total_npr)
+    payments = _check_payments(data.payments, bill.total_npr, exchange=data.exchange is not None)
 
     BillSequence.objects.bulk_create(
         [BillSequence(tenant=tenant, register=register, fiscal_year_bs=fiscal_year.code)],
@@ -361,6 +413,9 @@ def cancel_sale(
 
     payments = Payment.objects.for_tenant(tenant).filter(sale=sale)
     amounts = {p.method: p.amount_npr for p in payments}
+    if Payment.Method.EXCHANGE in amounts:
+        # The returned items were worth that money: the whole bill goes back as money (R5).
+        refund_method = refund_method or Payment.Method.CASH
     if refund_method and amounts:
         amounts = {refund_method: sale.total_npr}
     Refund.objects.bulk_create(
@@ -378,13 +433,6 @@ def cancel_sale(
         reason=reason,
     )
     return sale
-
-
-@dataclass(frozen=True)
-class ReturnLineIn:
-    sale_line_id: UUID
-    qty: int
-    damaged: bool
 
 
 @transaction.atomic
@@ -411,6 +459,24 @@ def return_items(
         return None
     if SaleReturn.objects.for_tenant(tenant).filter(client_uuid=client_uuid).exists():
         return sale
+    returned = _take_back(tenant=tenant, user=user, sale=sale, client_uuid=client_uuid, lines=lines)
+    if returned.total_npr:
+        Refund.objects.create(
+            tenant=tenant,
+            created_by=user,
+            sale=sale,
+            sale_return=returned,
+            method=refund_method,
+            amount_npr=returned.total_npr,
+        )
+    return sale
+
+
+def _take_back(
+    *, tenant: Tenant, user: User, sale: Sale, client_uuid: UUID, lines: list[ReturnLineIn]
+) -> SaleReturn:
+    """The return itself: numbered, at what the customer paid, and the stock back. The caller
+    has locked `sale` and records how the money went back."""
     if sale.status == Sale.Status.CANCELLED:
         raise ProblemError(status_code=409, code="bill_cancelled", title="This bill was cancelled")
 
@@ -490,15 +556,6 @@ def return_items(
             source=returned,
             occurred_at=now,
         )
-    if returned.total_npr:
-        Refund.objects.create(
-            tenant=tenant,
-            created_by=user,
-            sale=sale,
-            sale_return=returned,
-            method=refund_method,
-            amount_npr=returned.total_npr,
-        )
     audit(
         tenant=tenant,
         actor=user,
@@ -509,7 +566,52 @@ def return_items(
         return_no=returned.return_no,
         total_npr=returned.total_npr,
     )
-    return sale
+    return returned
+
+
+def _exchange(
+    *, tenant: Tenant, user: User, new_sale: Sale, data: SaleIn, exchange: ExchangeIn
+) -> None:
+    """Take the items back and pay for `new_sale` with them (1D.4). The new bill keeps its full
+    total; the returned value is a payment of the kind Exchange, and a refund of the same kind on
+    the return, so only the difference counts as cash or QR. Raises SaleRefused, which undoes the
+    new bill too."""
+    old: Sale | None = (
+        Sale.objects.for_tenant(tenant).select_for_update().filter(pk=exchange.sale_id).first()
+    )
+    if old is None:
+        raise SaleRefused("exchange_invalid", "The bill the items came from is not in this shop")
+    try:
+        returned = _take_back(
+            tenant=tenant, user=user, sale=old, client_uuid=data.client_uuid, lines=exchange.lines
+        )
+    except ProblemError as problem:
+        code: RefusalCode = (
+            "exchange_bill_changed"
+            if problem.problem_code in {"bill_cancelled", "return_too_many"}
+            else "exchange_invalid"
+        )
+        raise SaleRefused(code, str(problem.title)) from problem
+
+    paid = {p.method: p.amount_npr for p in data.payments}
+    credit = min(returned.total_npr, new_sale.total_npr)
+    if paid.get(Payment.Method.EXCHANGE, 0) != credit:
+        raise SaleRefused("exchange_invalid", f"The returned items pay {credit} of this bill")
+    if exchange.refund_method not in (Payment.Method.CASH, Payment.Method.QR_STATIC):
+        raise SaleRefused("exchange_invalid", "The difference goes back in cash or by QR")
+    refunds = {Payment.Method.EXCHANGE: credit, exchange.refund_method: returned.total_npr - credit}
+    Refund.objects.bulk_create(
+        Refund(
+            tenant=tenant,
+            created_by=user,
+            sale=old,
+            sale_return=returned,
+            method=method,
+            amount_npr=amount,
+        )
+        for method, amount in refunds.items()
+        if amount > 0
+    )
 
 
 # --- The shop's details and bill settings (Settings → Shop, 1C.2) ---

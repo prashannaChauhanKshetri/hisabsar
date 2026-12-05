@@ -20,6 +20,7 @@ export type SalesListParams = {
    *
    * * `CASH` - Cash
    * * `QR_STATIC` - Qr Static
+   * * `EXCHANGE` - Exchange
    * @minLength 1
    */
   method?: SalesListMethod;

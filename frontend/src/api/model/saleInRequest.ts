@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { DiscountRequest } from './discountRequest';
+import type { ExchangeInRequest } from './exchangeInRequest';
 import type { PaymentInRequest } from './paymentInRequest';
 import type { SaleLineInRequest } from './saleLineInRequest';
 import type { TotalsRequest } from './totalsRequest';
@@ -37,7 +38,9 @@ export interface SaleInRequest {
      * @maxItems 200
      */
   lines: SaleLineInRequest[];
-  /** @maxItems 2 */
+  /** @maxItems 3 */
   payments: PaymentInRequest[];
   totals: TotalsRequest;
+  /** Set when items brought back from another bill pay for this one */
+  exchange?: ExchangeInRequest | null;
 }

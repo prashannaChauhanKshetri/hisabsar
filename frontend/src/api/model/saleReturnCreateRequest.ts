@@ -5,7 +5,7 @@
  * Generated from the Django code (make schema). Do not edit by hand.
  * OpenAPI spec version: 0.1.0
  */
-import type { PaymentMethod } from './paymentMethod';
+import type { RefundMethodEnum } from './refundMethodEnum';
 import type { ReturnLineInRequest } from './returnLineInRequest';
 
 export interface SaleReturnCreateRequest {
@@ -16,5 +16,5 @@ export interface SaleReturnCreateRequest {
      * @maxItems 200
      */
   lines: ReturnLineInRequest[];
-  refundMethod: PaymentMethod;
+  refundMethod: RefundMethodEnum;
 }

@@ -6,7 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { NullEnum } from './nullEnum';
-import type { PaymentMethod } from './paymentMethod';
+import type { RefundMethodEnum } from './refundMethodEnum';
 
 export interface SaleCancelRequest {
   /**
@@ -18,7 +18,7 @@ export interface SaleCancelRequest {
      * How the money is given back; null = the way it was paid
      *
      * * `CASH` - Cash
-     * * `QR_STATIC` - Qr Static
+     * * `QR_STATIC` - QR
      */
-  refundMethod?: PaymentMethod | NullEnum;
+  refundMethod?: RefundMethodEnum | NullEnum;
 }

@@ -2224,7 +2224,7 @@ export const getSyncPushUrl = () => {
 }
 
 /**
- * Bills in the order they were made. Each is answered on its own: saved, duplicate (already received; safe to forget) or refused with a code (keep it and show it).
+ * Bills in the order they were made, exchanges included. Each is answered on its own: saved, duplicate (already received; safe to forget) or refused with a code (keep it and show it).
  */
 export const syncPush = async (syncPushRequest: SyncPushRequest, options?: Parameters<typeof apiFetch>[1]): Promise<SyncPushResponse> => {
 
@@ -2275,7 +2275,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type SyncPushMutationError = ErrorType<Problem>
     export type SyncPushMutationVariables = {data: SyncPushRequest}
 
-    /** Bills in the order they were made. Each is answered on its own: saved, duplicate (already received; safe to forget) or refused with a code (keep it and show it). */
+    /** Bills in the order they were made, exchanges included. Each is answered on its own: saved, duplicate (already received; safe to forget) or refused with a code (keep it and show it). */
 export const useSyncPush = <TError = ErrorType<Problem>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof syncPush>>, TError,SyncPushMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient): UseMutationResult<

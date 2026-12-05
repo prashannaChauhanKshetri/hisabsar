@@ -12,4 +12,5 @@ export type SalesListMethod = typeof SalesListMethod[keyof typeof SalesListMetho
 export const SalesListMethod = {
   CASH: 'CASH',
   QR_STATIC: 'QR_STATIC',
+  EXCHANGE: 'EXCHANGE',
 } as const;

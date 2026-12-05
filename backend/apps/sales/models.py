@@ -153,6 +153,7 @@ class Payment(TenantModel):
     class Method(models.TextChoices):
         CASH = "CASH"
         QR_STATIC = "QR_STATIC"  # the shop's printed QR, a single tick (A12)
+        EXCHANGE = "EXCHANGE"  # paid with items brought back from another bill (1D.4)
 
     sale = models.ForeignKey(Sale, on_delete=models.PROTECT, related_name="payments")
     method = models.CharField(max_length=12, choices=Method.choices)
