@@ -31,6 +31,9 @@
  * * `return_too_many` - return_too_many
  * * `day_changed` - day_changed
  * * `reason_required` - reason_required
+ * * `import_unreadable` - import_unreadable
+ * * `import_too_large` - import_too_large
+ * * `import_has_problems` - import_has_problems
  * * `error` - error
  */
 export type ProblemCode = typeof ProblemCode[keyof typeof ProblemCode];
@@ -61,5 +64,8 @@ export const ProblemCode = {
   return_too_many: 'return_too_many',
   day_changed: 'day_changed',
   reason_required: 'reason_required',
+  import_unreadable: 'import_unreadable',
+  import_too_large: 'import_too_large',
+  import_has_problems: 'import_has_problems',
   error: 'error',
 } as const;

@@ -40,6 +40,9 @@ PROBLEM_CODES = (
     "return_too_many",
     "day_changed",
     "reason_required",
+    "import_unreadable",
+    "import_too_large",
+    "import_has_problems",
     "error",
 )
 

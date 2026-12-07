@@ -33,8 +33,13 @@ import type {
   CashDaysParams,
   CashPushRequest,
   CashPushResponse,
+  CatalogImportTemplateParams,
   Category,
   CategoryRequest,
+  ImportBatch,
+  ImportFileRequest,
+  ImportPreview,
+  ImportRequest,
   LoginRequest,
   LogoUploadRequest,
   MovementPage,
@@ -1694,6 +1699,263 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getProductsAddVariantsMutationOptions(options), queryClient);
     }
+
+export const getCatalogImportUrl = () => {
+
+
+
+
+  return `/products/import`
+}
+
+/**
+ * The same checks as the preview; any problem refuses the whole file (import_has_problems). Sending the same clientUuid again returns the first import.
+ */
+export const catalogImport = async (importRequest: ImportRequest, options?: Parameters<typeof apiFetch>[1]): Promise<ImportBatch> => {
+    const formData = new FormData();
+formData.append(`file`, importRequest.file);
+formData.append(`clientUuid`, importRequest.clientUuid);
+
+  return apiFetch<ImportBatch>(getCatalogImportUrl(),
+  {
+    ...options,
+    method: 'POST'
+    ,
+    body: formData
+  }
+);}
+
+
+
+
+
+export const getCatalogImportMutationKey = () => ['catalogImport'] as const;
+
+export const getCatalogImportMutationOptions = <TError = ErrorType<Problem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof catalogImport>>, TError,CatalogImportMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof catalogImport>>, TError,CatalogImportMutationVariables, TContext> => {
+
+const mutationKey = getCatalogImportMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof catalogImport>>, CatalogImportMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  catalogImport(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CatalogImportMutationResult = NonNullable<Awaited<ReturnType<typeof catalogImport>>>
+    export type CatalogImportMutationBody = ImportRequest
+    export type CatalogImportMutationError = ErrorType<Problem>
+    export type CatalogImportMutationVariables = {data: ImportRequest}
+
+    /** The same checks as the preview; any problem refuses the whole file (import_has_problems). Sending the same clientUuid again returns the first import. */
+export const useCatalogImport = <TError = ErrorType<Problem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof catalogImport>>, TError,CatalogImportMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof catalogImport>>,
+        TError,
+        CatalogImportMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCatalogImportMutationOptions(options), queryClient);
+    }
+
+export const getCatalogImportPreviewUrl = () => {
+
+
+
+
+  return `/products/import/preview`
+}
+
+/**
+ * What the file would add, and every problem in it. Saves nothing.
+ */
+export const catalogImportPreview = async (importFileRequest: ImportFileRequest, options?: Parameters<typeof apiFetch>[1]): Promise<ImportPreview> => {
+    const formData = new FormData();
+formData.append(`file`, importFileRequest.file);
+
+  return apiFetch<ImportPreview>(getCatalogImportPreviewUrl(),
+  {
+    ...options,
+    method: 'POST'
+    ,
+    body: formData
+  }
+);}
+
+
+
+
+
+export const getCatalogImportPreviewMutationKey = () => ['catalogImportPreview'] as const;
+
+export const getCatalogImportPreviewMutationOptions = <TError = ErrorType<Problem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof catalogImportPreview>>, TError,CatalogImportPreviewMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof catalogImportPreview>>, TError,CatalogImportPreviewMutationVariables, TContext> => {
+
+const mutationKey = getCatalogImportPreviewMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof catalogImportPreview>>, CatalogImportPreviewMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  catalogImportPreview(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CatalogImportPreviewMutationResult = NonNullable<Awaited<ReturnType<typeof catalogImportPreview>>>
+    export type CatalogImportPreviewMutationBody = ImportFileRequest
+    export type CatalogImportPreviewMutationError = ErrorType<Problem>
+    export type CatalogImportPreviewMutationVariables = {data: ImportFileRequest}
+
+    /** What the file would add, and every problem in it. Saves nothing. */
+export const useCatalogImportPreview = <TError = ErrorType<Problem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof catalogImportPreview>>, TError,CatalogImportPreviewMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof catalogImportPreview>>,
+        TError,
+        CatalogImportPreviewMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCatalogImportPreviewMutationOptions(options), queryClient);
+    }
+
+export const getCatalogImportTemplateUrl = (params: CatalogImportTemplateParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/products/import/template?${stringifiedParams}` : `/products/import/template`
+}
+
+/**
+ * The file to fill in, with the headers Hisabsar reads.
+ */
+export const catalogImportTemplate = async (params: CatalogImportTemplateParams, options?: Parameters<typeof apiFetch>[1]): Promise<Blob> => {
+
+  return apiFetch<Blob>(getCatalogImportTemplateUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getCatalogImportTemplateQueryKey = (params?: CatalogImportTemplateParams,) => {
+    return [
+    `/products/import/template`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getCatalogImportTemplateQueryOptions = <TData = Awaited<ReturnType<typeof catalogImportTemplate>>, TError = ErrorType<Problem>>(params: CatalogImportTemplateParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogImportTemplate>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getCatalogImportTemplateQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof catalogImportTemplate>>> = ({ signal }) => catalogImportTemplate(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof catalogImportTemplate>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type CatalogImportTemplateQueryResult = NonNullable<Awaited<ReturnType<typeof catalogImportTemplate>>>
+export type CatalogImportTemplateQueryError = ErrorType<Problem>
+
+
+/** The file to fill in, with the headers Hisabsar reads. */
+export function useCatalogImportTemplate<TData = Awaited<ReturnType<typeof catalogImportTemplate>>, TError = ErrorType<Problem>>(
+ params: CatalogImportTemplateParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogImportTemplate>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof catalogImportTemplate>>,
+          TError,
+          Awaited<ReturnType<typeof catalogImportTemplate>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** The file to fill in, with the headers Hisabsar reads. */
+export function useCatalogImportTemplate<TData = Awaited<ReturnType<typeof catalogImportTemplate>>, TError = ErrorType<Problem>>(
+ params: CatalogImportTemplateParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogImportTemplate>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof catalogImportTemplate>>,
+          TError,
+          Awaited<ReturnType<typeof catalogImportTemplate>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** The file to fill in, with the headers Hisabsar reads. */
+export function useCatalogImportTemplate<TData = Awaited<ReturnType<typeof catalogImportTemplate>>, TError = ErrorType<Problem>>(
+ params: CatalogImportTemplateParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogImportTemplate>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** The file to fill in, with the headers Hisabsar reads. */
+export function useCatalogImportTemplate<TData = Awaited<ReturnType<typeof catalogImportTemplate>>, TError = ErrorType<Problem>>(
+ params: CatalogImportTemplateParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogImportTemplate>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getCatalogImportTemplateQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getRegistersListUrl = () => {
 

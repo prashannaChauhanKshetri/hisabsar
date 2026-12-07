@@ -139,6 +139,8 @@ SPECTACULAR_SETTINGS = {
         "CashDayStatus": "apps.cashbook.models.CashSession.Status",
         "CashMovementKind": "apps.cashbook.models.CashMovement.Kind",
         "CashStepKind": "apps.cashbook.services.CASH_STEP_KINDS",
+        "ImportColumn": "apps.catalog.api.imports.COLUMNS",
+        "ImportProblemCode": "apps.catalog.services.IMPORT_PROBLEM_CODES",
         "CashRefusalCode": "apps.cashbook.services.CASH_REFUSALS",
     },
 }

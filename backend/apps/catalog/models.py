@@ -162,3 +162,27 @@ class BarcodeSequence(TenantModel):
 
     def __str__(self) -> str:
         return str(self.last_value)
+
+
+class ImportBatch(TenantModel):
+    """One product file imported (1G). Append-only.
+
+    Its `client_uuid` makes sending the import again safe, and it is the source of the opening
+    stock the file brought, so the stock history can say where that stock came from.
+    """
+
+    client_uuid = models.UUIDField(help_text="Made by the browser; the idempotency key")
+    file_name = models.CharField(max_length=200)
+    sha256 = models.CharField(max_length=64, help_text="Of the file, to recognise it later")
+    rows = models.PositiveIntegerField()
+    products = models.PositiveIntegerField(help_text="New products")
+    variants = models.PositiveIntegerField(help_text="New sizes and colours")
+    stock_units = models.PositiveIntegerField(help_text="Opening stock, in pieces")
+
+    class Meta:
+        constraints: ClassVar = [
+            models.UniqueConstraint(fields=["tenant", "client_uuid"], name="import_client_uuid")
+        ]
+
+    def __str__(self) -> str:
+        return self.file_name

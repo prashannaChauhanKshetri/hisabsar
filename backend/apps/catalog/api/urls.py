@@ -1,11 +1,22 @@
 from django.urls import path
 
-from . import views
+from . import imports, views
 
 urlpatterns = [
     path("options", views.OptionsView.as_view(), name="options"),
     path("categories", views.CategoriesView.as_view(), name="categories"),
     path("products", views.ProductsView.as_view(), name="products"),
+    path("products/import", imports.ImportView.as_view(), name="products-import"),
+    path(
+        "products/import/preview",
+        imports.ImportPreviewView.as_view(),
+        name="products-import-preview",
+    ),
+    path(
+        "products/import/template",
+        imports.ImportTemplateView.as_view(),
+        name="products-import-template",
+    ),
     path("products/<uuid:product_id>", views.ProductDetailView.as_view(), name="product"),
     path(
         "products/<uuid:product_id>/variants",

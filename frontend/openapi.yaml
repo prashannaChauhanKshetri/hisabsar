@@ -649,6 +649,117 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
           description: Problem
+  /products/import:
+    post:
+      operationId: catalogImport
+      description: The same checks as the preview; any problem refuses the whole file
+        (import_has_problems). Sending the same clientUuid again returns the first
+        import.
+      tags:
+      - catalog
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ImportRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportBatch'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '413':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /products/import/preview:
+    post:
+      operationId: catalogImportPreview
+      description: What the file would add, and every problem in it. Saves nothing.
+      tags:
+      - catalog
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ImportFileRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportPreview'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '413':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /products/import/template:
+    get:
+      operationId: catalogImportTemplate
+      description: The file to fill in, with the headers Hisabsar reads.
+      parameters:
+      - in: query
+        name: kind
+        schema:
+          type: string
+          enum:
+          - csv
+          - xlsx
+        required: true
+      tags:
+      - catalog
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
   /registers:
     get:
       operationId: registersList
@@ -1667,6 +1778,224 @@ components:
       - lines
       - refundMethod
       - saleId
+    ImportBatch:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        fileName:
+          type: string
+        products:
+          type: integer
+        variants:
+          type: integer
+        stockUnits:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+      required:
+      - createdAt
+      - fileName
+      - id
+      - products
+      - stockUnits
+      - variants
+    ImportColumn:
+      enum:
+      - code
+      - name
+      - name_ne
+      - category
+      - fabric
+      - size
+      - colour
+      - price
+      - cost
+      - stock
+      - barcode
+      type: string
+      description: |-
+        * `code` - code
+        * `name` - name
+        * `name_ne` - name_ne
+        * `category` - category
+        * `fabric` - fabric
+        * `size` - size
+        * `colour` - colour
+        * `price` - price
+        * `cost` - cost
+        * `stock` - stock
+        * `barcode` - barcode
+    ImportFileRequest:
+      type: object
+      properties:
+        file:
+          type: string
+          format: binary
+          description: An .xlsx or a UTF-8 .csv, up to 5 MB and 10,000 rows
+      required:
+      - file
+    ImportLine:
+      type: object
+      properties:
+        row:
+          type: integer
+        code:
+          type: string
+        name:
+          type: string
+        size:
+          type: string
+        colour:
+          type: string
+        priceNpr:
+          type: integer
+        costNpr:
+          type:
+          - integer
+          - 'null'
+        stock:
+          type: integer
+        barcode:
+          type: string
+          description: 'Empty: Hisabsar makes one'
+        exists:
+          type: boolean
+          description: 'Already in Hisabsar: left as it is (I1)'
+      required:
+      - barcode
+      - code
+      - colour
+      - costNpr
+      - exists
+      - name
+      - priceNpr
+      - row
+      - size
+      - stock
+    ImportPreview:
+      type: object
+      properties:
+        rows:
+          type: integer
+        newProducts:
+          type: integer
+        existingProducts:
+          type: integer
+        newVariants:
+          type: integer
+          readOnly: true
+        existingVariants:
+          type: integer
+          readOnly: true
+        stockUnits:
+          type: integer
+        newCategories:
+          type: array
+          items:
+            type: string
+        newSizes:
+          type: array
+          items:
+            type: string
+        newColours:
+          type: array
+          items:
+            type: string
+        ignoredColumns:
+          type: array
+          items:
+            type: string
+        problemCount:
+          type: integer
+          readOnly: true
+        problems:
+          type: array
+          items:
+            $ref: '#/components/schemas/ImportProblem'
+          readOnly: true
+          description: The first 500
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/ImportLine'
+          readOnly: true
+          description: The first 50 rows
+      required:
+      - existingProducts
+      - existingVariants
+      - ignoredColumns
+      - lines
+      - newCategories
+      - newColours
+      - newProducts
+      - newSizes
+      - newVariants
+      - problemCount
+      - problems
+      - rows
+      - stockUnits
+    ImportProblem:
+      type: object
+      properties:
+        row:
+          type: integer
+          description: As the spreadsheet numbers it; the header is row 1
+        column:
+          $ref: '#/components/schemas/ImportColumn'
+        code:
+          $ref: '#/components/schemas/ImportProblemCode'
+        otherRow:
+          type:
+          - integer
+          - 'null'
+      required:
+      - code
+      - column
+      - otherRow
+      - row
+    ImportProblemCode:
+      enum:
+      - missing_column
+      - required
+      - not_whole_number
+      - negative
+      - too_large
+      - too_long
+      - not_same_as_row
+      - listed_twice
+      - barcode_not_digits
+      - barcode_listed_twice
+      - barcode_taken
+      type: string
+      description: |-
+        * `missing_column` - missing_column
+        * `required` - required
+        * `not_whole_number` - not_whole_number
+        * `negative` - negative
+        * `too_large` - too_large
+        * `too_long` - too_long
+        * `not_same_as_row` - not_same_as_row
+        * `listed_twice` - listed_twice
+        * `barcode_not_digits` - barcode_not_digits
+        * `barcode_listed_twice` - barcode_listed_twice
+        * `barcode_taken` - barcode_taken
+    ImportRequest:
+      type: object
+      properties:
+        file:
+          type: string
+          format: binary
+          description: An .xlsx or a UTF-8 .csv, up to 5 MB and 10,000 rows
+        clientUuid:
+          type: string
+          format: uuid
+          description: Made by the browser; sending it again is safe
+      required:
+      - clientUuid
+      - file
     LoginRequest:
       type: object
       properties:
@@ -2088,6 +2417,9 @@ components:
       - return_too_many
       - day_changed
       - reason_required
+      - import_unreadable
+      - import_too_large
+      - import_has_problems
       - error
       type: string
       description: |-
@@ -2115,6 +2447,9 @@ components:
         * `return_too_many` - return_too_many
         * `day_changed` - day_changed
         * `reason_required` - reason_required
+        * `import_unreadable` - import_unreadable
+        * `import_too_large` - import_too_large
+        * `import_has_problems` - import_has_problems
         * `error` - error
     ProblemErrorItem:
       type: object
