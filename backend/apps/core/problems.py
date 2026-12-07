@@ -38,6 +38,8 @@ PROBLEM_CODES = (
     "bill_cancelled",
     "bill_has_returns",
     "return_too_many",
+    "day_changed",
+    "reason_required",
     "error",
 )
 

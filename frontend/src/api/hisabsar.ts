@@ -25,8 +25,12 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  CashCloseRequest,
+  CashDay,
+  CashDayPage,
   CashDayParams,
   CashDayResponse,
+  CashDaysParams,
   CashPushRequest,
   CashPushResponse,
   Category,
@@ -462,6 +466,288 @@ export function useCashDay<TData = Awaited<ReturnType<typeof cashDay>>, TError =
 
 
 
+
+export const getCashDaysUrl = (params?: CashDaysParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/cash/days?${stringifiedParams}` : `/cash/days`
+}
+
+/**
+ * Earlier days, the last one closed first.
+ */
+export const cashDays = async (params?: CashDaysParams, options?: Parameters<typeof apiFetch>[1]): Promise<CashDayPage> => {
+
+  return apiFetch<CashDayPage>(getCashDaysUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getCashDaysQueryKey = (params?: CashDaysParams,) => {
+    return [
+    `/cash/days`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getCashDaysQueryOptions = <TData = Awaited<ReturnType<typeof cashDays>>, TError = ErrorType<Problem>>(params?: CashDaysParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof cashDays>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getCashDaysQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof cashDays>>> = ({ signal }) => cashDays(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof cashDays>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type CashDaysQueryResult = NonNullable<Awaited<ReturnType<typeof cashDays>>>
+export type CashDaysQueryError = ErrorType<Problem>
+
+
+/** Earlier days, the last one closed first. */
+export function useCashDays<TData = Awaited<ReturnType<typeof cashDays>>, TError = ErrorType<Problem>>(
+ params: undefined |  CashDaysParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof cashDays>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof cashDays>>,
+          TError,
+          Awaited<ReturnType<typeof cashDays>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Earlier days, the last one closed first. */
+export function useCashDays<TData = Awaited<ReturnType<typeof cashDays>>, TError = ErrorType<Problem>>(
+ params?: CashDaysParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof cashDays>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof cashDays>>,
+          TError,
+          Awaited<ReturnType<typeof cashDays>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Earlier days, the last one closed first. */
+export function useCashDays<TData = Awaited<ReturnType<typeof cashDays>>, TError = ErrorType<Problem>>(
+ params?: CashDaysParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof cashDays>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Earlier days, the last one closed first. */
+export function useCashDays<TData = Awaited<ReturnType<typeof cashDays>>, TError = ErrorType<Problem>>(
+ params?: CashDaysParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof cashDays>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getCashDaysQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCashDayRetrieveUrl = (dayId: string,) => {
+
+
+
+
+  return `/cash/days/${dayId}`
+}
+
+/**
+ * One day, open or closed, with its figures and its count; printed as the day summary.
+ */
+export const cashDayRetrieve = async (dayId: string, options?: Parameters<typeof apiFetch>[1]): Promise<CashDay> => {
+
+  return apiFetch<CashDay>(getCashDayRetrieveUrl(dayId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getCashDayRetrieveQueryKey = (dayId: string,) => {
+    return [
+    `/cash/days/${dayId}`
+    ] as const;
+    }
+
+
+export const getCashDayRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof cashDayRetrieve>>, TError = ErrorType<Problem>>(dayId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof cashDayRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getCashDayRetrieveQueryKey(dayId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof cashDayRetrieve>>> = ({ signal }) => cashDayRetrieve(dayId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: dayId !== null && dayId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof cashDayRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type CashDayRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof cashDayRetrieve>>>
+export type CashDayRetrieveQueryError = ErrorType<Problem>
+
+
+/** One day, open or closed, with its figures and its count; printed as the day summary. */
+export function useCashDayRetrieve<TData = Awaited<ReturnType<typeof cashDayRetrieve>>, TError = ErrorType<Problem>>(
+ dayId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof cashDayRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof cashDayRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof cashDayRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** One day, open or closed, with its figures and its count; printed as the day summary. */
+export function useCashDayRetrieve<TData = Awaited<ReturnType<typeof cashDayRetrieve>>, TError = ErrorType<Problem>>(
+ dayId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof cashDayRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof cashDayRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof cashDayRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** One day, open or closed, with its figures and its count; printed as the day summary. */
+export function useCashDayRetrieve<TData = Awaited<ReturnType<typeof cashDayRetrieve>>, TError = ErrorType<Problem>>(
+ dayId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof cashDayRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** One day, open or closed, with its figures and its count; printed as the day summary. */
+export function useCashDayRetrieve<TData = Awaited<ReturnType<typeof cashDayRetrieve>>, TError = ErrorType<Problem>>(
+ dayId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof cashDayRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getCashDayRetrieveQueryOptions(dayId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCashCloseUrl = (dayId: string,) => {
+
+
+
+
+  return `/cash/days/${dayId}/close`
+}
+
+/**
+ * Any difference needs a reason (reason_required). If bills or refunds arrived since the figures were shown, it is refused with day_changed. Sending it again is safe: a day is closed once.
+ */
+export const cashClose = async (dayId: string,
+    cashCloseRequest: CashCloseRequest, options?: Parameters<typeof apiFetch>[1]): Promise<CashDay> => {
+
+  return apiFetch<CashDay>(getCashCloseUrl(dayId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(cashCloseRequest)
+  }
+);}
+
+
+
+
+
+export const getCashCloseMutationKey = () => ['cashClose'] as const;
+
+export const getCashCloseMutationOptions = <TError = ErrorType<Problem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cashClose>>, TError,CashCloseMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof cashClose>>, TError,CashCloseMutationVariables, TContext> => {
+
+const mutationKey = getCashCloseMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof cashClose>>, CashCloseMutationVariables> = (props) => {
+          const {dayId,data} = props ?? {};
+
+          return  cashClose(dayId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CashCloseMutationResult = NonNullable<Awaited<ReturnType<typeof cashClose>>>
+    export type CashCloseMutationBody = CashCloseRequest
+    export type CashCloseMutationError = ErrorType<Problem>
+    export type CashCloseMutationVariables = {dayId: string;data: CashCloseRequest}
+
+    /** Any difference needs a reason (reason_required). If bills or refunds arrived since the figures were shown, it is refused with day_changed. Sending it again is safe: a day is closed once. */
+export const useCashClose = <TError = ErrorType<Problem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cashClose>>, TError,CashCloseMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof cashClose>>,
+        TError,
+        CashCloseMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCashCloseMutationOptions(options), queryClient);
+    }
 
 export const getCashPushUrl = () => {
 

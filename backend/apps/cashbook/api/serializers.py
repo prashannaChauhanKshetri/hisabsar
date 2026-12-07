@@ -4,7 +4,7 @@ from rest_framework import serializers
 
 from apps.sales.services import PUSH_STATUSES
 
-from ..models import CashMovement, CashSession
+from ..models import NOTES_NPR, CashMovement, CashSession
 from ..services import CASH_REFUSALS, CASH_STEP_KINDS
 
 MAX_STEPS_PER_PUSH = 200
@@ -75,14 +75,86 @@ class DaySummarySerializer(serializers.Serializer[Any]):
     )
 
 
+class NoteCountSerializer(serializers.Serializer[Any]):
+    noteNpr = serializers.ChoiceField(source="note_npr", choices=list(NOTES_NPR))
+    count = serializers.IntegerField(min_value=0, max_value=100_000)
+
+
+class CashClosingSerializer(serializers.Serializer[Any]):
+    """The count when the day was closed, and what Hisabsar expected at that moment."""
+
+    closedAt = serializers.DateTimeField(source="closed_at")
+    closedBy = serializers.CharField(source="closed_by.full_name", default="")
+    notes = NoteCountSerializer(source="note_counts", many=True)
+    coinsNpr = serializers.IntegerField(source="coins_npr")
+    countedCashNpr = serializers.IntegerField(source="counted_cash_npr")
+    expectedCashNpr = serializers.IntegerField(source="expected_cash_npr")
+    qrNpr = serializers.IntegerField(source="qr_npr")
+    qrMerchantNpr = serializers.IntegerField(source="qr_merchant_npr")
+    cashReason = serializers.CharField(source="cash_reason")
+    qrReason = serializers.CharField(source="qr_reason")
+
+
 class CashDaySerializer(serializers.Serializer[Any]):
     id = serializers.UUIDField()
     clientUuid = serializers.UUIDField(source="client_uuid")
+    registerCode = serializers.CharField(source="register.code")
     status = serializers.ChoiceField(choices=CashSession.Status.choices)
     openedAt = serializers.DateTimeField(source="opened_at")
     openedBy = serializers.CharField(source="created_by.full_name", default="")
     summary = DaySummarySerializer()
     movements = CashMovementSerializer(many=True)
+    closing = CashClosingSerializer(allow_null=True, help_text="Null while the day is open")
+
+
+class CashCloseSerializer(serializers.Serializer[Any]):
+    notes = NoteCountSerializer(
+        many=True, help_text="Every note, once each, even when none were counted"
+    )
+    coinsNpr = serializers.IntegerField(min_value=0, max_value=MAX_AMOUNT_NPR)
+    qrMerchantNpr = serializers.IntegerField(
+        min_value=0, max_value=MAX_AMOUNT_NPR, help_text="Typed from the merchant app"
+    )
+    expectedCashNpr = serializers.IntegerField(
+        min_value=-MAX_AMOUNT_NPR,
+        max_value=MAX_AMOUNT_NPR,
+        help_text="As shown while counting; refused with day_changed if bills arrived since",
+    )
+    qrNpr = serializers.IntegerField(min_value=-MAX_AMOUNT_NPR, max_value=MAX_AMOUNT_NPR)
+    cashReason = serializers.CharField(max_length=200, allow_blank=True, default="")
+    qrReason = serializers.CharField(max_length=200, allow_blank=True, default="")
+
+    def validate_notes(self, notes: list[dict[str, int]]) -> list[dict[str, int]]:
+        values = [n["note_npr"] for n in notes]
+        if sorted(values) != sorted(NOTES_NPR):
+            raise serializers.ValidationError(
+                "Count every note once: 1000, 500, 100, 50, 20, 10, 5"
+            )
+        return notes
+
+
+class CashDayRowSerializer(serializers.Serializer[Any]):
+    """An earlier day in the list: the figures kept when it closed."""
+
+    id = serializers.UUIDField()
+    registerCode = serializers.CharField(source="register.code")
+    openedAt = serializers.DateTimeField(source="opened_at")
+    closedAt = serializers.DateTimeField(source="closed_at")
+    closedBy = serializers.CharField(source="closed_by.full_name", default="")
+    expectedCashNpr = serializers.IntegerField(source="expected_cash_npr")
+    countedCashNpr = serializers.IntegerField(source="counted_cash_npr")
+    qrNpr = serializers.IntegerField(source="qr_npr")
+    qrMerchantNpr = serializers.IntegerField(source="qr_merchant_npr")
+
+
+class CashDayPageSerializer(serializers.Serializer[Any]):
+    next = serializers.URLField(allow_null=True)
+    previous = serializers.URLField(allow_null=True)
+    results = CashDayRowSerializer(many=True)
+
+
+class CashDaysQuerySerializer(serializers.Serializer[Any]):
+    registerId = serializers.UUIDField(required=False, help_text="Only this counter's days")
 
 
 class CashDayResponseSerializer(serializers.Serializer[Any]):

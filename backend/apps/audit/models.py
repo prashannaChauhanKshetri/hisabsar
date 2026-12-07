@@ -17,6 +17,7 @@ class AuditLog(TenantModel):
         SHOP_LOGO_REMOVED = "shop.logo_removed"
         SALE_CANCELLED = "sale.cancelled"
         SALE_RETURNED = "sale.returned"
+        DAY_CLOSED = "cash.day_closed"
 
     actor = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"

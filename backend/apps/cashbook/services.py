@@ -1,7 +1,10 @@
-"""Cash steps sent by counter devices (1E, C2): open the day, cash in, cash out, expense.
+"""Cash at the counter (1E).
 
-Like bills (sales.services.push_sales), they come in the order they were taken and are answered one
-by one: saved, duplicate (a retry; safe to forget) or refused with a code the device shows.
+Cash steps sent by counter devices (C2): open the day, cash in, cash out, expense. Like bills
+(sales.services.push_sales), they come in the order they were taken and are answered one by one:
+saved, duplicate (a retry; safe to forget) or refused with a code the device shows.
+
+Closing the day (1E.2) needs the internet: the server counts every bill and refund (C2).
 """
 
 from dataclasses import dataclass
@@ -10,12 +13,18 @@ from typing import Literal
 from uuid import UUID
 
 from django.db import IntegrityError, transaction
+from django.utils import timezone
 
 from apps.accounts.models import User
+from apps.audit.models import AuditLog
+from apps.audit.services import record as audit
 from apps.core.bsdate import nepal_date_of, nepal_midnight
+from apps.core.locks import hold_drawer
+from apps.core.problems import ProblemError
 from apps.tenancy.models import Register, Tenant
 
-from .models import CashMovement, CashSession
+from .models import NOTES_NPR, CashMovement, CashSession
+from .selectors import day_summary
 
 Kind = Literal["OPEN", "CASH_IN", "CASH_OUT", "EXPENSE"]
 CASH_STEP_KINDS: tuple[Kind, ...] = ("OPEN", "CASH_IN", "CASH_OUT", "EXPENSE")
@@ -100,8 +109,12 @@ def _open(*, tenant: Tenant, user: User, register: Register, step: CashStepIn) -
 
 
 def _move(*, tenant: Tenant, user: User, step: CashStepIn) -> None:
+    # Locked: if the day is being closed, wait for it, then see that it is closed.
     session: CashSession | None = (
-        CashSession.objects.for_tenant(tenant).filter(client_uuid=step.day_uuid).first()
+        CashSession.objects.for_tenant(tenant)
+        .select_for_update()
+        .filter(client_uuid=step.day_uuid)
+        .first()
     )
     if session is None:
         raise _Refused("day_not_found")
@@ -117,3 +130,76 @@ def _move(*, tenant: Tenant, user: User, step: CashStepIn) -> None:
         note=step.note,
         occurred_at=step.at,
     )
+
+
+@dataclass(frozen=True)
+class CloseIn:
+    notes: dict[int, int]  # how many of each note in NOTES_NPR
+    coins_npr: int
+    qr_merchant_npr: int
+    # What the owner saw while counting. If bills arrived since, the owner must look again.
+    expected_cash_npr: int
+    qr_npr: int
+    cash_reason: str  # required when the count differs (C4)
+    qr_reason: str
+
+    @property
+    def counted_cash_npr(self) -> int:
+        return sum(value * count for value, count in self.notes.items()) + self.coins_npr
+
+
+@transaction.atomic
+def close_day(*, tenant: Tenant, user: User, day_id: UUID, close: CloseIn) -> CashSession | None:
+    """Count the drawer and close the day. None when the day is not in this shop.
+
+    Closing a closed day again (a retry after a lost answer) changes nothing: the day is its own
+    idempotency key.
+    """
+    session: CashSession | None = (
+        CashSession.objects.for_tenant(tenant).select_for_update().filter(pk=day_id).first()
+    )
+    if session is None or session.status == CashSession.Status.CLOSED:
+        return session
+    # No bill, cancel or return of this counter is half-saved now, and none starts until we end.
+    hold_drawer(session.register_id, alone=True)
+    summary = day_summary(tenant, session)
+    if (summary.expected_cash_npr, summary.qr_npr) != (close.expected_cash_npr, close.qr_npr):
+        raise ProblemError(
+            status_code=409,
+            code="day_changed",
+            title="Bills or refunds arrived while you were counting; check the figures again",
+        )
+    # Any difference needs a reason, even NPR 5 (C4).
+    if close.counted_cash_npr != summary.expected_cash_npr and not close.cash_reason:
+        raise ProblemError(
+            status_code=400, code="reason_required", title="Say why the cash is different"
+        )
+    if close.qr_merchant_npr != summary.qr_npr and not close.qr_reason:
+        raise ProblemError(
+            status_code=400, code="reason_required", title="Say why the QR total is different"
+        )
+
+    session.status = CashSession.Status.CLOSED
+    session.closed_at = timezone.now()
+    session.closed_by = user
+    session.notes = {str(value): close.notes[value] for value in NOTES_NPR}
+    session.coins_npr = close.coins_npr
+    session.counted_cash_npr = close.counted_cash_npr
+    session.expected_cash_npr = summary.expected_cash_npr
+    session.qr_npr = summary.qr_npr
+    session.qr_merchant_npr = close.qr_merchant_npr
+    session.cash_reason = close.cash_reason
+    session.qr_reason = close.qr_reason
+    session.save()
+    audit(
+        tenant=tenant,
+        actor=user,
+        action=AuditLog.Action.DAY_CLOSED,
+        object_type="CashSession",
+        object_id=str(session.pk),
+        expected_cash_npr=summary.expected_cash_npr,
+        counted_cash_npr=session.counted_cash_npr,
+        qr_npr=summary.qr_npr,
+        qr_merchant_npr=close.qr_merchant_npr,
+    )
+    return session

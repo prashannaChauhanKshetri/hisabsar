@@ -21,3 +21,9 @@ class LedgerCursorPagination(HisabsarCursorPagination):
     """Newest event first; id breaks ties between movements recorded in the same instant."""
 
     ordering = ("-occurred_at", "-id")  # type: ignore[assignment]  # DRF accepts a tuple
+
+
+class DayCursorPagination(HisabsarCursorPagination):
+    """Earlier days at the counter, the last one closed first."""
+
+    ordering = ("-closed_at", "-id")  # type: ignore[assignment]  # DRF accepts a tuple

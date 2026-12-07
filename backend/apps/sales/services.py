@@ -22,6 +22,7 @@ from apps.audit.services import record as audit
 from apps.catalog.models import Variant
 from apps.catalog.photos import prepare_photo
 from apps.core.bsdate import fiscal_year_of
+from apps.core.locks import hold_drawer
 from apps.core.problems import ProblemError
 from apps.inventory.models import StockMovement
 from apps.inventory.services import MovementLine, record_movements
@@ -269,6 +270,7 @@ def record_sale(
     1C.6). `highest_seq` is the highest number the device sent along, so the new number is not one
     it has already printed.
     """
+    hold_drawer(register.pk)  # not while the counter's day is being closed
     fiscal_year = fiscal_year_of(data.billed_at)
     series = f"{shop_settings(tenant).bill_prefix}-{register.code}-{fiscal_year.code}"
     expected_no = f"{series}-{data.seq:06d}"
@@ -388,6 +390,7 @@ def cancel_sale(
     )
     if sale is None or sale.status == Sale.Status.CANCELLED:
         return sale
+    hold_drawer(sale.register_id)  # the refund belongs wholly to one day
     if SaleReturn.objects.for_tenant(tenant).filter(sale=sale).exists():
         raise ProblemError(
             status_code=409,
@@ -463,6 +466,7 @@ def return_items(
         return None
     if SaleReturn.objects.for_tenant(tenant).filter(client_uuid=client_uuid).exists():
         return sale
+    hold_drawer(sale.register_id)  # the refund belongs wholly to one day
     returned = _take_back(tenant=tenant, user=user, sale=sale, client_uuid=client_uuid, lines=lines)
     if returned.total_npr:
         Refund.objects.create(
@@ -585,6 +589,8 @@ def _exchange(
     )
     if old is None:
         raise SaleRefused("exchange_invalid", "The bill the items came from is not in this shop")
+    if old.register_id != new_sale.register_id:
+        hold_drawer(old.register_id)  # the difference given back counts on the old bill's counter
     try:
         returned = _take_back(
             tenant=tenant, user=user, sale=old, client_uuid=data.client_uuid, lines=exchange.lines

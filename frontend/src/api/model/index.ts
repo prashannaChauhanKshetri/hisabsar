@@ -6,9 +6,14 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './cashCloseRequest';
+export * from './cashClosing';
 export * from './cashDay';
+export * from './cashDayPage';
 export * from './cashDayParams';
 export * from './cashDayResponse';
+export * from './cashDayRow';
+export * from './cashDaysParams';
 export * from './cashDayStatus';
 export * from './cashMovement';
 export * from './cashMovementKind';
@@ -29,6 +34,9 @@ export * from './logoUploadRequest';
 export * from './movement';
 export * from './movementKind';
 export * from './movementPage';
+export * from './noteCount';
+export * from './noteCountRequest';
+export * from './noteNprEnum';
 export * from './nullEnum';
 export * from './option';
 export * from './optionKindEnum';

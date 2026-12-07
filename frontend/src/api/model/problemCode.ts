@@ -29,6 +29,8 @@
  * * `bill_cancelled` - bill_cancelled
  * * `bill_has_returns` - bill_has_returns
  * * `return_too_many` - return_too_many
+ * * `day_changed` - day_changed
+ * * `reason_required` - reason_required
  * * `error` - error
  */
 export type ProblemCode = typeof ProblemCode[keyof typeof ProblemCode];
@@ -57,5 +59,7 @@ export const ProblemCode = {
   bill_cancelled: 'bill_cancelled',
   bill_has_returns: 'bill_has_returns',
   return_too_many: 'return_too_many',
+  day_changed: 'day_changed',
+  reason_required: 'reason_required',
   error: 'error',
 } as const;

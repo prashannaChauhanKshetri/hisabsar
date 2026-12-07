@@ -130,6 +130,137 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
           description: Problem
+  /cash/days:
+    get:
+      operationId: cashDays
+      description: Earlier days, the last one closed first.
+      parameters:
+      - in: query
+        name: cursor
+        schema:
+          type: string
+      - in: query
+        name: limit
+        schema:
+          type: integer
+      - in: query
+        name: registerId
+        schema:
+          type: string
+          format: uuid
+        description: Only this counter's days
+      tags:
+      - cash
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CashDayPage'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /cash/days/{day_id}:
+    get:
+      operationId: cashDayRetrieve
+      description: One day, open or closed, with its figures and its count; printed
+        as the day summary.
+      parameters:
+      - in: path
+        name: day_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - cash
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CashDay'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /cash/days/{day_id}/close:
+    post:
+      operationId: cashClose
+      description: 'Any difference needs a reason (reason_required). If bills or refunds
+        arrived since the figures were shown, it is refused with day_changed. Sending
+        it again is safe: a day is closed once.'
+      parameters:
+      - in: path
+        name: day_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - cash
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CashCloseRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CashDay'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
   /cash/push:
     post:
       operationId: cashPush
@@ -1096,6 +1227,86 @@ paths:
           description: Problem
 components:
   schemas:
+    CashCloseRequest:
+      type: object
+      properties:
+        notes:
+          type: array
+          items:
+            $ref: '#/components/schemas/NoteCountRequest'
+          description: Every note, once each, even when none were counted
+        coinsNpr:
+          type: integer
+          maximum: 100000000
+          minimum: 0
+        qrMerchantNpr:
+          type: integer
+          maximum: 100000000
+          minimum: 0
+          description: Typed from the merchant app
+        expectedCashNpr:
+          type: integer
+          maximum: 100000000
+          minimum: -100000000
+          description: As shown while counting; refused with day_changed if bills
+            arrived since
+        qrNpr:
+          type: integer
+          maximum: 100000000
+          minimum: -100000000
+        cashReason:
+          type: string
+          default: ''
+          maxLength: 200
+        qrReason:
+          type: string
+          default: ''
+          maxLength: 200
+      required:
+      - coinsNpr
+      - expectedCashNpr
+      - notes
+      - qrMerchantNpr
+      - qrNpr
+    CashClosing:
+      type: object
+      description: The count when the day was closed, and what Hisabsar expected at
+        that moment.
+      properties:
+        closedAt:
+          type: string
+          format: date-time
+        closedBy:
+          type: string
+          default: ''
+        notes:
+          type: array
+          items:
+            $ref: '#/components/schemas/NoteCount'
+        coinsNpr:
+          type: integer
+        countedCashNpr:
+          type: integer
+        expectedCashNpr:
+          type: integer
+        qrNpr:
+          type: integer
+        qrMerchantNpr:
+          type: integer
+        cashReason:
+          type: string
+        qrReason:
+          type: string
+      required:
+      - cashReason
+      - closedAt
+      - coinsNpr
+      - countedCashNpr
+      - expectedCashNpr
+      - notes
+      - qrMerchantNpr
+      - qrNpr
+      - qrReason
     CashDay:
       type: object
       properties:
@@ -1105,6 +1316,8 @@ components:
         clientUuid:
           type: string
           format: uuid
+        registerCode:
+          type: string
         status:
           $ref: '#/components/schemas/CashDayStatus'
         openedAt:
@@ -1119,13 +1332,41 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/CashMovement'
+        closing:
+          oneOf:
+          - $ref: '#/components/schemas/CashClosing'
+          - type: 'null'
+          description: Null while the day is open
       required:
       - clientUuid
+      - closing
       - id
       - movements
       - openedAt
+      - registerCode
       - status
       - summary
+    CashDayPage:
+      type: object
+      properties:
+        next:
+          type:
+          - string
+          - 'null'
+          format: uri
+        previous:
+          type:
+          - string
+          - 'null'
+          format: uri
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/CashDayRow'
+      required:
+      - next
+      - previous
+      - results
     CashDayResponse:
       type: object
       properties:
@@ -1136,6 +1377,41 @@ components:
           description: The counter's open day; null if none
       required:
       - day
+    CashDayRow:
+      type: object
+      description: 'An earlier day in the list: the figures kept when it closed.'
+      properties:
+        id:
+          type: string
+          format: uuid
+        registerCode:
+          type: string
+        openedAt:
+          type: string
+          format: date-time
+        closedAt:
+          type: string
+          format: date-time
+        closedBy:
+          type: string
+          default: ''
+        expectedCashNpr:
+          type: integer
+        countedCashNpr:
+          type: integer
+        qrNpr:
+          type: integer
+        qrMerchantNpr:
+          type: integer
+      required:
+      - closedAt
+      - countedCashNpr
+      - expectedCashNpr
+      - id
+      - openedAt
+      - qrMerchantNpr
+      - qrNpr
+      - registerCode
     CashDayStatus:
       enum:
       - OPEN
@@ -1477,6 +1753,48 @@ components:
       - next
       - previous
       - results
+    NoteCount:
+      type: object
+      properties:
+        noteNpr:
+          $ref: '#/components/schemas/NoteNprEnum'
+        count:
+          type: integer
+          maximum: 100000
+          minimum: 0
+      required:
+      - count
+      - noteNpr
+    NoteCountRequest:
+      type: object
+      properties:
+        noteNpr:
+          $ref: '#/components/schemas/NoteNprEnum'
+        count:
+          type: integer
+          maximum: 100000
+          minimum: 0
+      required:
+      - count
+      - noteNpr
+    NoteNprEnum:
+      enum:
+      - 1000
+      - 500
+      - 100
+      - 50
+      - 20
+      - 10
+      - 5
+      type: integer
+      description: |-
+        * `1000` - 1000
+        * `500` - 500
+        * `100` - 100
+        * `50` - 50
+        * `20` - 20
+        * `10` - 10
+        * `5` - 5
     NullEnum:
       type: 'null'
     Option:
@@ -1768,6 +2086,8 @@ components:
       - bill_cancelled
       - bill_has_returns
       - return_too_many
+      - day_changed
+      - reason_required
       - error
       type: string
       description: |-
@@ -1793,6 +2113,8 @@ components:
         * `bill_cancelled` - bill_cancelled
         * `bill_has_returns` - bill_has_returns
         * `return_too_many` - return_too_many
+        * `day_changed` - day_changed
+        * `reason_required` - reason_required
         * `error` - error
     ProblemErrorItem:
       type: object

@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from typing import Any
 
-from django.db.models import Count, Q, Sum
+from django.db.models import Count, Q, QuerySet, Sum
 
 from apps.sales.models import Payment, Refund, Sale
 from apps.tenancy.models import Register, Tenant
@@ -45,11 +45,31 @@ class DaySummary:
 def open_day(tenant: Tenant, register: Register) -> CashSession | None:
     session: CashSession | None = (
         CashSession.objects.for_tenant(tenant)
-        .select_related("created_by")
+        .select_related("created_by", "register")
         .filter(register=register, status=CashSession.Status.OPEN)
         .first()
     )
     return session
+
+
+def day(tenant: Tenant, day_id: Any) -> CashSession | None:
+    session: CashSession | None = (
+        CashSession.objects.for_tenant(tenant)
+        .select_related("created_by", "closed_by", "register")
+        .filter(pk=day_id)
+        .first()
+    )
+    return session
+
+
+def closed_days(tenant: Tenant, register: Register | None = None) -> QuerySet[CashSession]:
+    """Earlier days, for the list: their figures were kept when they closed, so no sums here."""
+    days = (
+        CashSession.objects.for_tenant(tenant)
+        .select_related("closed_by", "register")
+        .filter(status=CashSession.Status.CLOSED)
+    )
+    return days.filter(register=register) if register is not None else days
 
 
 def movements(tenant: Tenant, session: CashSession) -> list[CashMovement]:

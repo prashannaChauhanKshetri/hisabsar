@@ -5,6 +5,7 @@
  * Generated from the Django code (make schema). Do not edit by hand.
  * OpenAPI spec version: 0.1.0
  */
+import type { CashClosing } from './cashClosing';
 import type { CashDayStatus } from './cashDayStatus';
 import type { CashMovement } from './cashMovement';
 import type { DaySummary } from './daySummary';
@@ -12,9 +13,12 @@ import type { DaySummary } from './daySummary';
 export interface CashDay {
   id: string;
   clientUuid: string;
+  registerCode: string;
   status: CashDayStatus;
   openedAt: string;
   openedBy?: string;
   summary: DaySummary;
   movements: CashMovement[];
+  /** Null while the day is open */
+  closing: CashClosing | null;
 }
