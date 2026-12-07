@@ -27,7 +27,9 @@ function step(kind: string, amountNpr: number, dayUuid = 'd1', status = 'pending
 const SERVER: CashDay = {
   id: 's1',
   clientUuid: 'd1',
+  registerCode: 'R1',
   status: 'OPEN',
+  closing: null,
   openedAt: '2026-12-07T04:00:00Z',
   openedBy: 'Sunita Thapa',
   movements: [],

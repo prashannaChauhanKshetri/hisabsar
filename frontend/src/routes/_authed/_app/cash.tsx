@@ -9,5 +9,10 @@ export const Route = createFileRoute('/_authed/_app/cash')({
 
 function CashRoute() {
   const session = useSession();
-  return <CashScreen canUse={hasPermission(session, 'sales.create')} />;
+  return (
+    <CashScreen
+      canUse={hasPermission(session, 'sales.create')}
+      canClose={hasPermission(session, 'cash.close_session')}
+    />
+  );
 }

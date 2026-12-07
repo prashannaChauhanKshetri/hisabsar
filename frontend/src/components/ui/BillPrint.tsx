@@ -1,5 +1,4 @@
 import { Fragment } from 'react';
-import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 
 import type { PaymentMethod, Shop, VatMode } from '@/api/model';
@@ -42,18 +41,6 @@ export interface PrintedBill {
 interface BillProps {
   bill: PrintedBill;
   shop: Shop;
-}
-
-/** The bill as the 80 mm printer receives it. Hidden on screen; a portal into <body>, so the print
- * CSS can hide everything else. */
-export function BillPrint(props: BillProps) {
-  return createPortal(
-    <div data-print-root className={classes.printRoot}>
-      <style>{'@page { size: 80mm auto; margin: 4mm; }'}</style>
-      <BillPaper {...props} />
-    </div>,
-    document.body,
-  );
 }
 
 /**

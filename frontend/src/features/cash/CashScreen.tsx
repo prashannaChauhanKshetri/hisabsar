@@ -1,21 +1,35 @@
-import { Badge, Button, Card, Group, Kbd, Skeleton, Stack, Text, Title } from '@mantine/core';
-import { useHotkeys } from '@mantine/hooks';
 import {
+  Badge,
+  Button,
+  Card,
+  Group,
+  Kbd,
+  Skeleton,
+  Stack,
+  Text,
+  Title,
+  UnstyledButton,
+} from '@mantine/core';
+import { useHotkeys, useNetwork } from '@mantine/hooks';
+import {
+  IconCalendarCheck,
   IconCashMinus,
   IconCashPlus,
   IconDeviceDesktop,
   IconLock,
   IconReceipt2,
 } from '@tabler/icons-react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useCashDay } from '@/api/hisabsar';
-import type { CashMovement, CashMovementKind } from '@/api/model';
+import { getCashDayQueryKey, getCashDaysQueryKey, useCashDay } from '@/api/hisabsar';
+import type { CashDay, CashDayRow, CashMovement, CashMovementKind } from '@/api/model';
 import { hs } from '@/app/tokens';
 import { useTouchMode } from '@/app/touch-mode';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { DateText } from '@/components/ui/DateText';
 import { ErrorAlert } from '@/components/ui/ErrorAlert';
 import { MoneyInput } from '@/components/ui/MoneyInput';
 import { MoneyText } from '@/components/ui/MoneyText';
@@ -28,13 +42,18 @@ import { formatNpr } from '@/lib/money';
 import { dismissCashStep, saveCashStep } from '@/lib/offline/cash';
 import { deviceDb } from '@/lib/offline/db';
 import { usePreferences } from '@/lib/preferences';
+import { useSyncState } from '@/lib/sync-status';
 
+import { useDayPages } from './api';
 import classes from './cash.module.css';
+import { CloseDayDialog } from './CloseDayDialog';
+import { differenceOf } from './count';
 import { type DayView, dayView } from './day';
+import { DayDialog } from './DayDialog';
 import { MoveCashDialog } from './MoveCashDialog';
 
 /** Cash & Day close (plan §12.7.9, 1E): the counter's drawer, today. */
-export function CashScreen({ canUse }: { canUse: boolean }) {
+export function CashScreen({ canUse, canClose }: { canUse: boolean; canClose: boolean }) {
   const { t } = useTranslation();
   const register = useDevice((s) => s.register);
   return (
@@ -47,7 +66,7 @@ export function CashScreen({ canUse }: { canUse: boolean }) {
           description={t('cash.notAllowedBody')}
         />
       ) : register ? (
-        <Drawer register={register} />
+        <Drawer register={register} canClose={canClose} />
       ) : (
         <EmptyState
           icon={IconDeviceDesktop}
@@ -64,8 +83,10 @@ export function CashScreen({ canUse }: { canUse: boolean }) {
   );
 }
 
-function Drawer({ register }: { register: DeviceRegister }) {
+function Drawer({ register, canClose }: { register: DeviceRegister; canClose: boolean }) {
   const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  const [shown, setShown] = useState<{ id: string; justClosed: boolean } | null>(null);
   const day = useCashDay({ registerId: register.id });
   const cached = useCashDayCache((s) => s.known[register.id]);
   const remember = useCashDayCache((s) => s.remember);
@@ -113,12 +134,38 @@ function Drawer({ register }: { register: DeviceRegister }) {
       {view ? (
         <OpenDay
           view={view}
+          server={day.data?.day ?? null}
           register={register}
           movements={server?.movements ?? []}
           staleSince={day.isError ? (cached?.at ?? null) : null}
+          canClose={canClose}
+          onStale={() => void refetch()}
+          onClosed={(closed) => {
+            remember(register.id, null);
+            queryClient.setQueryData(getCashDayQueryKey({ registerId: register.id }), {
+              day: null,
+            });
+            void queryClient.invalidateQueries({ queryKey: getCashDaysQueryKey() });
+            setShown({ id: closed.id, justClosed: true });
+          }}
         />
       ) : (
         <StartDay register={register} />
+      )}
+      <EarlierDays
+        registerId={register.id}
+        onOpen={(id) => {
+          setShown({ id, justClosed: false });
+        }}
+      />
+      {shown && (
+        <DayDialog
+          dayId={shown.id}
+          justClosed={shown.justClosed}
+          onClose={() => {
+            setShown(null);
+          }}
+        />
       )}
     </Stack>
   );
@@ -163,10 +210,15 @@ function StartDay({ register }: { register: DeviceRegister }) {
 
 interface OpenDayProps {
   view: DayView;
+  /** The open day as the server has it now; null offline or before it reached the server. */
+  server: CashDay | null;
   register: DeviceRegister;
   movements: CashMovement[];
   /** The server could not be reached: its figures are from this time (ISO). */
   staleSince: string | null;
+  canClose: boolean;
+  onStale: () => void;
+  onClosed: (day: CashDay) => void;
 }
 
 const KINDS: { kind: CashMovementKind; key: string; icon: typeof IconCashPlus }[] = [
@@ -175,21 +227,38 @@ const KINDS: { kind: CashMovementKind; key: string; icon: typeof IconCashPlus }[
   { kind: 'EXPENSE', key: 'F9', icon: IconReceipt2 },
 ];
 
-function OpenDay({ view, register, movements, staleSince }: OpenDayProps) {
+function OpenDay(props: OpenDayProps) {
+  const { view, server, register, movements, staleSince, canClose } = props;
   const { t } = useTranslation();
   const touch = useTouchMode();
   const nepaliDigits = usePreferences((s) => s.nepaliDigits);
   const npr = (amount: number) => formatNpr(amount, { nepaliDigits });
   const [moving, setMoving] = useState<CashMovementKind | null>(null);
+  const [closing, setClosing] = useState(false);
+  const { online } = useNetwork();
+  const billsWaiting = useSyncState((s) => s.pending);
   const s = view.summary;
-  useHotkeys(
-    KINDS.map(({ kind, key }) => [
+  // Closing needs the internet and everything this device made, so every bill is counted (C2).
+  const blocked =
+    !online || staleSince
+      ? 'closeOffline'
+      : billsWaiting > 0 || view.pending.length > 0 || !server
+        ? 'closeWaiting'
+        : null;
+  useHotkeys([
+    ...KINDS.map(({ kind, key }): [string, () => void] => [
       key,
       () => {
         setMoving(kind);
       },
     ]),
-  );
+    [
+      'F8',
+      () => {
+        if (canClose && !blocked) setClosing(true);
+      },
+    ],
+  ]);
 
   const rows: [string, number, '+' | '−' | ''][] = [
     [t('cash.floatRow'), s.floatNpr, ''],
@@ -264,6 +333,26 @@ function OpenDay({ view, register, movements, staleSince }: OpenDayProps) {
               </div>
             ))}
           </dl>
+          {canClose && (
+            <div className={classes.closeBar}>
+              {blocked && (
+                <Text size="sm" c={hs('text2')} className={classes.final}>
+                  {t(`cash.${blocked}`)}
+                </Text>
+              )}
+              <Button
+                size={touch ? 'lg' : 'sm'}
+                disabled={blocked !== null}
+                leftSection={<IconCalendarCheck size={18} stroke={1.75} />}
+                rightSection={touch ? null : <Kbd size="xs">F8</Kbd>}
+                onClick={() => {
+                  setClosing(true);
+                }}
+              >
+                {t('cash.closeTitle')}
+              </Button>
+            </div>
+          )}
         </Card>
         <Card padding="lg">
           <Text size="sm" c={hs('text2')}>
@@ -327,6 +416,19 @@ function OpenDay({ view, register, movements, staleSince }: OpenDayProps) {
         )}
       </Card>
 
+      {closing && server && (
+        <CloseDayDialog
+          day={server}
+          onClose={() => {
+            setClosing(false);
+          }}
+          onStale={props.onStale}
+          onClosed={(closed) => {
+            setClosing(false);
+            props.onClosed(closed);
+          }}
+        />
+      )}
       {moving && (
         <MoveCashDialog
           kind={moving}
@@ -346,5 +448,98 @@ function OpenDay({ view, register, movements, staleSince }: OpenDayProps) {
         />
       )}
     </>
+  );
+}
+
+/** Days already closed on this counter, the last first; each opens its printable summary. */
+function EarlierDays({ registerId, onOpen }: { registerId: string; onOpen: (id: string) => void }) {
+  const { t } = useTranslation();
+  const pages = useDayPages(registerId);
+  const days = pages.data?.pages.flatMap((p) => p.results) ?? [];
+
+  return (
+    <Card padding={0}>
+      <Title order={2} size="h5" px="md" pt="md" pb="sm">
+        {t('cash.earlier')}
+      </Title>
+      {pages.isPending ? (
+        <Skeleton h="4rem" mx="md" mb="md" />
+      ) : pages.isError ? (
+        <Stack px="md" pb="md">
+          <ErrorAlert>{t(`errors.${pages.error.code}`)}</ErrorAlert>
+        </Stack>
+      ) : days.length === 0 ? (
+        <Text size="sm" c={hs('text2')} px="md" pb="md">
+          {t('cash.noEarlier')}
+        </Text>
+      ) : (
+        <>
+          {days.map((d) => (
+            <EarlierDay
+              key={d.id}
+              day={d}
+              onOpen={() => {
+                onOpen(d.id);
+              }}
+            />
+          ))}
+          {pages.hasNextPage && (
+            <Group justify="center" p="sm">
+              <Button
+                variant="default"
+                loading={pages.isFetchingNextPage}
+                onClick={() => void pages.fetchNextPage()}
+              >
+                {t('cash.more')}
+              </Button>
+            </Group>
+          )}
+        </>
+      )}
+    </Card>
+  );
+}
+
+function EarlierDay({ day, onOpen }: { day: CashDayRow; onOpen: () => void }) {
+  const { t } = useTranslation();
+  const nepaliDigits = usePreferences((s) => s.nepaliDigits);
+  const npr = (amount: number) => formatNpr(amount, { nepaliDigits });
+  const cash = differenceOf(day.countedCashNpr, day.expectedCashNpr);
+  const qr = differenceOf(day.qrMerchantNpr, day.qrNpr);
+  const off = [
+    cash.kind !== 'match' && t(`cash.${cash.kind}`, { amount: npr(cash.amountNpr) }),
+    qr.kind !== 'match' && t(`cash.qr_${qr.kind}`, { amount: npr(qr.amountNpr) }),
+  ].filter(Boolean);
+
+  return (
+    <UnstyledButton className={classes.dayRow} onClick={onOpen}>
+      <div>
+        <Text size="sm" fw={600}>
+          <DateText value={day.closedAt} inherit />
+        </Text>
+        <Text size="sm" c={hs('text2')}>
+          <span className="hs-num">
+            {formatTime(new Date(day.openedAt))}–{formatTime(new Date(day.closedAt))}
+          </span>
+          {day.closedBy && ` · ${t('cash.closedBy', { name: day.closedBy })}`}
+        </Text>
+      </div>
+      <Stack gap={2} align="flex-end">
+        <Text size="sm" fw={600} className="hs-num">
+          {t('cash.countedAmount', { amount: npr(day.countedCashNpr) })}
+        </Text>
+        {off.length === 0 ? (
+          <Badge variant="light" color="sage" size="sm">
+            {t('cash.matches')}
+          </Badge>
+        ) : (
+          off.map((text) => (
+            <Badge key={String(text)} variant="light" color="maroon" size="sm">
+              {text}
+            </Badge>
+          ))
+        )}
+      </Stack>
+    </UnstyledButton>
   );
 }
