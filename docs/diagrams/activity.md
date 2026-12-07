@@ -32,23 +32,23 @@ flowchart TD
     I --> Z
 ```
 
-## 2. Checkout (planned, plan §8.1)
+## 2. Checkout (built, 1C; plan §8.1)
 
 ```mermaid
 flowchart TD
-    S([Scan barcode or search]) --> V[Find variant in the device's catalog copy]
-    V --> C[Add to cart, flash line, beep]
+    S([Scan with the camera or a scanner, or search and tap]) --> V[Find the variant in the device's catalog copy]
+    V --> PICK{One size and colour?}
+    PICK -- no --> VP[Variant picker: size and colour] --> C
+    PICK -- yes --> C[Add to cart]
     C --> M{More items?}
     M -- yes --> S
-    M -- no --> DSC{Discount above role limit?}
-    DSC -- yes --> PIN[Manager PIN] --> PAY
-    DSC -- no --> PAY[Choose payment: cash / QR / udhaaro / split]
-    PAY --> OK{Payments equal total?}
+    M -- no --> DSC[Line and bill discounts, NPR or %; the owner has no limit]
+    DSC --> PAY[Pay: cash, QR or both; an exchange pays with the items brought back]
+    PAY --> OK{Paid in full?}
     OK -- no --> PAY
-    OK -- yes --> SAVE[Save bill to outbox with client_uuid<br/>and next bill number of this register]
-    SAVE --> PRINT[Print bill]
-    PRINT --> DONE([Success screen: bill no., total, change])
-    SAVE -. "in the background" .-> SYNC[[Sync to server when online]]
+    OK -- yes --> SAVE[Save the bill in the outbox with its client_uuid<br/>and this counter's next number]
+    SAVE --> DONE([Bill saved: number, total, change, Print bill])
+    SAVE -. "at once, and again until the server has it" .-> SYNC[[Offline sync, diagram 5]]
 ```
 
 ## 3. Return or exchange (1D.3, 1D.4; ADR 0014, 0015)
@@ -114,16 +114,27 @@ flowchart TD
     I1 --> M
 ```
 
-## 5. Offline sync (planned, plan §8.4)
+## 5. Offline sync (built, 1C.6 and 1F; plan §8.4)
 
 ```mermaid
 flowchart TD
-    A([Online again, or every 60 s]) --> B[Pull catalog changes since cursor]
-    B --> C{Outbox has bills?}
-    C -- no --> Z([Idle])
-    C -- yes --> D[Push oldest bill with its idempotency key]
-    D --> E{Server answer}
-    E -- "saved / already saved" --> F[Delete from outbox] --> C
-    E -- "network error" --> G[Keep it, retry later] --> Z
-    E -- "rejected" --> H[Keep it, badge shows Sync failed,<br/>owner alerted after 1 hour] --> Z
+    A([A bill or cash step saved, back online, or a retry]) --> B{Online?}
+    B -- no --> Z([Keep everything on the device; Sell keeps working for 12 hours])
+    B -- yes --> D[Push the oldest waiting bills of one counter, up to 50, with their client_uuid]
+    D --> E{Server answer, per bill}
+    E -- "saved, or already saved" --> F[Remove it from the outbox]
+    E -- "saved under the next free number" --> R[Keep it to show: printed as …, offer a reprint]
+    E -- "refused" --> H[Keep it with the reason; Try again in Bills to send]
+    E -- "no answer: network cut" --> G[Keep it; retry in 2 s, 4 s, 8 s … up to 5 min]
+    F --> MORE{More waiting?}
+    R --> MORE
+    H --> MORE
+    MORE -- yes --> D
+    MORE -- no --> CASH[Push the day's cash steps the same way, after the bills]
+    CASH --> PULL[Pull catalog changes since the cursor; again every 60 s]
+    PULL --> Z2([Idle])
+    G --> Z2
 ```
+
+Tested in `tests/e2e/hardening.spec.ts` (1F): an answer lost after the server saved, two tabs pushing
+at once, two counters offline together, and 150 bills with 20 cash steps over eight hours offline.

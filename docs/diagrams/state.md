@@ -1,27 +1,29 @@
-# State diagrams (planned, Phase 1–2)
+# State diagrams (Phase 1 built; stock count and purchase planned, Phase 2)
 
 ## What it shows
-The states a record can be in and the only allowed moves between them. These are designed from the
-plan and will be enforced in services when built.
+The states a record can be in and the only allowed moves between them. Sections marked **built** are
+enforced in the services and the database; the others are designed from the plan.
 
 ## Why it matters
 Financial records only move forward. A completed bill is never edited or deleted: it is cancelled
 (and keeps its number) or reversed by a return. This is the "append-only" rule (plan §7.1).
 
-## Bill (sale)
+## Bill (sale) (built, 1C–1D)
+
+On the device, a bill waits in the outbox; on the server it is `COMPLETED` or `CANCELLED`. Returns are
+records of their own (ADR 0014), so "partly returned" is worked out from them, not a state.
 
 ```mermaid
 stateDiagram-v2
-    [*] --> InOutbox: saved on the device
-    InOutbox --> Completed: synced (server recomputed totals)
-    InOutbox --> SyncFailed: server rejected
-    SyncFailed --> InOutbox: fixed, retried
-    Completed --> Cancelled: cancel with reason (keeps its number)
-    Completed --> PartlyReturned: return of some lines
-    PartlyReturned --> FullyReturned: rest returned
-    Completed --> FullyReturned: everything returned
+    [*] --> Pending: saved on the device, numbered, printed
+    Pending --> Completed: server saved it (totals recomputed)
+    Pending --> Renumbered: server saved it under the next free number
+    Renumbered --> Completed: seen in Bills to send (reprint offered)
+    Pending --> Refused: server refused it (reason kept)
+    Refused --> Pending: Try again
+    Completed --> Cancelled: cancel with a reason, money given back (keeps its number)
+    Completed --> Completed: items returned or exchanged (a return record each)
     Cancelled --> [*]
-    FullyReturned --> [*]
     note right of Completed: money fields never change after this
 ```
 

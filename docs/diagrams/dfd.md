@@ -9,8 +9,9 @@ Where data comes from, which process handles it, and where it is stored.
 | Rounded box | Process |
 | Cylinder | Data store |
 
-Level 0 is the whole system as one process; level 1 splits it into the main processes. Built parts:
-login, shops and the audit log. The rest is **planned** (plan §8).
+Level 0 is the whole system as one process; level 1 splits it into the main processes. Built: login,
+shops, the audit log, billing at the counter, sync, posting sales and the day close (Phase 1).
+Purchases, udhaaro and reports are **planned** (Phase 2, plan §8).
 
 ## Why it matters
 It shows the two rules that protect the shop's money:
@@ -48,11 +49,11 @@ flowchart TB
 
     P1(1. Authenticate<br/>built)
     P2(2. Resolve shop from host<br/>built)
-    P3(3. Bill at counter<br/>planned, offline-first)
-    P4(4. Sync outbox<br/>planned)
-    P5(5. Post sale: stock, ledger, cash<br/>planned)
-    P6(6. Catalog and purchases<br/>planned)
-    P7(7. Reports and day close<br/>planned)
+    P3(3. Bill at counter<br/>built, offline-first)
+    P4(4. Sync outbox<br/>built)
+    P5(5. Post sale: stock, cash<br/>built; udhaaro planned)
+    P6(6. Catalog, import; purchases<br/>catalog built; purchases planned)
+    P7(7. Day close; reports<br/>day close built; reports planned)
 
     D1[(D1 Users, roles, memberships)]
     D2[(D2 Shops: tenant, outlet, register)]
@@ -77,10 +78,10 @@ flowchart TB
     P4 --> P5
     P5 -- "sale, lines, payments" --> D5
     P5 -- "SALE movements" --> D6
-    P5 -- "udhaaro entry" --> D7
+    P5 -. "udhaaro entry (planned)" .-> D7
     Staff -- "products, purchases" --> P6
     P6 --> D8
-    P6 -- "PURCHASE movements" --> D6
+    P6 -- "OPENING movements (import); PURCHASE (planned)" --> D6
     D5 --> P7
     D6 --> P7
     D7 --> P7

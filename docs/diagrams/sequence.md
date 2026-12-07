@@ -146,7 +146,7 @@ last 5 seconds wait for the next pull: a write still committing can carry an ear
 already visible. Nothing is deleted on the server, so the device never needs tombstones; a product
 that is not on sale has `isActive: false`. Adding or removing a photo marks its product changed.
 
-## 3. Bill numbers never collide (planned, plan §8.2)
+## 3. Bill numbers never collide (built, 1C.6; plan §8.2)
 
 ```mermaid
 sequenceDiagram
@@ -158,5 +158,8 @@ sequenceDiagram
     R1->>S: push 000124
     R2->>S: push 000057
     S->>S: unique (register, fiscal year, seq): no clash between registers
+    S-->>R1: saved
+    S-->>R2: saved
+    Note over R1,S: Two devices set to the same counter by mistake: the later bill<br/>is saved under the next free number, and the device offers a reprint
     Note over S: Shrawan 1: each register starts at 000001 for the new fiscal year
 ```
