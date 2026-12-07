@@ -36,6 +36,8 @@ export interface PrintedBill {
   cancelled?: boolean;
   /** A slip for items taken back from this bill. */
   returnOf?: string;
+  /** Printed from the hardware test: not a bill, never numbered or saved. */
+  test?: boolean;
 }
 
 interface BillProps {
@@ -58,6 +60,7 @@ export function BillPaper({ bill, shop }: BillProps) {
   const cash = bill.payments.find((p) => p.method === 'CASH');
   const qr = bill.payments.find((p) => p.method === 'QR_STATIC');
   const exchange = bill.payments.find((p) => p.method === 'EXCHANGE');
+  const counter = bill.billNo.split('-').at(-3); // none on a test print
 
   return (
     <div className={classes.bill} lang="en">
@@ -78,6 +81,7 @@ export function BillPaper({ bill, shop }: BillProps) {
         {!vatOn && !bill.returnOf && <div className={classes.muted}>{t('bill.notTaxInvoice')}</div>}
         {bill.cancelled && <div className={classes.kind}>{t('bill.cancelled')}</div>}
         {bill.copy && <div className={classes.kind}>{t('bill.copy')}</div>}
+        {bill.test && <div className={classes.kind}>{t('bill.test')}</div>}
       </div>
       <table className={classes.pairs}>
         <tbody>
@@ -99,10 +103,12 @@ export function BillPaper({ bill, shop }: BillProps) {
               {formatTime(billedAt)}
             </td>
           </tr>
-          <tr>
-            <td>{t('bill.counter')}</td>
-            <td className={classes.num}>{bill.billNo.split('-').at(-3)}</td>
-          </tr>
+          {counter && (
+            <tr>
+              <td>{t('bill.counter')}</td>
+              <td className={classes.num}>{counter}</td>
+            </tr>
+          )}
         </tbody>
       </table>
 

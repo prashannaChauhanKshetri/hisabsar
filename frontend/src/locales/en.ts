@@ -149,6 +149,9 @@ export const en = {
     shopSectionHelp: 'Your logo, and what bills say about the shop. Applies to every device.',
     device: 'This device',
     deviceHelp: 'Which counter this device is. Saved on this device only.',
+    hardware: 'Hardware test',
+    hardwareHelp:
+      'Check the scanner, the bill printer and the label printer. Nothing here is saved.',
     language: 'Language',
     languageHelp: 'Words on screen.',
     themeHelp: 'Light, dark, or follow the device.',
@@ -497,6 +500,28 @@ export const en = {
     print: 'Print bill',
     newSale: 'New sale',
   },
+  hardware: {
+    scanTitle: 'Scan test',
+    scanHelp:
+      'Scan a price tag into the box, or type its number and press Enter, or press Camera. Hisabsar finds it in this device’s copy of the catalog, so this works with no internet too.',
+    scanBox: 'Barcode',
+    camera: 'Camera',
+    source_scanner: 'Scanner',
+    source_typed: 'Typed',
+    source_camera: 'Camera',
+    typedHelp:
+      'That was typed by hand, or by a slow scanner. If a scan shows nothing at all, set the scanner to send Enter after each code.',
+    notInCatalog: '{{code}} is not in this device’s catalog.',
+    noCatalog:
+      'This device has no copy of the catalog yet. Choose its counter, then open Sell once.',
+    billTitle: 'Test bill',
+    billHelp:
+      'An 80 mm bill with your shop’s details, a long name, discounts and every total line. Check the width, the margins and the cut. It is marked as a test and never numbered.',
+    printBill: 'Print test bill',
+    labelTitle: 'Test label',
+    labelHelp:
+      'A sample price tag at the chosen size, as on Labels. Scan the printed tag above to check it reads.',
+  },
   productImport: {
     open: 'Import',
     title: 'Import products',
@@ -707,6 +732,7 @@ export const en = {
     notTaxInvoice: 'This is not a tax invoice',
     taxInvoice: 'Tax invoice',
     copy: 'Copy',
+    test: 'Test print, not a bill',
     cancelled: 'Cancelled',
     return: 'Return',
     returnNumber: 'Return No.',
