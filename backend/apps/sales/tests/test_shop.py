@@ -144,16 +144,19 @@ def test_registers_lists_the_shops_active_counters(shops: Any) -> None:
         )
     browser = owner()
     body = browser.get("/registers").json()
-    assert [(r["code"], r["outletName"]) for r in body] == [("R1", "Main shop")]
+    assert [(r["code"], r["outletName"]) for r in body] == [
+        ("R1", "Main shop"),
+        ("R2", "Main shop"),
+    ]
 
     # More counters, same number of queries (the outlet comes with each register).
     with CaptureQueriesContext(connection) as one:
         browser.get("/registers")
     with tenant_context(femina):
-        for code in ("R2", "R3"):
+        for code in ("R3", "R4"):
             Register.objects.create(tenant=femina, outlet=outlet, code=code, name=code)
     with CaptureQueriesContext(connection) as three:
-        assert len(browser.get("/registers").json()) == 3
+        assert len(browser.get("/registers").json()) == 4
     assert len(three.captured_queries) == len(one.captured_queries)
 
 
@@ -166,7 +169,10 @@ def test_each_shop_sees_and_changes_only_its_own_settings(shops: Any) -> None:
     assert Browser(shop="other").log_in().status_code != 200
     register_ids = {r["id"] for r in other_owner.get("/registers").json()}
     with tenant_context(femina):
-        assert str(Register.objects.for_tenant(femina).get().pk) not in register_ids
+        femina_ids = {
+            str(pk) for pk in Register.objects.for_tenant(femina).values_list("pk", flat=True)
+        }
+        assert not femina_ids & register_ids
     other.refresh_from_db()
     assert other.settings.get("bill_footer") is None
 
