@@ -91,6 +91,29 @@ flowchart TD
     K --> L([80 mm day summary, printed and signed])
 ```
 
+## 4b. Import products from a file (built, 1G)
+
+```mermaid
+flowchart TD
+    A([Products → Import]) --> B[Download the template: Excel or CSV]
+    B --> C[Fill it: one row per size and colour]
+    C --> D[Upload the file]
+    D --> E{Readable? .xlsx or .csv, up to 5 MB and 10,000 rows, a header with Design code, Name and Price}
+    E -- no --> E1[Refused with the reason; nothing saved] --> C
+    E -- yes --> F[Preview, nothing saved: new products, sizes and colours, opening stock, new categories, sizes and colours]
+    F --> G{Any problem? row and column for each}
+    G -- yes --> G1[Import disabled; fix the file] --> C
+    G -- no --> H[Import]
+    H --> I{This clientUuid already imported?}
+    I -- yes --> I1[The earlier import is returned; nothing saved twice]
+    I -- no --> J[Lock the barcode sequence, check the file again]
+    J --> K{Still no problems?}
+    K -- no --> K1[Refused: import_has_problems; nothing saved] --> F
+    K -- yes --> L[In one transaction: new categories, sizes, colours, products and variants with barcodes; OPENING stock movements; the import batch; an audit entry]
+    L --> M([Imported: see the products, print their labels])
+    I1 --> M
+```
+
 ## 5. Offline sync (planned, plan §8.4)
 
 ```mermaid

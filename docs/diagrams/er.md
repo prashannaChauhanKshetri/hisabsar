@@ -113,6 +113,9 @@ erDiagram
     OUTLET ||--o{ STOCK_LEVEL : "holds"
     OUTLET ||--o{ STOCK_MOVEMENT : "where it happened"
     USER |o--o{ PRICE_CHANGE : "changed by (0..1–N)"
+    TENANT ||--o{ IMPORT_BATCH : "product files imported (1G)"
+    IMPORT_BATCH |o--o{ STOCK_MOVEMENT : "source of its OPENING movements"
+    USER ||--o{ IMPORT_BATCH : "imported by (created_by)"
 
     CATEGORY {
         uuid id PK
@@ -166,7 +169,21 @@ erDiagram
         int qty_delta "+ in, - out, never 0"
         string kind "OPENING | SALE | RETURN | ..."
         string reason "required for ADJUSTMENT"
+        string source_type "e.g. catalog.importbatch, sales.sale"
+        string source_id
         timestamptz occurred_at
+    }
+    IMPORT_BATCH {
+        uuid id PK
+        uuid tenant_id FK "RLS, append-only"
+        uuid client_uuid UK "idempotency key, unique per tenant"
+        string file_name
+        string sha256 "of the file"
+        int rows
+        int products "new products"
+        int variants "new sizes and colours"
+        int stock_units "opening stock, in pieces"
+        uuid created_by FK
     }
     STOCK_LEVEL {
         uuid id PK

@@ -191,13 +191,34 @@ classDiagram
         +update_variant(tenant, user, variant, ...) Variant
         +create_category(tenant, user, name) Category
         +create_option(tenant, user, kind, value) OptionValue
-        +next_barcodes(tenant, count) list~str~
+        +next_barcodes(tenant, count, also_taken) list~str~  «skips numbers in use»
+        +plan_import(tenant, parsed) ImportPlan  «saves nothing»
+        +import_products(tenant, user, parsed, data) ImportBatch  «all or nothing»
         +add_photo(tenant, user, product, upload, size, colour) ProductPhoto
         +delete_photo(tenant, photo)
     }
     class Photos {
         <<module catalog/photos.py>>
         +prepare_photo(upload, size) PreparedPhoto
+    }
+    class ImportFile {
+        <<module catalog/import_file.py>>
+        +read_file(name, data) ParsedFile  «CSV or XLSX, 5 MB, 10,000 rows»
+        +template(kind) bytes
+    }
+    class ImportPlan {
+        +rows
+        +lines  «ImportLine per good row»
+        +problems  «ImportProblem: row, column, code»
+        +new_products
+        +new_categories, new_sizes, new_colours
+    }
+    class ImportBatch {
+        <<append-only>>
+        +client_uuid  «idempotency key»
+        +file_name
+        +sha256
+        +rows, products, variants, stock_units
     }
     class CatalogSelectors {
         <<module catalog/selectors.py>>
@@ -223,6 +244,10 @@ classDiagram
     CatalogServices ..> AuditServices : price.changed
     CatalogServices ..> PriceChange : writes
     CatalogServices ..> Photos : check, rotate, WebP
+    CatalogServices ..> ImportFile : read_file
+    CatalogServices ..> ImportPlan : plan_import
+    CatalogServices ..> ImportBatch : import_products writes
+    ImportBatch "0..1" --> "*" StockMovement : source of OPENING
     CatalogSelectors ..> StockLevel : sums on_hand
 ```
 

@@ -1,6 +1,6 @@
 # 1G: import products from a file
 
-**Approved 2026-12-08** (answers to I1–I4 below). Milestone 1G of [Phase 1](phase-1.md),
+**Approved 2026-12-08** (answers to I1–I4 below). **Built** on `feat/import`. Milestone 1G of [Phase 1](phase-1.md),
 added on 2026-12-03 (A15: "CSV and XLSX"). Femina has 200–1,000 designs, up to about 8,000 variants (A11),
 and keeps stock in a notebook today (A8): typing them all in one by one would take days.
 
@@ -22,7 +22,7 @@ and keeps stock in a notebook today (A8): typing them all in one by one would ta
 | Column | Required | Example | Notes |
 | --- | --- | --- | --- |
 | Design code | yes | A-12 | The shop's code; rows with the same code are one product. |
-| Name | yes | Cotton kurtha | Same on every row of a product. |
+| Name | yes | Cotton kurtha | On a design's first row; later rows of the same code may leave it empty, or must repeat it exactly. |
 | Nepali name | no | सुती कुर्था | |
 | Category | no | Kurtha | Created if new (I4). |
 | Fabric | no | Cotton | |
@@ -36,8 +36,8 @@ and keeps stock in a notebook today (A8): typing them all in one by one would ta
 - **XLSX:** the first sheet is read. **CSV:** UTF-8 (what Excel's "CSV UTF-8" and Google Sheets save), comma
   or semicolon. Headers are matched by name, in English or Nepali, in any order.
 - **Limits:** 10,000 rows and 5 MB per file. Femina's whole catalog fits in one file.
-- **Checked per row:** required columns; whole, non-negative numbers; the same name, category and fabric on
-  every row of a design code; no size and colour twice for one product; lengths that fit the fields.
+- **Checked per row:** required columns; whole, non-negative numbers; name, category and fabric either empty or
+  the same as on the design's first row; no size and colour twice for one product; lengths that fit the fields.
 
 ## How it is built
 
@@ -59,6 +59,19 @@ and keeps stock in a notebook today (A8): typing them all in one by one would ta
   shop, permission, query count with 10 and 1,000 rows, a 10,000-row file in time, and e2e upload →
   preview → fix → import → the product in Products and in Sell.
 - **Diagrams:** ER and class (`IMPORT_BATCH`), an activity diagram for the import.
+
+## As built
+
+- **Endpoints:** `GET /products/import/template?kind=xlsx|csv`, `POST /products/import/preview` and
+  `POST /products/import` (`?format=` is taken by DRF, hence `kind`). Problems are listed up to 500, and the
+  preview shows the first 50 rows without problems.
+- **Stock history** shows the import's movements as "Opening stock"; naming the import there ("import of
+  8 Poush") is left for later. The movements carry the batch as their source, so it can be added without
+  a migration.
+- **Tests:** 19 backend tests; the time and query-count test imports 8,000 sizes and colours (Femina's whole
+  catalog, A11) after a small warm-up import, and a file over 10,000 rows is refused. The e2e checks the
+  product in Products, not in Sell.
+- **Screen:** after a preview the page scrolls to it, and problems come first.
 
 ## Decisions by the owner (2026-12-08)
 
