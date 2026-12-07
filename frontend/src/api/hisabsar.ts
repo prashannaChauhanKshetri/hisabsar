@@ -25,6 +25,10 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  CashDayParams,
+  CashDayResponse,
+  CashPushRequest,
+  CashPushResponse,
   Category,
   CategoryRequest,
   LoginRequest,
@@ -350,6 +354,186 @@ export function useAuthMe<TData = Awaited<ReturnType<typeof authMe>>, TError = E
 
 
 
+
+export const getCashDayUrl = (params: CashDayParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/cash/day?${stringifiedParams}` : `/cash/day`
+}
+
+/**
+ * The counter's open day: what the drawer should hold, and every cash movement.
+ */
+export const cashDay = async (params: CashDayParams, options?: Parameters<typeof apiFetch>[1]): Promise<CashDayResponse> => {
+
+  return apiFetch<CashDayResponse>(getCashDayUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getCashDayQueryKey = (params?: CashDayParams,) => {
+    return [
+    `/cash/day`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getCashDayQueryOptions = <TData = Awaited<ReturnType<typeof cashDay>>, TError = ErrorType<Problem>>(params: CashDayParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof cashDay>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getCashDayQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof cashDay>>> = ({ signal }) => cashDay(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof cashDay>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type CashDayQueryResult = NonNullable<Awaited<ReturnType<typeof cashDay>>>
+export type CashDayQueryError = ErrorType<Problem>
+
+
+/** The counter's open day: what the drawer should hold, and every cash movement. */
+export function useCashDay<TData = Awaited<ReturnType<typeof cashDay>>, TError = ErrorType<Problem>>(
+ params: CashDayParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof cashDay>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof cashDay>>,
+          TError,
+          Awaited<ReturnType<typeof cashDay>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** The counter's open day: what the drawer should hold, and every cash movement. */
+export function useCashDay<TData = Awaited<ReturnType<typeof cashDay>>, TError = ErrorType<Problem>>(
+ params: CashDayParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof cashDay>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof cashDay>>,
+          TError,
+          Awaited<ReturnType<typeof cashDay>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** The counter's open day: what the drawer should hold, and every cash movement. */
+export function useCashDay<TData = Awaited<ReturnType<typeof cashDay>>, TError = ErrorType<Problem>>(
+ params: CashDayParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof cashDay>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** The counter's open day: what the drawer should hold, and every cash movement. */
+export function useCashDay<TData = Awaited<ReturnType<typeof cashDay>>, TError = ErrorType<Problem>>(
+ params: CashDayParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof cashDay>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getCashDayQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCashPushUrl = () => {
+
+
+
+
+  return `/cash/push`
+}
+
+/**
+ * Cash steps in the order they were taken. Each is answered on its own: saved, duplicate (already received; safe to forget) or refused with a code.
+ */
+export const cashPush = async (cashPushRequest: CashPushRequest, options?: Parameters<typeof apiFetch>[1]): Promise<CashPushResponse> => {
+
+  return apiFetch<CashPushResponse>(getCashPushUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(cashPushRequest)
+  }
+);}
+
+
+
+
+
+export const getCashPushMutationKey = () => ['cashPush'] as const;
+
+export const getCashPushMutationOptions = <TError = ErrorType<Problem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cashPush>>, TError,CashPushMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof cashPush>>, TError,CashPushMutationVariables, TContext> => {
+
+const mutationKey = getCashPushMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof cashPush>>, CashPushMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  cashPush(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CashPushMutationResult = NonNullable<Awaited<ReturnType<typeof cashPush>>>
+    export type CashPushMutationBody = CashPushRequest
+    export type CashPushMutationError = ErrorType<Problem>
+    export type CashPushMutationVariables = {data: CashPushRequest}
+
+    /** Cash steps in the order they were taken. Each is answered on its own: saved, duplicate (already received; safe to forget) or refused with a code. */
+export const useCashPush = <TError = ErrorType<Problem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cashPush>>, TError,CashPushMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof cashPush>>,
+        TError,
+        CashPushMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCashPushMutationOptions(options), queryClient);
+    }
 
 export const getCategoriesListUrl = () => {
 

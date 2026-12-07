@@ -6,8 +6,21 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './cashDay';
+export * from './cashDayParams';
+export * from './cashDayResponse';
+export * from './cashDayStatus';
+export * from './cashMovement';
+export * from './cashMovementKind';
+export * from './cashPushRequest';
+export * from './cashPushResponse';
+export * from './cashRefusalCode';
+export * from './cashResult';
+export * from './cashStepInRequest';
+export * from './cashStepKind';
 export * from './category';
 export * from './categoryRequest';
+export * from './daySummary';
 export * from './discountRequest';
 export * from './discountType';
 export * from './exchangeInRequest';

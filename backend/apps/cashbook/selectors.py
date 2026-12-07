@@ -1,0 +1,114 @@
+"""What a day at the counter adds up to (1E). Reads bills and refunds; copies nothing."""
+
+from dataclasses import dataclass
+from typing import Any
+
+from django.db.models import Count, Q, Sum
+
+from apps.sales.models import Payment, Refund, Sale
+from apps.tenancy.models import Register, Tenant
+
+from .models import CashMovement, CashSession
+
+
+@dataclass(frozen=True)
+class DaySummary:
+    float_npr: int
+    cash_sales_npr: int
+    qr_sales_npr: int
+    cash_refunds_npr: int
+    qr_refunds_npr: int
+    cash_in_npr: int
+    cash_out_npr: int
+    expenses_npr: int
+    bills: int
+    late_bills: int  # made before the day began, but reached the server during it
+
+    @property
+    def expected_cash_npr(self) -> int:
+        """What the drawer should hold. Change is already out: a cash payment is the bill's part."""
+        return (
+            self.float_npr
+            + self.cash_sales_npr
+            - self.cash_refunds_npr
+            + self.cash_in_npr
+            - self.cash_out_npr
+            - self.expenses_npr
+        )
+
+    @property
+    def qr_npr(self) -> int:
+        """To compare with the merchant app. Exchange payments are not money (ADR 0015)."""
+        return self.qr_sales_npr - self.qr_refunds_npr
+
+
+def open_day(tenant: Tenant, register: Register) -> CashSession | None:
+    session: CashSession | None = (
+        CashSession.objects.for_tenant(tenant)
+        .select_related("created_by")
+        .filter(register=register, status=CashSession.Status.OPEN)
+        .first()
+    )
+    return session
+
+
+def movements(tenant: Tenant, session: CashSession) -> list[CashMovement]:
+    return list(
+        CashMovement.objects.for_tenant(tenant)
+        .select_related("created_by")
+        .filter(session=session)
+        .order_by("occurred_at", "id")
+    )
+
+
+def _window(session: CashSession, prefix: str = "") -> Q:
+    """Rows that reached the server during the day (server clock, so late bills count today)."""
+    window = Q(**{f"{prefix}created_at__gt": session.counts_from})
+    if session.closed_at is not None:
+        window &= Q(**{f"{prefix}created_at__lte": session.closed_at})
+    return window
+
+
+def _by_method(rows: Any) -> dict[str, int]:
+    return {row["method"]: row["total"] or 0 for row in rows}
+
+
+def day_summary(tenant: Tenant, session: CashSession) -> DaySummary:
+    register = session.register_id
+    paid = _by_method(
+        Payment.objects.for_tenant(tenant)
+        .filter(_window(session, "sale__"), sale__register=register)
+        .values("method")
+        .annotate(total=Sum("amount_npr"))
+    )
+    # Cancels, returns and exchange differences, wherever they were done, from this counter's bills.
+    refunded = _by_method(
+        Refund.objects.for_tenant(tenant)
+        .filter(_window(session), sale__register=register)
+        .values("method")
+        .annotate(total=Sum("amount_npr"))
+    )
+    moved = {
+        row["kind"]: row["total"] or 0
+        for row in CashMovement.objects.for_tenant(tenant)
+        .filter(session=session)
+        .values("kind")
+        .annotate(total=Sum("amount_npr"))
+    }
+    bills = (
+        Sale.objects.for_tenant(tenant)
+        .filter(_window(session), register=register)
+        .aggregate(all=Count("id"), late=Count("id", filter=Q(billed_at__lt=session.counts_from)))
+    )
+    return DaySummary(
+        float_npr=session.opening_float_npr,
+        cash_sales_npr=paid.get(Payment.Method.CASH, 0),
+        qr_sales_npr=paid.get(Payment.Method.QR_STATIC, 0),
+        cash_refunds_npr=refunded.get(Payment.Method.CASH, 0),
+        qr_refunds_npr=refunded.get(Payment.Method.QR_STATIC, 0),
+        cash_in_npr=moved.get(CashMovement.Kind.CASH_IN, 0),
+        cash_out_npr=moved.get(CashMovement.Kind.CASH_OUT, 0),
+        expenses_npr=moved.get(CashMovement.Kind.EXPENSE, 0),
+        bills=bills["all"],
+        late_bills=bills["late"],
+    )

@@ -10,7 +10,7 @@ from apps.catalog.models import OptionValue
 
 from ..models import Payment, Sale, SaleLine
 from ..pricing import MAX_VAT_RATE_BP
-from ..services import REFUSAL_CODES
+from ..services import PUSH_STATUSES, REFUSAL_CODES
 from ..shop_settings import BILL_FOOTER_MAX, BILL_PREFIX
 
 MAX_SALES_PER_PUSH = 50
@@ -97,7 +97,7 @@ class SyncPushSerializer(serializers.Serializer[Any]):
 
 class PushResultSerializer(serializers.Serializer[Any]):
     clientUuid = serializers.UUIDField(source="client_uuid")
-    status = serializers.ChoiceField(choices=["saved", "duplicate", "refused"])
+    status = serializers.ChoiceField(choices=list(PUSH_STATUSES))
     saleId = serializers.UUIDField(source="sale.id", allow_null=True, default=None)
     billNo = serializers.CharField(source="sale.bill_no", allow_null=True, default=None)
     code = serializers.ChoiceField(

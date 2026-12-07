@@ -70,6 +70,10 @@ REFUSAL_CODES: tuple[RefusalCode, ...] = (
 )
 
 
+# How each pushed item is answered; shared by bills and cash steps.
+PUSH_STATUSES = ("saved", "duplicate", "refused")
+
+
 class SaleRefused(Exception):
     def __init__(self, code: RefusalCode, message: str) -> None:
         super().__init__(message)

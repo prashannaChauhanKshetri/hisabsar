@@ -28,6 +28,7 @@ INSTALLED_APPS = [
     "apps.catalog",
     "apps.inventory",
     "apps.sales",
+    "apps.cashbook",
 ]
 
 AUTH_USER_MODEL = "accounts.User"
@@ -134,6 +135,11 @@ SPECTACULAR_SETTINGS = {
         "DiscountType": "apps.sales.models.Sale.DiscountType",
         "SaleStatus": "apps.sales.models.Sale.Status",
         "PaymentMethod": "apps.sales.models.Payment.Method",
+        "PushResultStatusEnum": "apps.sales.services.PUSH_STATUSES",
+        "CashDayStatus": "apps.cashbook.models.CashSession.Status",
+        "CashMovementKind": "apps.cashbook.models.CashMovement.Kind",
+        "CashStepKind": "apps.cashbook.services.CASH_STEP_KINDS",
+        "CashRefusalCode": "apps.cashbook.services.CASH_REFUSALS",
     },
 }
 

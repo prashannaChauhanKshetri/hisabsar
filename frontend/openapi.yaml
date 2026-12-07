@@ -95,6 +95,76 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
           description: Problem
+  /cash/day:
+    get:
+      operationId: cashDay
+      description: 'The counter''s open day: what the drawer should hold, and every
+        cash movement.'
+      parameters:
+      - in: query
+        name: registerId
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - cash
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CashDayResponse'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /cash/push:
+    post:
+      operationId: cashPush
+      description: 'Cash steps in the order they were taken. Each is answered on its
+        own: saved, duplicate (already received; safe to forget) or refused with a
+        code.'
+      tags:
+      - cash
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CashPushRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CashPushResponse'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
   /categories:
     get:
       operationId: categoriesList
@@ -1026,6 +1096,186 @@ paths:
           description: Problem
 components:
   schemas:
+    CashDay:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        clientUuid:
+          type: string
+          format: uuid
+        status:
+          $ref: '#/components/schemas/CashDayStatus'
+        openedAt:
+          type: string
+          format: date-time
+        openedBy:
+          type: string
+          default: ''
+        summary:
+          $ref: '#/components/schemas/DaySummary'
+        movements:
+          type: array
+          items:
+            $ref: '#/components/schemas/CashMovement'
+      required:
+      - clientUuid
+      - id
+      - movements
+      - openedAt
+      - status
+      - summary
+    CashDayResponse:
+      type: object
+      properties:
+        day:
+          oneOf:
+          - $ref: '#/components/schemas/CashDay'
+          - type: 'null'
+          description: The counter's open day; null if none
+      required:
+      - day
+    CashDayStatus:
+      enum:
+      - OPEN
+      - CLOSED
+      type: string
+      description: |-
+        * `OPEN` - Open
+        * `CLOSED` - Closed
+    CashMovement:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        clientUuid:
+          type: string
+          format: uuid
+        kind:
+          $ref: '#/components/schemas/CashMovementKind'
+        amountNpr:
+          type: integer
+        note:
+          type: string
+        occurredAt:
+          type: string
+          format: date-time
+        by:
+          type: string
+          default: ''
+      required:
+      - amountNpr
+      - clientUuid
+      - id
+      - kind
+      - note
+      - occurredAt
+    CashMovementKind:
+      enum:
+      - CASH_IN
+      - CASH_OUT
+      - EXPENSE
+      type: string
+      description: |-
+        * `CASH_IN` - Cash In
+        * `CASH_OUT` - Cash Out
+        * `EXPENSE` - Expense
+    CashPushRequest:
+      type: object
+      properties:
+        registerId:
+          type: string
+          format: uuid
+        steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/CashStepInRequest'
+          maxItems: 200
+          minItems: 1
+      required:
+      - registerId
+      - steps
+    CashPushResponse:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/CashResult'
+      required:
+      - results
+    CashRefusalCode:
+      enum:
+      - day_already_open
+      - day_not_found
+      - day_closed
+      type: string
+      description: |-
+        * `day_already_open` - day_already_open
+        * `day_not_found` - day_not_found
+        * `day_closed` - day_closed
+    CashResult:
+      type: object
+      properties:
+        clientUuid:
+          type: string
+          format: uuid
+        status:
+          $ref: '#/components/schemas/PushResultStatusEnum'
+        code:
+          oneOf:
+          - $ref: '#/components/schemas/CashRefusalCode'
+          - $ref: '#/components/schemas/NullEnum'
+      required:
+      - clientUuid
+      - code
+      - status
+    CashStepInRequest:
+      type: object
+      properties:
+        clientUuid:
+          type: string
+          format: uuid
+          description: Made by the device; sending it again is safe
+        kind:
+          $ref: '#/components/schemas/CashStepKind'
+        dayUuid:
+          type: string
+          format: uuid
+          description: The day's clientUuid; for OPEN, its own
+        amountNpr:
+          type: integer
+          maximum: 100000000
+          minimum: 0
+          description: The float, for OPEN
+        note:
+          type: string
+          default: ''
+          maxLength: 200
+        at:
+          type: string
+          format: date-time
+          description: When, on the device's clock
+      required:
+      - amountNpr
+      - at
+      - clientUuid
+      - dayUuid
+      - kind
+    CashStepKind:
+      enum:
+      - OPEN
+      - CASH_IN
+      - CASH_OUT
+      - EXPENSE
+      type: string
+      description: |-
+        * `OPEN` - OPEN
+        * `CASH_IN` - CASH_IN
+        * `CASH_OUT` - CASH_OUT
+        * `EXPENSE` - EXPENSE
     Category:
       type: object
       properties:
@@ -1054,6 +1304,48 @@ components:
           maxLength: 80
       required:
       - name
+    DaySummary:
+      type: object
+      properties:
+        floatNpr:
+          type: integer
+        cashSalesNpr:
+          type: integer
+        qrSalesNpr:
+          type: integer
+        cashRefundsNpr:
+          type: integer
+        qrRefundsNpr:
+          type: integer
+        cashInNpr:
+          type: integer
+        cashOutNpr:
+          type: integer
+        expensesNpr:
+          type: integer
+        expectedCashNpr:
+          type: integer
+        qrNpr:
+          type: integer
+          description: QR taken less QR given back
+        bills:
+          type: integer
+        lateBills:
+          type: integer
+          description: Made before the day began, received during it
+      required:
+      - bills
+      - cashInNpr
+      - cashOutNpr
+      - cashRefundsNpr
+      - cashSalesNpr
+      - expectedCashNpr
+      - expensesNpr
+      - floatNpr
+      - lateBills
+      - qrNpr
+      - qrRefundsNpr
+      - qrSalesNpr
     DiscountRequest:
       type: object
       properties:
