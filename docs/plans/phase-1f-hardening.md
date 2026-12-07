@@ -33,7 +33,7 @@ presets) and the camera scan dialog move to `components/ui`. These are moves, no
 | --- | --- | --- |
 | **Network cut mid-push** | Playwright lets the push reach the server, then drops the answer. | The device retries; the server says "already saved"; the bill is marked sent and saved once. Same for cash steps and an exchange. |
 | **Duplicate pushes** | Two tabs on one device push the same outbox at the same moment. | Every bill is saved once; neither tab shows an error. |
-| **Eight hours offline** | The device sells 150 bills (H2) and cash steps offline while Playwright's clock moves 8 hours. Then the network returns. | Every bill reaches the server once, in order, numbers unbroken; the day's expected cash matches; Sell stayed fast. |
+| **Eight hours offline** | The device sells 150 bills (H2) and makes 20 cash steps offline; Playwright's clock moves 8 hours. Then the network returns. | Every bill reaches the server once, in order, numbers unbroken; every cash step once. |
 | **Two counters offline** | R1 and R2 sell offline at the same time, then both reconnect. | Each counter's numbers are its own and unbroken; nothing lost. |
 
 ### C. Fixes found along the way
@@ -61,16 +61,19 @@ presets) and the camera scan dialog move to `components/ui`. These are moves, no
     no server errors;
   - R1 and R2 offline at once: each counter's numbers are its own and consecutive. The demo seed now
     has a second counter, R2 (demo data only);
-  - eight hours: 150 bills and 20 cash steps, every bill saved once, sent oldest first, numbers
-    consecutive; the cash steps follow. Playwright's clock jumps 1.5 hours after every 30 bills
-    (jumping after each bill made its fake clock stall the page now and then). It runs on
+  - eight hours: 150 bills and 20 cash steps made offline, then Playwright's clock jumps 8 hours
+    with the network still cut; once it returns, every bill is saved once, sent oldest first, with
+    consecutive numbers, and the cash steps follow. The bills are made at the test's speed, not spread
+    over the 8 hours: the fake clock running during sales made the tests unreliable, and bills dated
+    in the future would sit above other runs' bills on the shared test server. It runs on
     desktop-light only: it is about data, not layout.
   - An exchange retried after a lost answer is covered by the backend test (`test_exchange.py`).
 - **Sell speed:** a whole sale (find, add, pay, save, new sale) took about 0.6 s in the e2e browser,
   the same at the 1st and the 30th bill waiting offline. Measured once, not asserted in a test.
 - **Fixes:** bills always in English; the exchange bill shows the money given back (also on a reprint,
-  `givenBack` on the bill detail); items with no size or colour no longer print "(, )"; the e2e helper
-  waits for the checkout to close between sales.
+  `givenBack` on the bill detail); items with no size or colour no longer print "(, )". In the e2e
+  tests: the bills tests search for their own bill (the test server is shared by every run), and
+  the phone sale helper presses the cart bar by its name.
 
 ## Phase 1 exit check (plan §1)
 

@@ -263,10 +263,6 @@ test('eight hours offline: 150 bills and 20 cash steps reach the server once, in
   // About the data, not the screen: once is enough, on the desktop.
   test.skip(test.info().project.name !== 'desktop-light', 'runs on desktop-light only');
   test.setTimeout(15 * 60_000);
-  // Before the page opens: while it is being installed, the clock reads 1970 for a moment. The day
-  // starts 8.5 hours ago, so its bills end before now: bills dated later than now would sit at the
-  // top of every other run's Bills list on this shared test server.
-  await page.clock.install({ time: Date.now() - 8.5 * 60 * 60_000 });
   await logIn(page);
   const { code } = await createAndOpen(page);
   await chooseCounter(page);
@@ -284,13 +280,10 @@ test('eight hours offline: 150 bills and 20 cash steps reach the server once, in
   const { sent, answers } = watchPushes(page);
 
   await context.setOffline(true);
-  // A busy day (owner's answer H2): 150 bills over 7.5 hours. The clock jumps 1.5 hours after every
-  // 30 bills (jumping after each bill makes Playwright's fake clock stall the page now and then).
-  for (let i = 0; i < 150; i++) {
-    await sellOne(page, code);
-    if (i % 30 === 29) await page.clock.fastForward('01:30:00');
-  }
-  // …and 20 cash steps in the last half hour, on the Cash page (reached inside the app).
+  // A busy day (owner's answer H2): 150 bills, then 20 cash steps on the Cash page (reached inside
+  // the app). They are made at the test's speed; the 8 hours pass afterwards, below. (Running
+  // Playwright's fake clock while selling stalls the page's animations now and then.)
+  for (let i = 0; i < 150; i++) await sellOne(page, code);
   const run = Math.random().toString(36).slice(2, 8);
   await page.getByRole('link', { name: 'Back to Home' }).click();
   await page.getByRole('link', { name: 'Cash & Day close' }).click();
@@ -301,9 +294,14 @@ test('eight hours offline: 150 bills and 20 cash steps reach the server once, in
     await dialog.getByRole('textbox', { name: 'Note' }).fill(`Eight hours ${run} ${String(i)}`);
     await dialog.getByRole('button', { name: 'Save' }).click();
   }
-  await page.clock.fastForward('00:30:00');
   const steps = page.getByRole('listitem').filter({ hasText: `Eight hours ${run}` });
   await expect(steps).toHaveCount(20);
+  await expect(steps.filter({ hasText: 'Waiting to send' })).toHaveCount(20);
+  expect(sent).toEqual([]);
+
+  // Eight hours pass with the network still cut: everything waits on the device, the login holds.
+  await page.clock.install();
+  await page.clock.fastForward('08:00:00');
   await expect(steps.filter({ hasText: 'Waiting to send' })).toHaveCount(20);
   expect(sent).toEqual([]);
 

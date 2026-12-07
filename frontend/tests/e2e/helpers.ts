@@ -92,13 +92,12 @@ export const isPhone = () => test.info().project.name === 'phone';
 export async function sellOne(page: Page, code: string) {
   await page.getByRole('searchbox', { name: 'Find an item' }).fill(code);
   await page.getByRole('button', { name: new RegExp(`Kurtha ${code}`) }).click();
-  if (isPhone()) await page.getByRole('button', { name: /1 item/ }).click();
+  // The cart bar ("1 item · NPR 1,000 · Pay"), not the closing checkout's "1 item" row.
+  if (isPhone()) await page.getByRole('button', { name: /· Pay$/ }).click();
   await page.getByRole('button', { name: /^Pay NPR/ }).click();
   const checkout = page.getByRole('dialog', { name: 'Checkout' });
   await checkout.getByRole('button', { name: 'NPR 1,000', exact: true }).click();
   await checkout.getByRole('button', { name: /^Complete sale/ }).click();
   await expect(checkout.getByRole('heading', { name: 'Bill saved' })).toBeVisible();
   await checkout.getByRole('button', { name: 'New sale' }).click();
-  // Closed for good: while it fades out, its "1 item" row would be found by the next sale.
-  await expect(checkout).toBeHidden();
 }
