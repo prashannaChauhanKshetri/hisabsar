@@ -1,0 +1,22 @@
+/* The camera picture, with the frame that is read. */
+.scanView {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: var(--mantine-radius-md);
+  background: var(--hs-surface-2);
+}
+
+.scanView video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Only what is inside is read; the size matches FRAME in scan.ts. */
+.scanFrame {
+  position: absolute;
+  inset: 25% 5%;
+  border: rem(3px) solid var(--hs-primary);
+  border-radius: var(--mantine-radius-md);
+}

@@ -21,7 +21,7 @@ import { hs } from '@/app/tokens';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { MoneyText } from '@/components/ui/MoneyText';
 
-import type { LabelItem } from './Label';
+import type { LabelItem } from '@/components/ui/labels/Label';
 import { toItem, variantText } from './queue';
 
 export interface PickedItem {

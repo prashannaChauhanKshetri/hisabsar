@@ -10,7 +10,7 @@ import { localName } from '@/lib/local-name';
 
 import { ProductTile } from './ProductTile';
 import { matchProducts, MAX_RESULTS, variantByBarcode } from './search';
-import { ScanDialog, type ScanResult } from './ScanDialog';
+import { ScanDialog, type ScanResult } from '@/components/ui/scan/ScanDialog';
 import classes from './sell.module.css';
 import type { SellCatalog } from './use-sell-catalog';
 import { VariantPicker } from './VariantPicker';

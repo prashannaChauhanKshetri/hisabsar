@@ -19,15 +19,14 @@ import {
   IconTrash,
 } from '@tabler/icons-react';
 import { useRef, useState } from 'react';
-import { flushSync } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 
 import { hs } from '@/app/tokens';
 import { PageHeader } from '@/components/ui/PageHeader';
 
 import { ItemPicker, type PickedItem } from './ItemPicker';
-import { Label, type LabelItem } from './Label';
-import classes from './labels.module.css';
+import { Label } from '@/components/ui/labels/Label';
+import classes from '@/components/ui/labels/labels.module.css';
 import {
   BUILT_IN_PRESETS,
   type LabelPreset,
@@ -35,27 +34,16 @@ import {
   moduleWidthMm,
   useLabelPresets,
   usePresets,
-} from './presets';
+} from '@/components/ui/labels/presets';
+import { SAMPLE_LABEL, useLabelPrint } from '@/components/ui/labels/use-label-print';
 import { PresetDialog } from './PresetDialog';
 import { PrintQueue } from './PrintQueue';
 import { addLines, expand, type QueueLine, totalLabels } from './queue';
-import { PrintSheet } from './PrintSheet';
 
 interface LabelsScreenProps {
   /** Printed on each label when the size includes "Shop name". */
   shopName: string;
 }
-
-/** Shown in the preview and printed as the test label while the list is empty. */
-const SAMPLE: LabelItem = {
-  variantId: 'sample',
-  barcode: '20000000',
-  name: 'Cotton kurta',
-  code: 'A-12',
-  size: 'M',
-  colour: 'Maroon',
-  priceNpr: 1500,
-};
 
 /**
  * Price tags with a barcode: choose variants, set how many of each, pick the label size, print.
@@ -64,7 +52,6 @@ const SAMPLE: LabelItem = {
 export function LabelsScreen({ shopName }: LabelsScreenProps) {
   const { t } = useTranslation();
   const [queue, setQueue] = useState<QueueLine[]>([]);
-  const [sheet, setSheet] = useState<LabelItem[] | null>(null);
   const [editing, setEditing] = useState<{ preset: LabelPreset; isNew: boolean } | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const { all, selected } = usePresets();
@@ -74,27 +61,13 @@ export function LabelsScreen({ shopName }: LabelsScreenProps) {
 
   const total = totalLabels(queue);
   const isBuiltIn = BUILT_IN_PRESETS.some((p) => p.id === selected.id);
-  const first = queue[0]?.item ?? SAMPLE;
+  const first = queue[0]?.item ?? SAMPLE_LABEL;
   // The longest barcode on the list has the thinnest bars; warn before printing unscannable tags.
   const thinnest = Math.min(
     ...[first, ...queue.map((l) => l.item)].map((item) => moduleWidthMm(selected, item.barcode)),
   );
 
-  /** The print window shows only the sheet (see labels.module.css); it is cleared afterwards. */
-  function print(labels: LabelItem[]) {
-    if (labels.length === 0) return;
-    flushSync(() => {
-      setSheet(labels);
-    });
-    window.addEventListener(
-      'afterprint',
-      () => {
-        setSheet(null);
-      },
-      { once: true },
-    );
-    window.print();
-  }
+  const { print, sheet } = useLabelPrint(selected, shopName);
 
   useHotkeys([
     ['/', () => searchRef.current?.focus()],
@@ -234,7 +207,7 @@ export function LabelsScreen({ shopName }: LabelsScreenProps) {
         </Grid.Col>
       </Grid>
 
-      {sheet && <PrintSheet labels={sheet} preset={selected} shopName={shopName} />}
+      {sheet}
       {editing && (
         <PresetDialog
           preset={editing.preset}

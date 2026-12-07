@@ -7,7 +7,7 @@ import { hs } from '@/app/tokens';
 import { ErrorAlert } from '@/components/ui/ErrorAlert';
 
 import { createScanGate, frameArea } from './scan';
-import classes from './sell.module.css';
+import classes from './scan.module.css';
 
 /** Pause between two reads: quick enough to feel instant, light enough for a cheap phone. */
 const READ_EVERY_MS = 120;
