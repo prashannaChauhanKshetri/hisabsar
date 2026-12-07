@@ -320,3 +320,59 @@ classDiagram
 
 `compute_bill` has no database access. Its cases live in `shared/bill-fixtures.json`; the POS will
 run the same file in 1C.4, so the till and the server cannot disagree on a total.
+
+## Cash day (Phase 1E.1, built)
+
+```mermaid
+classDiagram
+    direction TB
+
+    class CashSession {
+        +client_uuid
+        +status  «OPEN | CLOSED»
+        +opened_at
+        +opening_float_npr
+        +counts_from
+        +closed_at
+    }
+    class CashMovement {
+        <<append-only>>
+        +client_uuid
+        +kind  «CASH_IN | CASH_OUT | EXPENSE»
+        +amount_npr
+        +note
+        +occurred_at
+    }
+    class DaySummary {
+        <<dataclass>>
+        +float_npr
+        +cash_sales_npr
+        +cash_refunds_npr
+        +qr_sales_npr
+        +qr_refunds_npr
+        +cash_in_npr
+        +cash_out_npr
+        +expenses_npr
+        +bills
+        +late_bills
+        +expected_cash_npr() int
+        +qr_npr() int
+    }
+    class CashServices {
+        <<module cashbook/services.py>>
+        +push_cash(tenant, user, register, steps) list~CashResult~
+    }
+    class CashSelectors {
+        <<module cashbook/selectors.py>>
+        +open_day(tenant, register) CashSession?
+        +movements(tenant, day) list~CashMovement~
+        +day_summary(tenant, day) DaySummary
+    }
+    Register "1" --> "0..*" CashSession
+    CashSession "1" --> "0..*" CashMovement
+    CashServices ..> CashSession : opens (OPEN step)
+    CashServices ..> CashMovement : records
+    CashSelectors ..> DaySummary : 4 aggregate queries
+    CashSelectors ..> Payment : sums CASH and QR
+    CashSelectors ..> Refund : sums CASH and QR
+```

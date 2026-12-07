@@ -309,6 +309,47 @@ it did at the counter, even after the product is renamed.
 the expected shape and refuses a second bill with the same number. `BILL_SEQUENCE` remembers the
 highest number received per register and fiscal year.
 
+## 1d. Built (Phase 1E.1: cash day)
+
+```mermaid
+erDiagram
+    TENANT ||--o{ CASH_SESSION : "days (1–N)"
+    REGISTER ||--o{ CASH_SESSION : "at most one OPEN at a time"
+    CASH_SESSION ||--o{ CASH_MOVEMENT : "cash in, cash out, expenses"
+    USER ||--o{ CASH_SESSION : "opened by (created_by)"
+    USER ||--o{ CASH_MOVEMENT : "recorded by"
+
+    CASH_SESSION {
+        uuid id PK
+        uuid tenant_id FK "RLS; never deleted"
+        uuid register_id FK "one OPEN per register (partial unique)"
+        uuid client_uuid UK "made by the device; idempotency key"
+        string status "OPEN | CLOSED"
+        timestamptz opened_at
+        uuid created_by_id FK "who opened it"
+        bigint opening_float_npr "at least 0"
+        timestamptz counts_from "previous day's close, or Nepal midnight"
+        timestamptz closed_at "nullable"
+    }
+    CASH_MOVEMENT {
+        uuid id PK
+        uuid tenant_id FK "RLS, append-only"
+        uuid session_id FK
+        uuid client_uuid UK "idempotency key"
+        string kind "CASH_IN | CASH_OUT | EXPENSE"
+        bigint amount_npr "more than 0"
+        string note "required"
+        timestamptz occurred_at "device time"
+        uuid created_by_id FK
+    }
+```
+
+**A day's bills are not linked to it.** They are counted by the server's `created_at` between the day's
+`counts_from` and its close, so a bill that arrives after its day closed is counted in the next one.
+
+**Expected cash** = float + CASH payments − CASH refunds + cash in − cash out − expenses. Exchange payments
+and refunds are not money and are left out (ADR 0015).
+
 ## 2. Planned full schema (plan §7.2; key fields only)
 
 ```mermaid

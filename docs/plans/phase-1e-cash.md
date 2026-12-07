@@ -35,7 +35,7 @@ day.
 
 | Step | Branch | Contents |
 | --- | --- | --- |
-| 1E.1 | `feat/cash-day` | `CashSession` and `CashMovement` (append-only, RLS). Open the day, cash in/out, expenses. The Cash page: the open day with expected cash, QR total, and every movement. |
+| 1E.1 **(built)** | `feat/cash-day` | `CashSession` and `CashMovement` (append-only, RLS). Open the day, cash in/out, expenses. The Cash page: the open day with expected cash, QR total, and every movement. |
 | 1E.2 | `feat/day-close` | Close with the denomination counter, the QR check and the reasons. The printed day summary. The list of earlier days. Diagrams: ER, class, state (open → closed) and activity. |
 
 Permissions: opening and moving cash need `sales.create`; closing needs `cash.close_session`. The Owner has
