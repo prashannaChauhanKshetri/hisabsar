@@ -1,0 +1,76 @@
+/* The drawer beside QR and bills from laptops up; one column below. */
+.grid {
+  display: grid;
+  gap: var(--mantine-spacing-md);
+  grid-template-columns: minmax(0, 1fr);
+
+  @mixin larger-than $mantine-breakpoint-md {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+}
+
+.hero {
+  font-size: 2.5rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.kpi {
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.actionsBox {
+  container-type: inline-size;
+  margin-top: var(--mantine-spacing-md);
+}
+
+/* Three in a row when the card has room for their labels; stacked otherwise, never two and one. */
+.actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--mantine-spacing-sm);
+
+  @container (min-width: 30rem) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.rows {
+  margin: var(--mantine-spacing-lg) 0 0;
+  padding-top: var(--mantine-spacing-sm);
+  border-top: 1px solid var(--hs-border);
+
+  & > div {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--mantine-spacing-md);
+    padding-block: rem(4px);
+    font-size: var(--mantine-font-size-sm);
+  }
+
+  & dt {
+    color: var(--hs-text-2);
+  }
+
+  & dd {
+    margin: 0;
+    color: var(--hs-text);
+  }
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.movement {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--mantine-spacing-md);
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  border-top: 1px solid var(--hs-border);
+}

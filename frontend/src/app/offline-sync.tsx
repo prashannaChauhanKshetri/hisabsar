@@ -2,10 +2,11 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { useEffect } from 'react';
 
-import { syncPull, syncPush } from '@/api/hisabsar';
+import { cashDay, cashPush, syncPull, syncPush } from '@/api/hisabsar';
 import { forgetSession, serverAnswered } from '@/features/auth/remembered-session';
 import { hasPermission, useSession } from '@/features/auth/session';
 import { ApiError } from '@/lib/api-client';
+import { useCashDayCache } from '@/lib/cash-day';
 import { useDevice } from '@/lib/device';
 import { deviceDb } from '@/lib/offline/db';
 import { SyncEngine } from '@/lib/offline/engine';
@@ -48,6 +49,11 @@ export function OfflineSync() {
       registerId,
       pull: (params) => ask(syncPull(params)),
       push: (body) => ask(syncPush(body)),
+      pushCash: (body) => ask(cashPush(body)),
+      refreshDay: async () => {
+        const { day } = await ask(cashDay({ registerId }));
+        useCashDayCache.getState().remember(registerId, day);
+      },
     });
     engine.start();
     return () => {

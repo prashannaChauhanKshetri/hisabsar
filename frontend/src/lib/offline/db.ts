@@ -5,6 +5,7 @@
 import { Dexie, type EntityTable } from 'dexie';
 
 import type {
+  CashStepInRequest,
   SaleInRequest,
   Shop,
   SyncCategory,
@@ -43,6 +44,17 @@ export interface OutboxBill {
   createdAt: string;
 }
 
+/** A cash step taken on this device (1E, C2): kept until the server confirms it. */
+export interface OutboxCashStep {
+  clientUuid: string;
+  registerId: string;
+  step: CashStepInRequest;
+  /** `refused`: the server said no (e.g. another device had opened the day); kept to be seen. */
+  status: 'pending' | 'refused';
+  refusedCode: string | null;
+  createdAt: string;
+}
+
 /** A cart put aside at the counter (Hold), kept on this device only (plan S6). */
 export interface HeldCart {
   id: string;
@@ -71,6 +83,7 @@ export class DeviceDb extends Dexie {
   stock!: EntityTable<SyncStock, 'variantId'>;
   counters!: EntityTable<BillCounter, 'key'>;
   outbox!: EntityTable<OutboxBill, 'clientUuid'>;
+  cashOutbox!: EntityTable<OutboxCashStep, 'clientUuid'>;
   holds!: EntityTable<HeldCart, 'id'>;
   meta!: EntityTable<MetaRow, 'key'>;
 
@@ -88,6 +101,7 @@ export class DeviceDb extends Dexie {
       holds: 'id, createdAt',
       meta: 'key',
     });
+    this.version(2).stores({ cashOutbox: 'clientUuid, registerId, status, createdAt' });
   }
 
   async pullState(): Promise<PullState | undefined> {

@@ -21,6 +21,7 @@ import { itemCount, useCart } from './cart-store';
 import { type BillState, CartPanel } from './CartPanel';
 import { CatalogPanel } from './CatalogPanel';
 import { CheckoutPanel, type CompletedSale } from './CheckoutPanel';
+import { DayReminder } from './DayReminder';
 import { ExchangeBanner } from './ExchangeBanner';
 import { holdCart, pruneHolds, recallCart, useHeldCarts } from './holds';
 import { PhoneCartBar } from './PhoneCartBar';
@@ -205,8 +206,11 @@ function Counter({ catalog, register }: { catalog: SellCatalog; register: Device
     [],
   );
 
-  const banner = exchange && (
-    <ExchangeBanner exchange={exchange} touch={touch} onCancel={clearExchange} />
+  const banner = (
+    <>
+      <DayReminder registerId={register.id} touch={touch} />
+      {exchange && <ExchangeBanner exchange={exchange} touch={touch} onCancel={clearExchange} />}
+    </>
   );
 
   const cartPanel = (

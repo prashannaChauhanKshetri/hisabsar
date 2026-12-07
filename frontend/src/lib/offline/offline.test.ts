@@ -1,4 +1,11 @@
-import type { Shop, SyncPull, SyncPushRequest, SyncPushResponse } from '@/api/model';
+import type {
+  CashPushRequest,
+  CashPushResponse,
+  Shop,
+  SyncPull,
+  SyncPushRequest,
+  SyncPushResponse,
+} from '@/api/model';
 
 import { useSyncState } from '../sync-status';
 import { raiseCounter } from './bill-numbers';
@@ -11,6 +18,7 @@ import {
   saveSale,
   unsyncedQtyByVariant,
 } from './outbox';
+import { dismissCashStep, pushCash, saveCashStep } from './cash';
 import { pullCatalog, pushOutbox } from './sync';
 
 const SHOP: Shop = {
@@ -243,6 +251,10 @@ describe('the sync engine', () => {
       registerId: 'r1',
       isOnline: () => online,
       pull: () => Promise.resolve(page()),
+      pushCash: (body) => {
+        pushed.push(...body.steps.map((s) => s.kind));
+        return Promise.resolve(answer(body));
+      },
       push: (body) => {
         pushed.push(...body.sales.map((s) => s.billNo));
         return Promise.resolve({
@@ -257,16 +269,57 @@ describe('the sync engine', () => {
     engine.start();
     try {
       await saveSale(db, sale());
+      await saveCashStep(db, { registerId: 'r1', kind: 'OPEN', amountNpr: 2000 });
       await engine.pushNow();
       expect(pushed).toEqual([]); // offline: kept on the device
       expect(useSyncState.getState().pending).toBe(1);
 
       online = true;
       await engine.pushNow();
-      expect(pushed).toEqual(['FEM-R1-8384-000001']);
+      // The bill first, then the cash step.
+      expect(pushed).toEqual(['FEM-R1-8384-000001', 'OPEN']);
+      expect(await db.cashOutbox.count()).toBe(0);
       expect(useSyncState.getState()).toMatchObject({ pending: 0, failed: false });
     } finally {
       engine.stop();
     }
+  });
+});
+
+function answer(body: CashPushRequest, refuse: string[] = []): CashPushResponse {
+  return {
+    results: body.steps.map((s) =>
+      refuse.includes(s.kind)
+        ? { clientUuid: s.clientUuid, status: 'refused', code: 'day_already_open' }
+        : { clientUuid: s.clientUuid, status: 'saved', code: null },
+    ),
+  };
+}
+
+describe('cash steps', () => {
+  it('a step names its day; opening a day names itself', async () => {
+    const open = await saveCashStep(db, { registerId: 'r1', kind: 'OPEN', amountNpr: 500 });
+    expect(open.step.dayUuid).toBe(open.clientUuid);
+    const tea = await saveCashStep(db, {
+      registerId: 'r1',
+      kind: 'EXPENSE',
+      dayUuid: open.clientUuid,
+      amountNpr: 60,
+      note: '  Tea ',
+    });
+    expect(tea.step).toMatchObject({ dayUuid: open.clientUuid, note: 'Tea', amountNpr: 60 });
+  });
+
+  it('leaves the device once sent; a refused step stays until someone removes it', async () => {
+    await saveCashStep(db, { registerId: 'r1', kind: 'OPEN', amountNpr: 500 });
+    await expect(pushCash(db, () => Promise.reject(new Error('offline')))).rejects.toThrow();
+    expect(await db.cashOutbox.count()).toBe(1);
+
+    await pushCash(db, (body) => Promise.resolve(answer(body, ['OPEN'])));
+    const [refused] = await db.cashOutbox.toArray();
+    expect(refused).toMatchObject({ status: 'refused', refusedCode: 'day_already_open' });
+
+    await dismissCashStep(db, refused?.clientUuid ?? '');
+    expect(await db.cashOutbox.count()).toBe(0);
   });
 });

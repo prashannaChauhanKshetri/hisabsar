@@ -204,7 +204,13 @@
 }
 
 .cartTop {
+  display: grid;
+  gap: var(--mantine-spacing-xs);
   padding: var(--mantine-spacing-sm) var(--mantine-spacing-md) 0;
+
+  &:empty {
+    display: none;
+  }
 }
 
 .lines {

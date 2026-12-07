@@ -5,6 +5,7 @@
 // Billing never waits on any of this: bills are already saved on the device.
 
 import { useSyncState } from '../sync-status';
+import { type CashPushFn, pushCash } from './cash';
 import type { DeviceDb } from './db';
 import { onOutboxChange } from './events';
 import { outboxCounts } from './outbox';
@@ -24,6 +25,9 @@ export interface SyncEngineDeps {
   pull: PullFn;
   push: PushFn;
   registerId: string;
+  pushCash: CashPushFn;
+  /** After each pull: learn whether the counter's day is open (for Sell's reminder). */
+  refreshDay?: () => Promise<void>;
   isOnline?: () => boolean;
 }
 
@@ -38,7 +42,7 @@ export class SyncEngine {
   private unsubscribe: (() => void) | undefined;
 
   constructor(deps: SyncEngineDeps) {
-    this.deps = { isOnline: () => navigator.onLine, ...deps };
+    this.deps = { isOnline: () => navigator.onLine, refreshDay: () => Promise.resolve(), ...deps };
   }
 
   start(): void {
@@ -64,7 +68,7 @@ export class SyncEngine {
     void this.report();
   };
 
-  /** Bills first (they matter most), then the catalog. */
+  /** Bills and cash first (they matter most), then the catalog. */
   private readonly wake = (): void => {
     this.failures = 0;
     void this.pushNow().then(() => this.pullNow());
@@ -81,6 +85,8 @@ export class SyncEngine {
     try {
       if (this.deps.isOnline()) {
         await pushOutbox(this.deps.db, this.deps.push);
+        // After the bills: a day's cash steps follow the bills taken in it.
+        await pushCash(this.deps.db, this.deps.pushCash);
         this.failures = 0;
       }
     } catch {
@@ -101,6 +107,7 @@ export class SyncEngine {
     if (!this.running || !this.deps.isOnline()) return;
     try {
       await pullCatalog(this.deps.db, this.deps.pull, this.deps.registerId);
+      await this.deps.refreshDay();
     } catch {
       // The device keeps selling from what it has; the next minute tries again.
     }

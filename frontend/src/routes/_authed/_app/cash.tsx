@@ -1,7 +1,13 @@
 import { createFileRoute } from '@tanstack/react-router';
 
-import { ModulePlaceholder } from '@/app/shell/ModulePlaceholder';
+import { hasPermission, useSession } from '@/features/auth/session';
+import { CashScreen } from '@/features/cash/CashScreen';
 
 export const Route = createFileRoute('/_authed/_app/cash')({
-  component: () => <ModulePlaceholder module="cash" />,
+  component: CashRoute,
 });
+
+function CashRoute() {
+  const session = useSession();
+  return <CashScreen canUse={hasPermission(session, 'sales.create')} />;
+}
