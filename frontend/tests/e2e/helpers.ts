@@ -99,4 +99,6 @@ export async function sellOne(page: Page, code: string) {
   await checkout.getByRole('button', { name: /^Complete sale/ }).click();
   await expect(checkout.getByRole('heading', { name: 'Bill saved' })).toBeVisible();
   await checkout.getByRole('button', { name: 'New sale' }).click();
+  // Closed for good: while it fades out, its "1 item" row would be found by the next sale.
+  await expect(checkout).toBeHidden();
 }

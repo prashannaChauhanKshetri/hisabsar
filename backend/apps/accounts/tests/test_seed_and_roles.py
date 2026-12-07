@@ -20,7 +20,12 @@ def test_seed_creates_the_demo_shop_and_can_run_twice() -> None:
     assert owner.check_password("femina-demo-2083")
     with tenant_context(femina):
         assert Outlet.objects.for_tenant(femina).count() == 1
-        assert list(Register.objects.for_tenant(femina).values_list("code", flat=True)) == ["R1"]
+        assert list(
+            Register.objects.for_tenant(femina).values_list("code", flat=True).order_by("code")
+        ) == [
+            "R1",
+            "R2",
+        ]
         membership = Membership.objects.for_tenant(femina).select_related("role").get(user=owner)
         assert membership.role.name == "Owner"
         assert set(membership.role.permissions) == set(permission_codes.ALL)
