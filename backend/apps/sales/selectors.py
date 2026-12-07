@@ -98,7 +98,22 @@ def sale(tenant: Tenant, sale_id: UUID) -> Sale | None:
         .filter(pk=sale_id)
         .first()
     )
+    if found is not None:
+        found.exchange_given_back = _exchange_given_back(tenant, found)  # type: ignore[attr-defined]
     return found
+
+
+def _exchange_given_back(tenant: Tenant, sale: Sale) -> list[Refund]:
+    """Bought with items brought back (ADR 0015): what the shop gave back when they were worth more
+    than this bill. The return carries this bill's `client_uuid`."""
+    if not any(p.method == Payment.Method.EXCHANGE for p in sale.payments.all()):
+        return []  # the usual bill: no query
+    return list(
+        Refund.objects.for_tenant(tenant)
+        .filter(sale_return__client_uuid=sale.client_uuid)
+        .exclude(method=Payment.Method.EXCHANGE)
+        .order_by("method")
+    )
 
 
 # --- GET /sync/pull: the device's copy of the catalog (plan §3, §8.4) ---

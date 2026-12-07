@@ -709,6 +709,7 @@ export const ne: Messages<typeof en> = {
     return: 'सामान फिर्ता',
     returnNumber: 'फिर्ता नं.',
     givenBack: 'फिर्ता रकम',
+    givenBackBy: 'फिर्ता दिइएको ({{method}})',
     number: 'बिल नं.',
     date: 'मिति',
     counter: 'काउन्टर',

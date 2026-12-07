@@ -258,6 +258,11 @@ class SaleDetailSerializer(SaleSummarySerializer):
     cancelReason = serializers.CharField(source="cancel_reason")
     refunds = RefundSerializer(many=True, help_text="Given back when the bill was cancelled")
     returns = SaleReturnSerializer(many=True)
+    givenBack = RefundSerializer(
+        many=True,
+        source="exchange_given_back",
+        help_text="An exchange: the difference given back, when the returned items were worth more",
+    )
     shop = serializers.SerializerMethodField(help_text="As the shop is now")
 
     @extend_schema_field(ShopSerializer)

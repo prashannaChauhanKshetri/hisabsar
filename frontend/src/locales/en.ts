@@ -711,6 +711,7 @@ export const en = {
     return: 'Return',
     returnNumber: 'Return No.',
     givenBack: 'Given back',
+    givenBackBy: 'Given back ({{method}})',
     number: 'Bill No.',
     date: 'Date',
     counter: 'Counter',

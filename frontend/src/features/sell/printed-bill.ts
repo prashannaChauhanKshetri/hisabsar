@@ -4,7 +4,7 @@ import { computeBill } from '@/lib/bill-maths';
 import type { CompletedSale } from './CheckoutPanel';
 
 /** A bill made on this device, ready to print (no network needed). */
-export function printedBill({ bill, lines, changeNpr }: CompletedSale): PrintedBill {
+export function printedBill({ bill, lines, changeNpr, giveBack }: CompletedSale): PrintedBill {
   const { sale } = bill;
   const amounts = computeBill(
     sale.lines.map((l) => ({ ...l, discount: l.discount ?? null })),
@@ -31,5 +31,6 @@ export function printedBill({ bill, lines, changeNpr }: CompletedSale): PrintedB
       };
     }),
     changeNpr,
+    givenBack: giveBack ? [giveBack] : [],
   };
 }

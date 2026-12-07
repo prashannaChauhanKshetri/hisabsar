@@ -91,6 +91,10 @@ def test_cheaper_items_the_shop_gives_the_difference_back(shops: Any) -> None:
     assert result["status"] == "saved", result
     old = browser.get(f"/sales/{old['id']}").json()
     assert refunds(old) == [("EXCHANGE", 1000), ("QR_STATIC", 1450)]
+    # The new bill says what was given back, so a reprint shows it too.
+    new = browser.get(f"/sales/{result['saleId']}").json()
+    assert new["givenBack"] == [{"method": "QR_STATIC", "amountNpr": 1450}]
+    assert old["givenBack"] == []
 
     # Sent again after a lost answer: nothing more is taken back.
     [again] = push(browser, femina, sent)

@@ -2771,6 +2771,12 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/SaleReturn'
+        givenBack:
+          type: array
+          items:
+            $ref: '#/components/schemas/Refund'
+          description: 'An exchange: the difference given back, when the returned
+            items were worth more'
         shop:
           allOf:
           - $ref: '#/components/schemas/Shop'
@@ -2782,6 +2788,7 @@ components:
       - cancelReason
       - cancelledAt
       - discountNpr
+      - givenBack
       - id
       - itemCount
       - lines

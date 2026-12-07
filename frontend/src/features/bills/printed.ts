@@ -13,6 +13,7 @@ export function printedBill(sale: SaleDetail): PrintedBill {
     })),
     changeNpr: sale.payments.reduce((sum, p) => sum + p.changeNpr, 0),
     cancelled: sale.status === 'CANCELLED',
+    givenBack: sale.givenBack,
   };
 }
 
@@ -38,5 +39,6 @@ export function returnSlip(sale: SaleDetail, returned: SaleReturn): PrintedBill 
     totalNpr: returned.totalNpr,
     payments: returned.refunds,
     changeNpr: 0,
+    givenBack: [],
   };
 }

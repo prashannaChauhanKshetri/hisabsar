@@ -42,6 +42,8 @@ export interface SaleDetail {
   /** Given back when the bill was cancelled */
   refunds: Refund[];
   returns: SaleReturn[];
+  /** An exchange: the difference given back, when the returned items were worth more */
+  givenBack: Refund[];
   /** As the shop is now */
   readonly shop: Shop;
 }
