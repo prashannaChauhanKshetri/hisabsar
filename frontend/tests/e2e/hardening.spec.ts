@@ -71,6 +71,8 @@ async function readyToSell(page: Page, code: string) {
 async function everyBillSent(page: Page) {
   await page.getByRole('button', { name: 'Bills to send' }).click();
   const list = page.getByRole('dialog', { name: 'Bills to send' });
+  // Loaded when first opened: on a page other than Sell, that can take a moment.
+  await expect(list).toBeVisible({ timeout: 15_000 });
   // Perhaps under a new number: tests running at the same time share the counters.
   await expect(list.getByText(/^(Every bill is sent|It was printed as .*)$/).first()).toBeVisible();
   await expect(list.getByText(/^Not accepted/)).toHaveCount(0);
@@ -187,9 +189,10 @@ test('two tabs on one device send the same bills at the same moment: each is sav
   await bothHeld;
   await Promise.all(held.map((go) => go()));
 
+  // Every bill sent has its answer: the later request waits for the first on the server.
   await expect
-    .poll(() => savedOnce([...first.answers, ...second.answers]).saved, { timeout: 20_000 })
-    .toBe(3);
+    .poll(() => first.answers.length + second.answers.length, { timeout: 20_000 })
+    .toBe(first.sent.length + second.sent.length);
   expect(first.sent.length).toBeGreaterThan(0);
   expect(second.sent.length).toBeGreaterThan(0);
   const all = [...first.answers, ...second.answers];
@@ -260,8 +263,10 @@ test('eight hours offline: 150 bills and 20 cash steps reach the server once, in
   // About the data, not the screen: once is enough, on the desktop.
   test.skip(test.info().project.name !== 'desktop-light', 'runs on desktop-light only');
   test.setTimeout(15 * 60_000);
-  // Before the page opens: while it is being installed, the clock reads 1970 for a moment.
-  await page.clock.install();
+  // Before the page opens: while it is being installed, the clock reads 1970 for a moment. The day
+  // starts 8.5 hours ago, so its bills end before now: bills dated later than now would sit at the
+  // top of every other run's Bills list on this shared test server.
+  await page.clock.install({ time: Date.now() - 8.5 * 60 * 60_000 });
   await logIn(page);
   const { code } = await createAndOpen(page);
   await chooseCounter(page);
