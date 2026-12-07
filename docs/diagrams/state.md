@@ -25,18 +25,22 @@ stateDiagram-v2
     note right of Completed: money fields never change after this
 ```
 
-## Cash session (shift)
+## Cash day (built, 1E)
 
 ```mermaid
 stateDiagram-v2
-    [*] --> Open: opening float counted
-    Open --> Open: sales, cash in/out, expenses
-    Open --> Counting: close shift
-    Counting --> Closed: counted cash and QR total match
-    Counting --> ClosedWithVariance: mismatch, reason given
+    [*] --> OnDevice: opened with the float (offline too, C2)
+    OnDevice --> Open: reaches the server
+    OnDevice --> Refused: the counter already had an open day
+    Open --> Open: bills, refunds, cash in/out, expenses
+    Open --> Closed: counted; any difference has a reason (C4)
     Closed --> [*]
-    ClosedWithVariance --> [*]
+    Refused --> [*]: removed by the owner
 ```
+
+Closing needs the internet and nothing waiting on the device. A closed day never changes: a database
+trigger refuses any update, and cash steps sent to it are refused with `day_closed`. One open day per
+counter (a partial unique constraint). Bills that reach the server after the close count in the next day.
 
 ## Stock count
 

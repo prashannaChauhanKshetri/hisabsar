@@ -321,7 +321,7 @@ classDiagram
 `compute_bill` has no database access. Its cases live in `shared/bill-fixtures.json`; the POS will
 run the same file in 1C.4, so the till and the server cannot disagree on a total.
 
-## Cash day (Phase 1E.1, built)
+## Cash day and day close (Phase 1E, built)
 
 ```mermaid
 classDiagram
@@ -334,6 +334,16 @@ classDiagram
         +opening_float_npr
         +counts_from
         +closed_at
+        +closed_by
+        +notes
+        +coins_npr
+        +counted_cash_npr
+        +expected_cash_npr
+        +qr_npr
+        +qr_merchant_npr
+        +cash_reason
+        +qr_reason
+        +note_counts() list
     }
     class CashMovement {
         <<append-only>>
@@ -361,17 +371,38 @@ classDiagram
     class CashServices {
         <<module cashbook/services.py>>
         +push_cash(tenant, user, register, steps) list~CashResult~
+        +close_day(tenant, user, day_id, close) CashSession?
+    }
+    class CloseIn {
+        <<dataclass>>
+        +notes
+        +coins_npr
+        +qr_merchant_npr
+        +expected_cash_npr
+        +qr_npr
+        +cash_reason
+        +qr_reason
+        +counted_cash_npr() int
+    }
+    class Locks {
+        <<module core/locks.py>>
+        +hold_drawer(register_id, alone) None
     }
     class CashSelectors {
         <<module cashbook/selectors.py>>
         +open_day(tenant, register) CashSession?
         +movements(tenant, day) list~CashMovement~
         +day_summary(tenant, day) DaySummary
+        +day(tenant, day_id) CashSession?
+        +closed_days(tenant, register) QuerySet~CashSession~
     }
     Register "1" --> "0..*" CashSession
     CashSession "1" --> "0..*" CashMovement
     CashServices ..> CashSession : opens (OPEN step)
     CashServices ..> CashMovement : records
+    CashServices ..> CloseIn : close_day
+    CashServices ..> Locks : alone, to close
+    SalesServices ..> Locks : shared, per bill or refund
     CashSelectors ..> DaySummary : 4 aggregate queries
     CashSelectors ..> Payment : sums CASH and QR
     CashSelectors ..> Refund : sums CASH and QR

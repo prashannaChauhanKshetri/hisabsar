@@ -36,7 +36,7 @@ day.
 | Step | Branch | Contents |
 | --- | --- | --- |
 | 1E.1 **(built)** | `feat/cash-day` | `CashSession` and `CashMovement` (append-only, RLS). Open the day, cash in/out, expenses. The Cash page: the open day with expected cash, QR total, and every movement. |
-| 1E.2 | `feat/day-close` | Close with the denomination counter, the QR check and the reasons. The printed day summary. The list of earlier days. Diagrams: ER, class, state (open → closed) and activity. |
+| 1E.2 **(built)** | `feat/day-close` | Close with the denomination counter, the QR check and the reasons. The printed day summary. The list of earlier days. Diagrams: ER, class, state (open → closed) and activity. |
 
 Permissions: opening and moving cash need `sales.create`; closing needs `cash.close_session`. The Owner has
 both. Every endpoint has a cross-tenant test and an idempotency key for writes that move money.
@@ -60,6 +60,21 @@ both. Every endpoint has a cross-tenant test and an idempotency key for writes t
   arrives and shown on the Cash page, with its steps.
 - A day counts the counter's bills from the end of the previous day to its own close. A bill that arrives after
   its day closed is counted in the next day, and the day summary says so.
+
+## How closing works (1E.2, built)
+
+- **Close the day** (F8) is on the Cash page for those with `cash.close_session`. It waits, and says why,
+  while the device is offline or still has bills or cash steps to send: the server must have them all.
+- The owner counts each note and the coins, and types the merchant app's QR total. The difference shows as
+  "Short by" or "Over by" once counting starts; any difference needs a reason (C4). Enter moves to the next
+  field; only the button (or Ctrl+Enter) closes the day.
+- The device sends the expected figures it showed. If a bill or refund arrived while counting, the close is
+  refused (`day_changed`) and the figures are refreshed, so nobody signs off numbers they did not see.
+- The day keeps the count and the expected figures from that moment. After that it never changes: a database
+  trigger refuses it. Bills, cancels and returns hold a shared lock on their counter while they are saved and
+  closing holds it alone, so none of them falls between two days.
+- After closing, the 80 mm **day summary** opens, ready to print and sign. **Earlier days** lists every closed
+  day of the counter, with any difference; each opens its summary, printed again as a COPY.
 
 ## Not in 1E
 

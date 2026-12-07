@@ -72,18 +72,23 @@ flowchart TD
     I --> K([Print the new bill])
 ```
 
-## 4. Day close (planned, plan §12.7.9)
+## 4. Day close (built, 1E.2; plan §12.7.9)
 
 ```mermaid
 flowchart TD
-    A([Close shift]) --> B[Count notes by denomination]
-    B --> C[Expected cash = float + cash sales − refunds ± cash in/out]
-    C --> D[QR total in Hisabsar vs Fonepay merchant app]
-    D --> E{Any variance?}
-    E -- yes --> F[Reason required]
-    E -- no --> G
-    F --> G[Sign off, session closed]
-    G --> H([Printable day summary])
+    A([Close the day]) --> B{Online, and nothing waiting on this device?}
+    B -- no --> B1[Button disabled, with the reason] --> A
+    B -- yes --> C[Count each note: 1000, 500, 100, 50, 20, 10, 5; coins as one amount]
+    C --> D[Counted against expected = float + cash taken − cash given back + cash in − cash out − expenses]
+    D --> E[Type the merchant app's QR total; compare with QR taken − QR given back]
+    E --> F{Any difference, even NPR 5?}
+    F -- yes --> G[Reason required]
+    F -- no --> H
+    G --> H[Close the day]
+    H --> I{Did bills or refunds arrive while counting?}
+    I -- yes --> J[Refused: day_changed; figures refreshed] --> D
+    I -- no --> K[Day closed, signed by the user; count and expected figures kept]
+    K --> L([80 mm day summary, printed and signed])
 ```
 
 ## 5. Offline sync (planned, plan §8.4)

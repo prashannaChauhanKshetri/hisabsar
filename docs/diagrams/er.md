@@ -309,7 +309,7 @@ it did at the counter, even after the product is renamed.
 the expected shape and refuses a second bill with the same number. `BILL_SEQUENCE` remembers the
 highest number received per register and fiscal year.
 
-## 1d. Built (Phase 1E.1: cash day)
+## 1d. Built (Phase 1E: cash day and day close)
 
 ```mermaid
 erDiagram
@@ -318,6 +318,7 @@ erDiagram
     CASH_SESSION ||--o{ CASH_MOVEMENT : "cash in, cash out, expenses"
     USER ||--o{ CASH_SESSION : "opened by (created_by)"
     USER ||--o{ CASH_MOVEMENT : "recorded by"
+    USER |o--o{ CASH_SESSION : "closed by"
 
     CASH_SESSION {
         uuid id PK
@@ -329,7 +330,16 @@ erDiagram
         uuid created_by_id FK "who opened it"
         bigint opening_float_npr "at least 0"
         timestamptz counts_from "previous day's close, or Nepal midnight"
-        timestamptz closed_at "nullable"
+        timestamptz closed_at "server clock; nullable"
+        uuid closed_by_id FK "signs the close; nullable"
+        jsonb notes "how many of each note: 1000 … 5"
+        bigint coins_npr "nullable"
+        bigint counted_cash_npr "notes and coins; nullable"
+        bigint expected_cash_npr "kept at closing; nullable"
+        bigint qr_npr "QR in Hisabsar at closing; nullable"
+        bigint qr_merchant_npr "typed from the merchant app; nullable"
+        string cash_reason "required when counted ≠ expected"
+        string qr_reason "required when QR totals differ"
     }
     CASH_MOVEMENT {
         uuid id PK
@@ -346,6 +356,10 @@ erDiagram
 
 **A day's bills are not linked to it.** They are counted by the server's `created_at` between the day's
 `counts_from` and its close, so a bill that arrives after its day closed is counted in the next one.
+
+**Closing** keeps the count and what was expected at that moment; after that a database trigger refuses
+any change to the day. Bills, cancels and returns hold a shared lock on their counter while they are
+saved, and closing holds it alone, so each is wholly before the close or wholly after it.
 
 **Expected cash** = float + CASH payments − CASH refunds + cash in − cash out − expenses. Exchange payments
 and refunds are not money and are left out (ADR 0015).
