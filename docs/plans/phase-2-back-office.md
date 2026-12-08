@@ -1,6 +1,6 @@
 # Phase 2 — Back office
 
-Status: **approved** (owner, 2026-12-08). 2A built; 2B next.
+Status: **approved** (owner, 2026-12-08). 2A and 2B built; 2C next.
 
 The owner asked to build every screen before testing by hand and before going online (0c waits).
 After Phase 1 these menu items still show "comes in phase 2": **Home, Stock, Purchases, Customers,
@@ -61,3 +61,35 @@ light, dark, touch, phone, `en` + `ne`, BS dates, with loading / empty / error s
 - `make sample`: three weeks of bills, the catalogue added 45 days ago, two designs never sold.
 - Tests: 13 API tests (figures, cancels and returns, the period before, checks, cross-shop,
   permission, cost hidden, query count), 7 unit tests, Playwright on 5 devices with screenshots.
+
+### 2B Stock (2026-12-08)
+
+- API (`inventory` app): `GET /stock` (every size and colour with what is on hand, in design,
+  colour and the shop's size order; search, category, show all / low / out / below zero; offset
+  pages) and `GET /stock/summary` (pieces, low, out, below zero; value at cost only with
+  `cost_price.view`), both with `catalog.view`. `POST /stock/adjustments` (`stock.adjust`).
+  `GET|POST /stock/counts`, `POST /stock/counts/preview`, `GET /stock/counts/{id}`
+  (`stock.count`).
+- A correction has a reason: damaged and lost take out, found puts back, other goes either way
+  and needs a note. It is a `StockAdjustment` plus one `ADJUSTMENT` movement. A count keeps every
+  line (books and counted) and posts `COUNT_CORRECTION` only for the items that differ; items not
+  counted are left alone. The books are read with their rows locked when the count is posted.
+  Both are idempotent (`clientUuid`) and append-only (the app role may not update or delete).
+- Stock screen: four figures (pieces, value at cost, running low, below zero, which opens that
+  list), search (`/`), category, show tabs with counts (a dropdown on phones), one card per
+  design, the status as an icon and a word, Correct and History per item. History (shared with
+  Products, moved to `components/ui`) now has a running balance and says why a correction was
+  made.
+- Count screen: a scanner types into the box and presses Enter (F2 focuses it); the camera on
+  touch devices; search by name or code. The shop's items are loaded once for the count, so a
+  scan is found on the device at once. The books are not shown while counting. The count is kept
+  on the device until posted; Review shows the differences; Post (Ctrl+Enter from counting goes to
+  Review). Past counts open in a drawer.
+- Fix: a stock movement now takes its time from the clock when it is written (the model default
+  kept Python's original clock, so the sample's opening stock was dated today, after the sales).
+- `make sample`: a stained piece of IK-103 taken out 12 days ago; the Pathani shelf (PT-301)
+  counted 6 days ago, one piece missing and one found.
+- Tests: 15 API tests (order and filters, summary and cost, idempotent corrections, reason
+  checks, counts, cross-shop, permissions, append-only, query count), a seed test (every item's
+  history starts with opening stock and never goes below zero), 15 unit tests, Playwright on 5
+  devices with screenshots.

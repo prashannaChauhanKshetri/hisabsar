@@ -114,6 +114,27 @@ flowchart TD
     I1 --> M
 ```
 
+## 4c. Correct stock and count a shelf (built, 2B)
+
+```mermaid
+flowchart TD
+    A([Stock]) --> B{What happened?}
+    B -- "one piece damaged, lost or found" --> C[Correct stock: reason, pieces, note]
+    C --> D{Reason fits the direction? OTHER has a note?}
+    D -- no --> C
+    D -- yes --> E[ADJUSTMENT movement with the reason; the books change by that much]
+    B -- "the shelf may not match" --> F[Count stock]
+    F --> G[Scan each tag; a tag scanned again counts one more]
+    G --> H[Review: books now vs counted]
+    H --> I{Looks right?}
+    I -- no --> G
+    I -- yes --> J[Post with a note]
+    J --> K[Books locked, read again; the count and its lines saved]
+    K --> L[COUNT_CORRECTION for each item that differs; items not counted are left alone]
+    E --> M([History shows the change and the balance after it])
+    L --> M
+```
+
 ## 5. Offline sync (built, 1C.6 and 1F; plan §8.4)
 
 ```mermaid

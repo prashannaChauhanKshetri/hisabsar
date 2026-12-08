@@ -174,6 +174,23 @@ classDiagram
     class StockLevel {
         +on_hand
     }
+    class StockAdjustment {
+        <<append-only>>
+        +client_uuid  «idempotency key»
+        +qty_delta
+        +reason  «DAMAGED, LOST, FOUND, OTHER»
+        +note
+    }
+    class StockCount {
+        <<append-only>>
+        +client_uuid  «idempotency key»
+        +note
+    }
+    class StockCountLine {
+        <<append-only>>
+        +expected_qty
+        +counted_qty
+    }
 
     Category "0..1" --> "*" Product
     Product "1" --> "1..*" Variant
@@ -181,6 +198,9 @@ classDiagram
     Variant "1" --> "*" PriceChange
     Variant "1" --> "*" StockMovement
     Variant "1" --> "*" StockLevel
+    Variant "1" --> "*" StockAdjustment
+    StockCount "1" --> "1..*" StockCountLine
+    Variant "1" --> "*" StockCountLine
 
     class CatalogServices {
         <<module catalog/services.py>>
@@ -233,7 +253,17 @@ classDiagram
     class InventoryServices {
         <<module inventory/services.py>>
         +record_movement(tenant, user, outlet, variant, qty_delta, kind, ...) StockMovement
+        +record_movements(tenant, user, outlet, lines, kind, source, occurred_at)
         +default_outlet(tenant) Outlet
+        +adjust_stock(tenant, user, data) StockAdjustment  «reason fits the direction»
+        +post_count(tenant, user, client_uuid, note, lines) StockCount  «books locked»
+    }
+    class InventorySelectors {
+        <<module inventory/selectors.py>>
+        +stock(tenant, search, category_id, show) QuerySet  «on_hand, size order»
+        +summary(tenant, show_cost) StockSummary
+        +counts(tenant) QuerySet
+        +count(tenant, count_id) StockCount
     }
 
     class AuditServices {
@@ -249,6 +279,11 @@ classDiagram
     CatalogServices ..> ImportBatch : import_products writes
     ImportBatch "0..1" --> "*" StockMovement : source of OPENING
     CatalogSelectors ..> StockLevel : sums on_hand
+    InventoryServices ..> StockAdjustment : writes
+    InventoryServices ..> StockCount : writes
+    StockAdjustment "1" --> "1" StockMovement : source of ADJUSTMENT
+    StockCount "1" --> "*" StockMovement : source of COUNT_CORRECTION
+    InventorySelectors ..> StockLevel : sums on_hand
 ```
 
 ## Sales (Phase 1C.1, built)

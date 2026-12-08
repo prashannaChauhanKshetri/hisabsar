@@ -31,7 +31,7 @@ flowchart LR
         UC6([Manage products, variants, prices])
         UC7([Print barcode labels])
         UC8([Record purchases, pay suppliers])
-        UC9([Adjust and count stock])
+        UC9([Correct and count stock — built])
         UC11([Close the day: count cash, check QR])
         UC12([View Home and reports — Home built])
         UC13([Manage users, roles, devices])

@@ -55,6 +55,7 @@ flowchart TB
     P5(5. Post sale: stock, cash<br/>built)
     P6(6. Catalog, import; purchases<br/>catalog built; purchases planned)
     P7(7. Day close; Home; reports<br/>day close and Home built; reports planned)
+    P8(8. Stock: corrections, counts<br/>built)
 
     D1[(D1 Users, roles, memberships)]
     D2[(D2 Shops: tenant, outlet, register)]
@@ -87,4 +88,8 @@ flowchart TB
     D7 --> P7
     D8 --> P7
     P7 -- "Home: sales, what sells, low stock, profit; day close summary" --> Staff
+    Staff -- "reason and pieces; counted pieces" --> P8
+    D6 -- "on hand, the books when counting" --> P8
+    P8 -- "ADJUSTMENT and COUNT_CORRECTION movements, the count and its lines" --> D6
+    P8 -- "stock list, history with balance, past counts" --> Staff
 ```

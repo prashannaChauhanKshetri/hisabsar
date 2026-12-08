@@ -1,4 +1,4 @@
-# State diagrams (Phase 1 built; stock count and purchase planned, Phase 2)
+# State diagrams (Phase 1 built; stock count built in 2B; purchase planned)
 
 ## What it shows
 The states a record can be in and the only allowed moves between them. Sections marked **built** are
@@ -44,17 +44,24 @@ Closing needs the internet and nothing waiting on the device. A closed day never
 trigger refuses any update, and cash steps sent to it are refused with `day_closed`. One open day per
 counter (a partial unique constraint). Bills that reach the server after the close count in the next day.
 
-## Stock count
+## Stock count (built, 2B)
 
 ```mermaid
 stateDiagram-v2
-    [*] --> Open: start count
-    Open --> Open: scan items (counted quantities)
-    Open --> Review: finish scanning
-    Review --> Open: recount
-    Review --> Posted: post differences only (COUNT_CORRECTION movements)
+    [*] --> Counting: first tag scanned (kept on the device)
+    Counting --> Counting: scan or search, − / +, remove
+    Counting --> [*]: start over (nothing saved)
+    Counting --> Review: review differences (books read now)
+    Review --> Counting: back to counting
+    Review --> Posted: post (one clientUuid; a retry saves once)
     Posted --> [*]
+    note right of Posted: COUNT_CORRECTION movements for the items that differ only. The count and its lines are kept, never edited.
 ```
+
+While counting, the books are not shown, so the count is what is on the shelf. The draft lives in
+the browser's storage (`hs-stock-count`), so a reload or a dropped connection loses nothing. The
+books are read again, with their rows locked, at the moment of posting: a bill saved meanwhile is
+allowed for.
 
 ## Purchase
 

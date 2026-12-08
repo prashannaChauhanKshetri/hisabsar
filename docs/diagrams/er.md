@@ -95,7 +95,7 @@ and a shop has several people, each with one role per shop.
 Not shown: Django's `session` table and django-axes' login-attempt tables (both global, no
 `tenant_id`).
 
-## 1b. Built (Phase 1A: catalog and stock)
+## 1b. Built (Phase 1A: catalog and stock; 2B: corrections and counts)
 
 ```mermaid
 erDiagram
@@ -116,6 +116,13 @@ erDiagram
     TENANT ||--o{ IMPORT_BATCH : "product files imported (1G)"
     IMPORT_BATCH |o--o{ STOCK_MOVEMENT : "source of its OPENING movements"
     USER ||--o{ IMPORT_BATCH : "imported by (created_by)"
+    VARIANT ||--o{ STOCK_ADJUSTMENT : "corrected by hand (0–N)"
+    STOCK_ADJUSTMENT ||--|| STOCK_MOVEMENT : "one ADJUSTMENT movement (source)"
+    STOCK_COUNT ||--|{ STOCK_COUNT_LINE : "items counted (1–N)"
+    VARIANT ||--o{ STOCK_COUNT_LINE : "counted (0–N, once per count)"
+    STOCK_COUNT ||--o{ STOCK_MOVEMENT : "COUNT_CORRECTION for each item that differed (0–N)"
+    USER ||--o{ STOCK_ADJUSTMENT : "made by (created_by)"
+    USER ||--o{ STOCK_COUNT : "posted by (created_by)"
 
     CATEGORY {
         uuid id PK
@@ -206,7 +213,38 @@ erDiagram
         uuid tenant_id FK "RLS, one row per shop"
         bigint last_value "locked while taking barcodes"
     }
+    STOCK_ADJUSTMENT {
+        uuid id PK
+        uuid tenant_id FK "RLS, append-only"
+        uuid client_uuid UK "idempotency key, unique per tenant"
+        uuid variant_id FK
+        int qty_delta "never 0; DAMAGED and LOST < 0, FOUND > 0"
+        string reason "DAMAGED | LOST | FOUND | OTHER"
+        string note "required for OTHER"
+        uuid created_by FK
+    }
+    STOCK_COUNT {
+        uuid id PK
+        uuid tenant_id FK "RLS, append-only"
+        uuid client_uuid UK "idempotency key, unique per tenant"
+        string note "e.g. Front shelf"
+        uuid created_by FK
+        timestamptz created_at "posted at"
+    }
+    STOCK_COUNT_LINE {
+        uuid id PK
+        uuid tenant_id FK "RLS, append-only"
+        uuid count_id FK "unique with variant_id"
+        uuid variant_id FK
+        int expected_qty "the books when posted"
+        int counted_qty ">= 0"
+    }
 ```
+
+**Corrections and counts (2B)** never change a stock movement: they add new ones. An adjustment
+writes one `ADJUSTMENT` movement; a count writes one `COUNT_CORRECTION` per item whose count
+differed from the books (counted − expected), and keeps every line, so a count that matched is still
+on record. The app's database role may not `UPDATE` or `DELETE` these three tables.
 
 **Why sizes and colours are text on the variant:** a bill must show what was sold even if the shop
 later renames an option. `OPTION_VALUE` only lists choices and their order.
