@@ -1385,6 +1385,151 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
           description: Problem
+  /reports/items:
+    get:
+      operationId: reportsItems
+      description: 'R2: pieces sold and brought back, and net sales, per design, size,
+        colour or category.'
+      parameters:
+      - in: query
+        name: firstDay
+        schema:
+          type: string
+          format: date
+        description: Nepal day (AD), included
+        required: true
+      - in: query
+        name: group
+        schema:
+          enum:
+          - product
+          - size
+          - colour
+          - category
+          type: string
+          default: product
+          minLength: 1
+        description: |-
+          One row per design, size, colour or category
+
+          * `product` - product
+          * `size` - size
+          * `colour` - colour
+          * `category` - category
+      - in: query
+        name: lastDay
+        schema:
+          type: string
+          format: date
+        description: Nepal day (AD), included
+        required: true
+      tags:
+      - reports
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Items'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /reports/items:export:
+    get:
+      operationId: reportsItemsExport
+      parameters:
+      - in: query
+        name: calendar
+        schema:
+          enum:
+          - bs
+          - ad
+          type: string
+          default: bs
+          minLength: 1
+        description: |-
+          * `bs` - bs
+          * `ad` - ad
+      - in: query
+        name: firstDay
+        schema:
+          type: string
+          format: date
+        description: Nepal day (AD), included
+        required: true
+      - in: query
+        name: group
+        schema:
+          enum:
+          - product
+          - size
+          - colour
+          - category
+          type: string
+          default: product
+          minLength: 1
+        description: |-
+          One row per design, size, colour or category
+
+          * `product` - product
+          * `size` - size
+          * `colour` - colour
+          * `category` - category
+      - in: query
+        name: language
+        schema:
+          enum:
+          - en
+          - ne
+          type: string
+          default: en
+          minLength: 1
+        description: |-
+          * `en` - en
+          * `ne` - ne
+      - in: query
+        name: lastDay
+        schema:
+          type: string
+          format: date
+        description: Nepal day (AD), included
+        required: true
+      tags:
+      - reports
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
   /reports/payments:
     get:
       operationId: reportsPayments
@@ -4251,6 +4396,96 @@ components:
       required:
       - clientUuid
       - file
+    ItemPart:
+      type: object
+      properties:
+        size:
+          type: string
+        colour:
+          type: string
+        qty:
+          type: integer
+          description: Sold, less brought back
+        salesNpr:
+          type: integer
+      required:
+      - colour
+      - qty
+      - salesNpr
+      - size
+    Items:
+      type: object
+      properties:
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/ItemsRow'
+          description: Most sales first
+        total:
+          allOf:
+          - $ref: '#/components/schemas/ItemsRow'
+          description: The whole period
+      required:
+      - rows
+      - total
+    ItemsRow:
+      type: object
+      properties:
+        key:
+          type: string
+          description: Design id, size, colour or category; empty for none
+        name:
+          type: string
+        nameNe:
+          type: string
+        code:
+          type: string
+          description: A design's code; empty for other groups
+        category:
+          type: string
+          description: A design's category
+        soldQty:
+          type: integer
+          description: On bills made in the period
+        backQty:
+          type: integer
+          description: Returned or on bills cancelled in the period
+        qty:
+          type: integer
+          description: Sold less back
+        salesNpr:
+          type: integer
+          description: Sold less back, with VAT
+        sharePercent:
+          type: integer
+          description: Of the period's net sales
+        profitNpr:
+          type:
+          - integer
+          - 'null'
+          description: Null without cost_price.view
+        noCostQty:
+          type: integer
+          description: 'Pieces with no cost recorded: left out of the profit'
+        parts:
+          type: array
+          items:
+            $ref: '#/components/schemas/ItemPart'
+          description: A design's sizes and colours
+      required:
+      - backQty
+      - category
+      - code
+      - key
+      - name
+      - nameNe
+      - noCostQty
+      - parts
+      - profitNpr
+      - qty
+      - salesNpr
+      - sharePercent
+      - soldQty
     LedgerEntry:
       type: object
       properties:
