@@ -25,6 +25,7 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AdjustmentInRequest,
   CashCloseRequest,
   CashDay,
   CashDayPage,
@@ -36,6 +37,11 @@ import type {
   CatalogImportTemplateParams,
   Category,
   CategoryRequest,
+  CountDetail,
+  CountInRequest,
+  CountPage,
+  CountPreview,
+  CountPreviewInRequest,
   Dashboard,
   ImportBatch,
   ImportFileRequest,
@@ -68,6 +74,11 @@ import type {
   Session,
   Shop,
   ShopBrand,
+  StockCountsListParams,
+  StockItem,
+  StockListParams,
+  StockPage,
+  StockSummary,
   SyncPull,
   SyncPullParams,
   SyncPushRequest,
@@ -2966,6 +2977,619 @@ export const useShopLogoDestroy = <TError = ErrorType<Problem>,
       > => {
       return useMutation(getShopLogoDestroyMutationOptions(options), queryClient);
     }
+
+export const getStockListUrl = (params?: StockListParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/stock?${stringifiedParams}` : `/stock`
+}
+
+/**
+ * Every size and colour with what is on hand, by design (2B).
+ */
+export const stockList = async (params?: StockListParams, options?: Parameters<typeof apiFetch>[1]): Promise<StockPage> => {
+
+  return apiFetch<StockPage>(getStockListUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getStockListQueryKey = (params?: StockListParams,) => {
+    return [
+    `/stock`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getStockListQueryOptions = <TData = Awaited<ReturnType<typeof stockList>>, TError = ErrorType<Problem>>(params?: StockListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof stockList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getStockListQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof stockList>>> = ({ signal }) => stockList(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof stockList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type StockListQueryResult = NonNullable<Awaited<ReturnType<typeof stockList>>>
+export type StockListQueryError = ErrorType<Problem>
+
+
+/** Every size and colour with what is on hand, by design (2B). */
+export function useStockList<TData = Awaited<ReturnType<typeof stockList>>, TError = ErrorType<Problem>>(
+ params: undefined |  StockListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof stockList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof stockList>>,
+          TError,
+          Awaited<ReturnType<typeof stockList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Every size and colour with what is on hand, by design (2B). */
+export function useStockList<TData = Awaited<ReturnType<typeof stockList>>, TError = ErrorType<Problem>>(
+ params?: StockListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof stockList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof stockList>>,
+          TError,
+          Awaited<ReturnType<typeof stockList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Every size and colour with what is on hand, by design (2B). */
+export function useStockList<TData = Awaited<ReturnType<typeof stockList>>, TError = ErrorType<Problem>>(
+ params?: StockListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof stockList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** Every size and colour with what is on hand, by design (2B). */
+export function useStockList<TData = Awaited<ReturnType<typeof stockList>>, TError = ErrorType<Problem>>(
+ params?: StockListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof stockList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getStockListQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getStockAdjustUrl = () => {
+
+
+
+
+  return `/stock/adjustments`
+}
+
+/**
+ * Correct one item's stock with a reason: DAMAGED and LOST take out, FOUND puts back, OTHER goes either way and needs a note. Answers with the item as it is now.
+ */
+export const stockAdjust = async (adjustmentInRequest: AdjustmentInRequest, options?: Parameters<typeof apiFetch>[1]): Promise<StockItem> => {
+
+  return apiFetch<StockItem>(getStockAdjustUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(adjustmentInRequest)
+  }
+);}
+
+
+
+
+
+export const getStockAdjustMutationKey = () => ['stockAdjust'] as const;
+
+export const getStockAdjustMutationOptions = <TError = ErrorType<Problem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof stockAdjust>>, TError,StockAdjustMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof stockAdjust>>, TError,StockAdjustMutationVariables, TContext> => {
+
+const mutationKey = getStockAdjustMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof stockAdjust>>, StockAdjustMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  stockAdjust(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type StockAdjustMutationResult = NonNullable<Awaited<ReturnType<typeof stockAdjust>>>
+    export type StockAdjustMutationBody = AdjustmentInRequest
+    export type StockAdjustMutationError = ErrorType<Problem>
+    export type StockAdjustMutationVariables = {data: AdjustmentInRequest}
+
+    /** Correct one item's stock with a reason: DAMAGED and LOST take out, FOUND puts back, OTHER goes either way and needs a note. Answers with the item as it is now. */
+export const useStockAdjust = <TError = ErrorType<Problem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof stockAdjust>>, TError,StockAdjustMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof stockAdjust>>,
+        TError,
+        StockAdjustMutationVariables,
+        TContext
+      > => {
+      return useMutation(getStockAdjustMutationOptions(options), queryClient);
+    }
+
+export const getStockCountsListUrl = (params?: StockCountsListParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/stock/counts?${stringifiedParams}` : `/stock/counts`
+}
+
+export const stockCountsList = async (params?: StockCountsListParams, options?: Parameters<typeof apiFetch>[1]): Promise<CountPage> => {
+
+  return apiFetch<CountPage>(getStockCountsListUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getStockCountsListQueryKey = (params?: StockCountsListParams,) => {
+    return [
+    `/stock/counts`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getStockCountsListQueryOptions = <TData = Awaited<ReturnType<typeof stockCountsList>>, TError = ErrorType<Problem>>(params?: StockCountsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof stockCountsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getStockCountsListQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof stockCountsList>>> = ({ signal }) => stockCountsList(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof stockCountsList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type StockCountsListQueryResult = NonNullable<Awaited<ReturnType<typeof stockCountsList>>>
+export type StockCountsListQueryError = ErrorType<Problem>
+
+
+export function useStockCountsList<TData = Awaited<ReturnType<typeof stockCountsList>>, TError = ErrorType<Problem>>(
+ params: undefined |  StockCountsListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof stockCountsList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof stockCountsList>>,
+          TError,
+          Awaited<ReturnType<typeof stockCountsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useStockCountsList<TData = Awaited<ReturnType<typeof stockCountsList>>, TError = ErrorType<Problem>>(
+ params?: StockCountsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof stockCountsList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof stockCountsList>>,
+          TError,
+          Awaited<ReturnType<typeof stockCountsList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useStockCountsList<TData = Awaited<ReturnType<typeof stockCountsList>>, TError = ErrorType<Problem>>(
+ params?: StockCountsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof stockCountsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useStockCountsList<TData = Awaited<ReturnType<typeof stockCountsList>>, TError = ErrorType<Problem>>(
+ params?: StockCountsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof stockCountsList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getStockCountsListQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getStockCountsPostUrl = () => {
+
+
+
+
+  return `/stock/counts`
+}
+
+/**
+ * Post a count: each item counted is compared with the books, and the differences are corrected. Items not in the count are left alone.
+ */
+export const stockCountsPost = async (countInRequest: CountInRequest, options?: Parameters<typeof apiFetch>[1]): Promise<CountDetail> => {
+
+  return apiFetch<CountDetail>(getStockCountsPostUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(countInRequest)
+  }
+);}
+
+
+
+
+
+export const getStockCountsPostMutationKey = () => ['stockCountsPost'] as const;
+
+export const getStockCountsPostMutationOptions = <TError = ErrorType<Problem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof stockCountsPost>>, TError,StockCountsPostMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof stockCountsPost>>, TError,StockCountsPostMutationVariables, TContext> => {
+
+const mutationKey = getStockCountsPostMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof stockCountsPost>>, StockCountsPostMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  stockCountsPost(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type StockCountsPostMutationResult = NonNullable<Awaited<ReturnType<typeof stockCountsPost>>>
+    export type StockCountsPostMutationBody = CountInRequest
+    export type StockCountsPostMutationError = ErrorType<Problem>
+    export type StockCountsPostMutationVariables = {data: CountInRequest}
+
+    /** Post a count: each item counted is compared with the books, and the differences are corrected. Items not in the count are left alone. */
+export const useStockCountsPost = <TError = ErrorType<Problem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof stockCountsPost>>, TError,StockCountsPostMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof stockCountsPost>>,
+        TError,
+        StockCountsPostMutationVariables,
+        TContext
+      > => {
+      return useMutation(getStockCountsPostMutationOptions(options), queryClient);
+    }
+
+export const getStockCountsDetailUrl = (countId: string,) => {
+
+
+
+
+  return `/stock/counts/${countId}`
+}
+
+export const stockCountsDetail = async (countId: string, options?: Parameters<typeof apiFetch>[1]): Promise<CountDetail> => {
+
+  return apiFetch<CountDetail>(getStockCountsDetailUrl(countId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getStockCountsDetailQueryKey = (countId: string,) => {
+    return [
+    `/stock/counts/${countId}`
+    ] as const;
+    }
+
+
+export const getStockCountsDetailQueryOptions = <TData = Awaited<ReturnType<typeof stockCountsDetail>>, TError = ErrorType<Problem>>(countId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof stockCountsDetail>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getStockCountsDetailQueryKey(countId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof stockCountsDetail>>> = ({ signal }) => stockCountsDetail(countId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: countId !== null && countId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof stockCountsDetail>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type StockCountsDetailQueryResult = NonNullable<Awaited<ReturnType<typeof stockCountsDetail>>>
+export type StockCountsDetailQueryError = ErrorType<Problem>
+
+
+export function useStockCountsDetail<TData = Awaited<ReturnType<typeof stockCountsDetail>>, TError = ErrorType<Problem>>(
+ countId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof stockCountsDetail>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof stockCountsDetail>>,
+          TError,
+          Awaited<ReturnType<typeof stockCountsDetail>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useStockCountsDetail<TData = Awaited<ReturnType<typeof stockCountsDetail>>, TError = ErrorType<Problem>>(
+ countId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof stockCountsDetail>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof stockCountsDetail>>,
+          TError,
+          Awaited<ReturnType<typeof stockCountsDetail>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useStockCountsDetail<TData = Awaited<ReturnType<typeof stockCountsDetail>>, TError = ErrorType<Problem>>(
+ countId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof stockCountsDetail>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useStockCountsDetail<TData = Awaited<ReturnType<typeof stockCountsDetail>>, TError = ErrorType<Problem>>(
+ countId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof stockCountsDetail>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getStockCountsDetailQueryOptions(countId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getStockCountsPreviewUrl = () => {
+
+
+
+
+  return `/stock/counts/preview`
+}
+
+/**
+ * What the books say now for the items counted, to show the differences before posting.
+ */
+export const stockCountsPreview = async (countPreviewInRequest: CountPreviewInRequest, options?: Parameters<typeof apiFetch>[1]): Promise<CountPreview> => {
+
+  return apiFetch<CountPreview>(getStockCountsPreviewUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(countPreviewInRequest)
+  }
+);}
+
+
+
+
+
+export const getStockCountsPreviewMutationKey = () => ['stockCountsPreview'] as const;
+
+export const getStockCountsPreviewMutationOptions = <TError = ErrorType<Problem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof stockCountsPreview>>, TError,StockCountsPreviewMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof stockCountsPreview>>, TError,StockCountsPreviewMutationVariables, TContext> => {
+
+const mutationKey = getStockCountsPreviewMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof stockCountsPreview>>, StockCountsPreviewMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  stockCountsPreview(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type StockCountsPreviewMutationResult = NonNullable<Awaited<ReturnType<typeof stockCountsPreview>>>
+    export type StockCountsPreviewMutationBody = CountPreviewInRequest
+    export type StockCountsPreviewMutationError = ErrorType<Problem>
+    export type StockCountsPreviewMutationVariables = {data: CountPreviewInRequest}
+
+    /** What the books say now for the items counted, to show the differences before posting. */
+export const useStockCountsPreview = <TError = ErrorType<Problem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof stockCountsPreview>>, TError,StockCountsPreviewMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof stockCountsPreview>>,
+        TError,
+        StockCountsPreviewMutationVariables,
+        TContext
+      > => {
+      return useMutation(getStockCountsPreviewMutationOptions(options), queryClient);
+    }
+
+export const getStockSummaryUrl = () => {
+
+
+
+
+  return `/stock/summary`
+}
+
+export const stockSummary = async ( options?: Parameters<typeof apiFetch>[1]): Promise<StockSummary> => {
+
+  return apiFetch<StockSummary>(getStockSummaryUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getStockSummaryQueryKey = () => {
+    return [
+    `/stock/summary`
+    ] as const;
+    }
+
+
+export const getStockSummaryQueryOptions = <TData = Awaited<ReturnType<typeof stockSummary>>, TError = ErrorType<Problem>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof stockSummary>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getStockSummaryQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof stockSummary>>> = ({ signal }) => stockSummary({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof stockSummary>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type StockSummaryQueryResult = NonNullable<Awaited<ReturnType<typeof stockSummary>>>
+export type StockSummaryQueryError = ErrorType<Problem>
+
+
+export function useStockSummary<TData = Awaited<ReturnType<typeof stockSummary>>, TError = ErrorType<Problem>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof stockSummary>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof stockSummary>>,
+          TError,
+          Awaited<ReturnType<typeof stockSummary>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useStockSummary<TData = Awaited<ReturnType<typeof stockSummary>>, TError = ErrorType<Problem>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof stockSummary>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof stockSummary>>,
+          TError,
+          Awaited<ReturnType<typeof stockSummary>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useStockSummary<TData = Awaited<ReturnType<typeof stockSummary>>, TError = ErrorType<Problem>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof stockSummary>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useStockSummary<TData = Awaited<ReturnType<typeof stockSummary>>, TError = ErrorType<Problem>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof stockSummary>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getStockSummaryQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getSyncPullUrl = (params: SyncPullParams,) => {
   const normalizedParams = new URLSearchParams();

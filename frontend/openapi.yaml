@@ -1190,6 +1190,252 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
           description: Problem
+  /stock:
+    get:
+      operationId: stockList
+      description: Every size and colour with what is on hand, by design (2B).
+      parameters:
+      - in: query
+        name: categoryId
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: limit
+        schema:
+          type: integer
+      - in: query
+        name: offset
+        schema:
+          type: integer
+      - in: query
+        name: search
+        schema:
+          type: string
+          maxLength: 100
+      - in: query
+        name: show
+        schema:
+          enum:
+          - all
+          - low
+          - out
+          - below
+          type: string
+          default: all
+          minLength: 1
+        description: |-
+          * `all` - all
+          * `low` - low
+          * `out` - out
+          * `below` - below
+      tags:
+      - stock
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockPage'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /stock/adjustments:
+    post:
+      operationId: stockAdjust
+      description: 'Correct one item''s stock with a reason: DAMAGED and LOST take
+        out, FOUND puts back, OTHER goes either way and needs a note. Answers with
+        the item as it is now.'
+      tags:
+      - stock
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdjustmentInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockItem'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /stock/counts:
+    get:
+      operationId: stockCountsList
+      parameters:
+      - in: query
+        name: cursor
+        schema:
+          type: string
+      - in: query
+        name: limit
+        schema:
+          type: integer
+      tags:
+      - stock
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CountPage'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+    post:
+      operationId: stockCountsPost
+      description: 'Post a count: each item counted is compared with the books, and
+        the differences are corrected. Items not in the count are left alone.'
+      tags:
+      - stock
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CountInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CountDetail'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /stock/counts/{count_id}:
+    get:
+      operationId: stockCountsDetail
+      parameters:
+      - in: path
+        name: count_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - stock
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CountDetail'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /stock/counts/preview:
+    post:
+      operationId: stockCountsPreview
+      description: What the books say now for the items counted, to show the differences
+        before posting.
+      tags:
+      - stock
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CountPreviewInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CountPreview'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /stock/summary:
+    get:
+      operationId: stockSummary
+      tags:
+      - stock
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockSummary'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
   /sync/pull:
     get:
       operationId: syncPull
@@ -1383,6 +1629,44 @@ paths:
           description: Problem
 components:
   schemas:
+    AdjustmentInRequest:
+      type: object
+      properties:
+        clientUuid:
+          type: string
+          format: uuid
+          description: Made by the device; sending it again is safe
+        variantId:
+          type: string
+          format: uuid
+        qtyDelta:
+          type: integer
+          maximum: 10000
+          minimum: -10000
+          description: Positive in, negative out
+        reason:
+          $ref: '#/components/schemas/AdjustmentReason'
+        note:
+          type: string
+          default: ''
+          maxLength: 200
+      required:
+      - clientUuid
+      - qtyDelta
+      - reason
+      - variantId
+    AdjustmentReason:
+      enum:
+      - DAMAGED
+      - LOST
+      - FOUND
+      - OTHER
+      type: string
+      description: |-
+        * `DAMAGED` - Damaged
+        * `LOST` - Lost
+        * `FOUND` - Found
+        * `OTHER` - Other
     BestSeller:
       type: object
       properties:
@@ -1770,6 +2054,188 @@ components:
           maxLength: 80
       required:
       - name
+    CountDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        note:
+          type: string
+        postedAt:
+          type: string
+          format: date-time
+        postedBy:
+          type: string
+          default: ''
+        items:
+          type: integer
+          description: Sizes and colours counted
+        counted:
+          type: integer
+          description: Pieces found
+        expected:
+          type: integer
+          description: Pieces the books had
+        changed:
+          type: integer
+          description: Items whose count differed from the books
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/CountLine'
+      required:
+      - changed
+      - counted
+      - expected
+      - id
+      - items
+      - lines
+      - note
+      - postedAt
+    CountInRequest:
+      type: object
+      properties:
+        clientUuid:
+          type: string
+          format: uuid
+          description: Made by the device; sending it again is safe
+        note:
+          type: string
+          default: ''
+          maxLength: 200
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/CountedInRequest'
+          maxItems: 2000
+          minItems: 1
+      required:
+      - clientUuid
+      - lines
+    CountLine:
+      type: object
+      properties:
+        variantId:
+          type: string
+          format: uuid
+        productId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        nameNe:
+          type: string
+        code:
+          type: string
+        size:
+          type: string
+        colour:
+          type: string
+        expectedQty:
+          type: integer
+        countedQty:
+          type: integer
+      required:
+      - code
+      - colour
+      - countedQty
+      - expectedQty
+      - name
+      - nameNe
+      - productId
+      - size
+      - variantId
+    CountPage:
+      type: object
+      properties:
+        next:
+          type:
+          - string
+          - 'null'
+          format: uri
+        previous:
+          type:
+          - string
+          - 'null'
+          format: uri
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/CountSummary'
+      required:
+      - next
+      - previous
+      - results
+    CountPreview:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/StockItem'
+          description: What the books say now
+      required:
+      - items
+    CountPreviewInRequest:
+      type: object
+      properties:
+        variantIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 2000
+          minItems: 1
+      required:
+      - variantIds
+    CountSummary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        note:
+          type: string
+        postedAt:
+          type: string
+          format: date-time
+        postedBy:
+          type: string
+          default: ''
+        items:
+          type: integer
+          description: Sizes and colours counted
+        counted:
+          type: integer
+          description: Pieces found
+        expected:
+          type: integer
+          description: Pieces the books had
+        changed:
+          type: integer
+          description: Items whose count differed from the books
+      required:
+      - changed
+      - counted
+      - expected
+      - id
+      - items
+      - note
+      - postedAt
+    CountedInRequest:
+      type: object
+      properties:
+        variantId:
+          type: string
+          format: uuid
+        countedQty:
+          type: integer
+          maximum: 100000
+          minimum: 0
+      required:
+      - countedQty
+      - variantId
     Dashboard:
       type: object
       properties:
@@ -2285,9 +2751,27 @@ components:
         occurredAt:
           type: string
           format: date-time
+        adjustmentReason:
+          description: |-
+            For ADJUSTMENT: why, as a code the UI translates
+
+            * `DAMAGED` - Damaged
+            * `LOST` - Lost
+            * `FOUND` - Found
+            * `OTHER` - Other
+          oneOf:
+          - $ref: '#/components/schemas/AdjustmentReason'
+          - $ref: '#/components/schemas/NullEnum'
+        note:
+          type:
+          - string
+          - 'null'
+          description: 'For ADJUSTMENT: what was written'
       required:
+      - adjustmentReason
       - id
       - kind
+      - note
       - occurredAt
       - qtyDelta
       - reason
@@ -3474,6 +3958,101 @@ components:
           - 'null'
           description: At cost; null without cost_price.view
       required:
+      - units
+      - valueNpr
+    StockItem:
+      type: object
+      description: One size and colour of a design, with what is on hand.
+      properties:
+        variantId:
+          type: string
+          format: uuid
+        productId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        nameNe:
+          type: string
+        code:
+          type: string
+        category:
+          type: string
+          default: ''
+        size:
+          type: string
+        colour:
+          type: string
+        barcode:
+          type: string
+        priceNpr:
+          type: integer
+        onHand:
+          type: integer
+        lowStockLevel:
+          type: integer
+      required:
+      - barcode
+      - code
+      - colour
+      - lowStockLevel
+      - name
+      - nameNe
+      - onHand
+      - priceNpr
+      - productId
+      - size
+      - variantId
+    StockPage:
+      type: object
+      properties:
+        count:
+          type: integer
+        next:
+          type:
+          - string
+          - 'null'
+          format: uri
+        previous:
+          type:
+          - string
+          - 'null'
+          format: uri
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/StockItem'
+      required:
+      - count
+      - next
+      - previous
+      - results
+    StockSummary:
+      type: object
+      properties:
+        items:
+          type: integer
+          description: Active sizes and colours
+        units:
+          type: integer
+          description: Pieces on hand
+        low:
+          type: integer
+        out:
+          type: integer
+        below:
+          type: integer
+          description: Sold beyond the books
+        valueNpr:
+          type:
+          - integer
+          - 'null'
+          description: At cost; null without cost_price.view
+      required:
+      - below
+      - items
+      - low
+      - out
       - units
       - valueNpr
     SyncBillSequence:

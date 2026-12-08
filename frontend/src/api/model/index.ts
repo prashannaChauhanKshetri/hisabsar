@@ -6,6 +6,8 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './adjustmentInRequest';
+export * from './adjustmentReason';
 export * from './bestSeller';
 export * from './cashCloseRequest';
 export * from './cashClosing';
@@ -28,6 +30,14 @@ export * from './catalogImportTemplateKind';
 export * from './catalogImportTemplateParams';
 export * from './category';
 export * from './categoryRequest';
+export * from './countDetail';
+export * from './countedInRequest';
+export * from './countInRequest';
+export * from './countLine';
+export * from './countPage';
+export * from './countPreview';
+export * from './countPreviewInRequest';
+export * from './countSummary';
 export * from './dashboard';
 export * from './dayPoint';
 export * from './daySummary';
@@ -104,7 +114,13 @@ export * from './session';
 export * from './shop';
 export * from './shopBrand';
 export * from './slowMover';
+export * from './stockCountsListParams';
 export * from './stockFigures';
+export * from './stockItem';
+export * from './stockListParams';
+export * from './stockListShow';
+export * from './stockPage';
+export * from './stockSummary';
 export * from './syncBillSequence';
 export * from './syncCategory';
 export * from './syncOption';

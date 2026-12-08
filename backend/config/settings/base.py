@@ -130,6 +130,8 @@ SPECTACULAR_SETTINGS = {
     "ENUM_NAME_OVERRIDES": {
         "ProblemCode": "apps.core.problems.PROBLEM_CODES",
         "MovementKind": "apps.inventory.models.StockMovement.Kind",
+        "AdjustmentReason": "apps.inventory.models.StockAdjustment.Reason",
+        "StockShow": "apps.inventory.selectors.STOCK_FILTERS",
         "OptionKindEnum": "apps.catalog.models.OptionValue.Kind",
         "PushRefusalCode": "apps.sales.services.REFUSAL_CODES",
         "VatMode": "apps.sales.models.Sale.VatMode",
