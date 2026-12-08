@@ -79,7 +79,7 @@ flowchart LR
         Undo([Return, exchange or cancel a bill])
         Goods([Products, labels, stock, purchases])
         Money([Customers and statements; Home])
-        Reports([Full reports, 2E])
+        Reports([Reports, to Excel and A4])
         People([Users, roles, devices])
     end
     Shops([Create or suspend shops])
@@ -117,6 +117,6 @@ come but nothing checks them yet: while the Owner is the only role, they change 
 | Home | `reports.view` | | built |
 | Shop settings | `settings.edit` | | built |
 | Make this device a counter | `sales.create` | `devices.manage` | built |
-| Full reports | | `reports.view` | planned (2E) |
+| Reports (six, Excel, A4) | `reports.view`; stock value, purchases and cost columns `cost_price.view` | | built |
 | Users and roles | | `users.manage` | planned |
 | Create or suspend shops | outside the shop's codes | | planned |

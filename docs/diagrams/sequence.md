@@ -3,7 +3,8 @@
 ## What it shows
 The messages between the parts of the system, in time order:
 - **Built:** login, as it runs through every layer; an offline sale followed by sync; how bill
-  numbers stay unique; a credit sale offline and the payment back at the counter.
+  numbers stay unique; a credit sale offline and the payment back at the counter; a report and its
+  Excel file.
 
 ## Why it matters
 - The login sequence shows where each security check happens: shop from the host, CSRF, lockout,
@@ -199,4 +200,37 @@ sequenceDiagram
     API->>DB: payment and ledger PAYMENT −500, counted in this counter's day
     API-->>P: saved (the same answer if sent again)
     P->>I: payment sent, Day close shows Credit received
+```
+
+## 5. A report, then its Excel file (built, 2E)
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor O as Owner
+    participant P as Browser (Reports)
+    participant API as API (reports views)
+    participant S as reports.selectors
+    participant X as reports.exports (openpyxl)
+    participant DB as PostgreSQL
+
+    O->>P: Reports, Sales summary, This fiscal year
+    P->>P: period to AD days, rows by month, kept in the address
+    P->>API: GET /reports/sales-summary?firstDay&lastDay&by=month
+    API->>API: reports.view, period at most 366 days
+    API->>S: sales_summary(shop, days, month, BS)
+    S->>DB: bills made, money given back, VAT back: per Nepal day (a fixed number of queries)
+    DB-->>S: sums per day (only this shop's rows: row-level security)
+    S->>S: days into BS months, and the total over the whole period
+    S-->>API: rows and total
+    API-->>P: JSON
+    P->>O: chart, table, total, how it is counted
+
+    O->>P: Excel (Ctrl+E)
+    P->>API: GET /reports/sales-summary:export?…&language=ne
+    API->>S: the same rows
+    API->>X: rows, headings in Nepali, BS labels and AD dates
+    X->>X: whole-rupee cells with 1,25,000 format, SUM total, text never a formula
+    X-->>API: .xlsx bytes
+    API-->>P: attachment femina-sales-summary-2083-04-01_2084-03-31.xlsx
 ```

@@ -1,6 +1,6 @@
 # Phase 2 — Back office
 
-Status: **approved** (owner, 2026-12-08). 2A, 2B, 2C and 2D built (§4); 2E designed (§7), waiting for approval.
+Status: **approved** (owner, 2026-12-08). 2A, 2B, 2C, 2D and 2E built (§4).
 
 The owner asked to build every screen before testing by hand and before going online (0c waits).
 After Phase 1 these menu items still show "comes in phase 2": **Home, Stock, Purchases, Customers,
@@ -192,6 +192,49 @@ light, dark, touch, phone, `en` + `ne`, BS dates, with loading / empty / error s
   figure, payments offline and the bill's credit, Playwright on 5 devices: customers, and a credit
   bill sold offline to a new customer, one piece returned, the rest received at the counter.
 
+### 2E Reports (2026-12-09)
+
+- API (`reports` app, selectors only): `GET /reports/sales-summary`, `/reports/items`,
+  `/reports/payments`, `/reports/slow-movers`, `/reports/stock-value`, `/reports/purchases`, each
+  with `:export` for its `.xlsx`. All need `reports.view`. Stock value and purchases also need
+  `cost_price.view` (refused without it, and not listed on the screen). Items sold and slow movers
+  show their cost columns only with it.
+- Owner's answers: Q14 a return or cancel lowers the month it happens in; Q16 staff sales later,
+  with the roles; Q17 print too. **Q15 (VAT-registered? the IRD sales and purchase books in the
+  auditor's format) is still open**, so those two reports are not built.
+- Home changed to match: pieces are now counted as the drawer counts money (sold on bills of the
+  period, less pieces brought back or cancelled in the period), and a cancelled bill no longer keeps
+  a design off *Not selling*. Bills in a day are those made that day and not cancelled, as before:
+  a later cancel lowers that day's bill count, while its money comes off the day of the cancel.
+- The screen: the reports listed beside the report from 80em (a laptop), a select on a tablet or a
+  phone so the table keeps its columns. One row of controls: the period (Today, This week, This
+  month, Last month, This fiscal year, Choose days), then rows by day or month, group by, or not
+  sold for 30/60/90 days. Excel (Ctrl+E) and Print on A4, landscape (Ctrl+P). Every choice is kept
+  in the address. Phone: one card per row, the total first, the latest day first. Columns a narrow
+  screen hides are still on paper and in the file. Loading, offline, error, empty and "period
+  cannot be shown" states.
+- R1 sales summary has a net sales chart (the shared `BarChart`, also Home's now); the VAT column
+  shows only when there was VAT. R2 items sold: a design's row names its code, category and what sold
+  of each size and colour (in a line under the name, not a row that opens). R4 slow movers shows
+  when each design last sold, or when it was added if it never sold, instead of "first stocked":
+  that is Home's rule for new designs. R5 stock value groups by design, size, colour or category.
+  R6 purchases also lists a supplier paid in the period but not billed in it, so the period's
+  payments are complete; *owed now* is today's.
+- Excel is made straight away (openpyxl), not as a Procrastinate job as the main plan said: at this
+  size it takes well under a second. Rows by day or month carry BS text and the AD date. Totals are
+  `SUM` formulas, money uses the `1,25,000` cell format, and text that starts with `=` stays text.
+- Not done, for later: sorting a table by clicking a column (each keeps one order; the Excel file
+  sorts and filters); stock value as on a past date (costs of past days are not kept); staff sales
+  (Q16); the IRD books (Q15).
+- `make sample` has the data for every report (purchases, two slow designs). A database loaded
+  before 2D's sample needs a fresh load to show them.
+- Tests: 52 in `reports` (each report against Home, months adding up their days, Q14 cancels and
+  returns, VAT, profit and cost permissions, Excel in Nepali with formulas and formula injection,
+  periods checked, cross-shop, 403 without `reports.view` or `cost_price.view`, query counts),
+  periods unit tests, Playwright on 5 devices: each report, its period or grouping, the Excel file
+  and print. The slow movers table is also checked with two rows served by the test, since the
+  sample's local copy may have none.
+
 ## 5. 2C Suppliers and purchases: design (approved 2026-12-08, built; see §4)
 
 ### 5.1 What the owner does
@@ -355,7 +398,7 @@ Built in steps, each tested and committed: (1) customers and ledger (backend); (
 sync, returns, cancels; (3) receiving payments and Day close; (4) Customers screens; (5) Sell;
 (6) Home card, sample, docs.
 
-## 7. 2E Reports: design (waiting for approval)
+## 7. 2E Reports: design (approved 2026-12-09, built; see §4)
 
 Home (2A) answers "how is the shop doing?" at a glance. **Reports** answer "show me the figures",
 for a chosen period, line by line, and hand them over as an Excel file (for the owner's own records

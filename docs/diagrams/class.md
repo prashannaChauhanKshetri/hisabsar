@@ -610,3 +610,55 @@ classDiagram
     ReportsSelectors ..> PartiesSelectors : credit_totals for Home
     CashbookSelectors ..> CustomerPayment : credit received at Day close
 ```
+
+## Reports (Phase 2A Home and 2E, built)
+
+The `reports` app has no tables: selectors read the other apps, and `exports` writes the Excel file.
+Every report counts with the same pieces as Home (`item_flows`, `in_stock`, `slow_levels`), so the
+figures agree.
+
+```mermaid
+classDiagram
+    direction LR
+    class ReportsSelectors {
+        <<package reports/selectors>>
+        +dashboard(tenant, first, last, show_cost, show_credit) Dashboard  «home.py»
+        +item_flows(tenant, start, end) dict~key, Flow~  «flows.py»
+        +sales_summary(tenant, first, last, by, calendar) Table~SalesRow~  «tables.py»
+        +payments(tenant, first, last, by, calendar) Table~PaymentsRow~
+        +items(tenant, first, last, group, show_cost) Table~ItemsRow~
+        +in_stock(tenant) QuerySet~StockLevel~  «stock.py»
+        +slow_levels(tenant, since) QuerySet~StockLevel~
+        +slow_movers(tenant, days, show_cost) SlowMovers
+        +stock_value(tenant, group) StockValue
+        +purchases(tenant, first, last) Purchases  «purchases.py»
+    }
+    class Flow {
+        +sold_qty, sold_npr
+        +back_qty, back_npr
+        +net_known_npr, cost_npr, no_cost_qty
+        +qty() int
+        +sales_npr() int
+        +profit_npr() int
+    }
+    class Table~Row~ {
+        +rows list~Row~
+        +total Row
+    }
+    class Export {
+        <<reports/exports.py>>
+        +report, tenant, first_day, last_day, by, calendar, language
+        +filename() str
+        +sheet(columns, rows, totals, about) bytes
+    }
+    class Sheet {
+        <<reports/excel.py>>
+        +name, title, lines, columns, rows, totals_label
+    }
+    ReportsSelectors ..> Sale : bills, lines, refunds, returns
+    ReportsSelectors ..> StockLevel : today's stock
+    ReportsSelectors ..> Purchase : supplier bills, payments
+    ReportsSelectors ..> Flow : pieces and money per item
+    ReportsSelectors ..> Table~Row~ : rows and the total
+    Export ..> Sheet : xlsx(sheet) with openpyxl
+```

@@ -20,12 +20,14 @@ writes.
   when it was sold**, so a later change of cost does not rewrite past profit. Items with no cost are
   left out and counted ("2 items have no cost").
 - **Sales by day:** at least the last 7 days, as columns, with a table view for exact figures.
-- **What sells:** top 5 items by pieces (net of returns), and sales by category, size and colour.
+- **What sells:** top 5 items by pieces (less pieces brought back or cancelled in the period, as
+  money is), and sales by category, size and colour.
 - **Busiest hours:** bills by hour of the day.
 - **Running low:** items at or below their low-stock level; **out of stock** as a word, not only a
   colour.
 - **Not selling:** designs in stock with no sale in 30 days. A design added less than 30 days ago is
-  not listed: it has not had its chance yet.
+  not listed: it has not had its chance yet. A cancelled bill sold nothing. Reports → Slow movers
+  gives the whole list, for 30, 60 or 90 days.
 
 The screen refreshes every minute. While another period loads, the last figures stay on screen,
 dimmed, and keep their own comparison label, so a figure is never shown under the wrong heading.
@@ -53,4 +55,4 @@ dimmed, and keep their own comparison label, so a figure is never shown under th
 
 Home after `make sample`: three weeks of bills, the busiest hours around 17:00, two designs that
 never sell (PK-204, PT-302) under *Not selling*. Keys T, Y, W, M switch the period on a computer. In
-code: `backend/apps/reports/selectors.py`, `frontend/src/features/home/`.
+code: `backend/apps/reports/selectors/home.py`, `frontend/src/features/home/`.
