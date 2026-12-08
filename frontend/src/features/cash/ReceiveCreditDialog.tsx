@@ -4,6 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { useCustomersDetail } from '@/api/hisabsar';
 import { hs } from '@/app/tokens';
 import { useTouchMode } from '@/app/touch-mode';
 import { CustomerPicker, type PickedCustomer } from '@/components/ui/CustomerPicker';
@@ -59,7 +60,16 @@ function Amount({ customer, registerId, onSave, onClose, onChange }: AmountProps
   const { t } = useTranslation();
   const touch = useTouchMode();
   const phone = useMediaQuery('(max-width: 36em)');
-  const owed = useLiveQuery(() => owedHere(deviceDb, customer.id), [customer.id]);
+  // Online, the server's figure: the device's copy can lag a sync by a few seconds. Offline, or for
+  // a customer the server does not know yet, the device's own.
+  const server = useCustomersDetail(customer.id, {
+    query: { retry: false, staleTime: 0, gcTime: 0 },
+  });
+  const serverNpr = server.data?.balanceNpr;
+  const owed = useLiveQuery(
+    () => (server.isPending ? undefined : owedHere(deviceDb, customer.id, serverNpr)),
+    [customer.id, server.isPending, serverNpr],
+  );
   // Undefined until typed in: until then, what they owe.
   const [amount, setAmount] = useState<number | null | undefined>(undefined);
   const [method, setMethod] = useState<'CASH' | 'QR'>('CASH');

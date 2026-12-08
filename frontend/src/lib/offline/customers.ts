@@ -74,11 +74,16 @@ export async function findCustomers(db: DeviceDb, typed: string): Promise<SyncCu
 /**
  * What a customer owes as this counter knows it: the server's figure from the last pull, plus the
  * credit on bills made here and not sent yet, less payments received here and not sent yet (as
- * stock is shown, plan §3).
+ * stock is shown, plan §3). `serverNpr`, when the server was just asked, replaces the pulled figure,
+ * which can be a few seconds behind.
  */
-export async function owedHere(db: DeviceDb, customerId: string): Promise<number> {
+export async function owedHere(
+  db: DeviceDb,
+  customerId: string,
+  serverNpr?: number,
+): Promise<number> {
   const customer = await db.customers.get(customerId);
-  let owed = customer?.balanceNpr ?? 0;
+  let owed = serverNpr ?? customer?.balanceNpr ?? 0;
   await db.outbox.each((bill) => {
     if (bill.status !== 'pending' || bill.sale.customerId !== customerId) return;
     for (const payment of bill.sale.payments) {
