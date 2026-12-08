@@ -6,6 +6,7 @@ from apps.accounts import permission_codes
 from apps.accounts.models import Membership, Role, User
 from apps.catalog.models import Category, OptionValue
 from apps.inventory.models import StockAdjustment, StockCount, StockMovement
+from apps.purchasing.models import Purchase, Supplier
 from apps.tenancy.context import tenant_context
 from apps.tenancy.models import Outlet, Register, Tenant
 
@@ -70,3 +71,11 @@ def test_the_sample_trade_tells_each_items_story_in_order() -> None:
         assert set(first_kind.values()) == {"OPENING"}
         assert StockAdjustment.objects.for_tenant(femina).get().note == "Stain on the front"
         assert StockCount.objects.for_tenant(femina).get().note == "Pathani shelf"
+        purchases = Purchase.objects.for_tenant(femina)
+        assert purchases.count() == 5
+        cancelled = purchases.get(status="CANCELLED")
+        assert cancelled.cancel_reason == "Entered the wrong design"
+        assert purchases.filter(ref_no=cancelled.ref_no, status="POSTED").exists()
+        owed = {s.name: s.balance_npr for s in Supplier.objects.for_tenant(femina)}
+        assert owed["Kathmandu Kurtha Wholesale"] > 0  # on credit, part paid since
+        assert owed["Surat Kapada Bhandar"] > 0  # one bill part paid

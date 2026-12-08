@@ -4,7 +4,8 @@ Femina sells kurtha only (owner, 2026-12-08). This adds kurtha designs in sizes 
 stock, three weeks of bills on Counter 1 (cash, QR, split, discounts), a closed day for each past
 day (one short by NPR 50), and today: both counters open, a return, a cancelled bill and an
 exchange. Today's days are left open, so closing them can be tried by hand. Two designs never sell,
-so Home has slow movers to show.
+so Home has slow movers to show. Two suppliers sold the shop more pieces during the month: bills
+paid, part paid and on credit, one entered wrongly and cancelled, and a payment of dues.
 
 Everything goes through the same services as the app, with the clock set back for past days, so
 the figures agree everywhere. Run `seed_demo` first. Runs once: a shop that already has the sample
@@ -34,8 +35,20 @@ from apps.catalog.services import ProductInput, VariantInput, create_product, up
 from apps.core.bsdate import NEPAL, fiscal_year_of
 from apps.inventory.models import StockAdjustment, StockLevel
 from apps.inventory.services import AdjustmentIn, CountedIn, adjust_stock, post_count
+from apps.purchasing.models import PaymentMethod
+from apps.purchasing.services import (
+    PaymentIn as SupplierPaymentIn,
+)
+from apps.purchasing.services import (
+    PurchaseIn,
+    PurchaseLineIn,
+    cancel_purchase,
+    create_supplier,
+    pay_supplier,
+    post_purchase,
+)
 from apps.sales.models import BillSequence, Payment, Sale, SaleLine
-from apps.sales.pricing import Discount, LineInput, compute_bill
+from apps.sales.pricing import Discount, LineInput, compute_bill, half_up
 from apps.sales.services import (
     ExchangeIn,
     LineIn,
@@ -203,6 +216,19 @@ FLOAT_NPR = 3000
 SHORT_DAY = 3  # days ago: the count was NPR 50 short
 DAMAGED_DAY = 12  # days ago: a stained piece taken out of stock
 COUNT_DAY = 6  # days ago: the Pathani shelf counted before opening
+# (name, phone, address, PAN)
+SUPPLIERS = [
+    ("Surat Kapada Bhandar", "9858021234", "Dhamboji, Nepalgunj", "301234567"),
+    ("Kathmandu Kurtha Wholesale", "014256789", "Newroad, Kathmandu", "609876543"),
+]
+# days ago: (supplier, bill no., design, pieces per size and colour, paid: "all" / "part" / "none")
+PURCHASES = {
+    18: (0, "SK-2231", "IK-101", 4, "all"),
+    10: (1, "KKW-0488", "PT-301", 3, "none"),
+    7: (0, "SK-2290", "IK-103", 5, "part"),
+    5: (1, "KKW-0501", "IK-102", 2, "none"),  # entered wrongly, cancelled, entered again
+}
+PAID_DUES_DAY = 2  # days ago: part of what is owed to Kathmandu paid by bank
 
 
 class Command(BaseCommand):
@@ -256,6 +282,7 @@ class Sample:
         now = timezone.now().astimezone(NEPAL)
         today = now.date()
         self.catalog(at(today - timedelta(days=CATALOG_DAYS), 9, 0))
+        self.suppliers(at(today - timedelta(days=CATALOG_DAYS), 9, 5))
         for days_ago in range(PAST_DAYS, 0, -1):
             self.past_day(today - timedelta(days=days_ago), days_ago)
         self.today(now)
@@ -313,6 +340,10 @@ class Sample:
     # --- days ---
 
     def past_day(self, day: date, days_ago: int) -> None:
+        if days_ago in PURCHASES:
+            self.buy(day, *PURCHASES[days_ago], wrong_first=days_ago == 5)
+        if days_ago == PAID_DUES_DAY:
+            self.pay_dues(at(day, 18, 30))
         if days_ago == COUNT_DAY:
             self.count_shelf(at(day, 9, 40), "PT-301", "Pathani shelf")
         session = self.open_day(self.r1, at(day, 10, 0))
@@ -362,6 +393,103 @@ class Sample:
             )
         self.stock.update(counted)
         self.say(f"  {when.date()}: {code} shelf counted")
+
+    # --- suppliers and purchases (2C) ---
+
+    def suppliers(self, when: datetime) -> None:
+        with clock(when):
+            self.sellers = [
+                create_supplier(
+                    tenant=self.tenant,
+                    user=self.user,
+                    fields={"name": name, "phone": phone, "address": address, "pan_no": pan},
+                )
+                for name, phone, address, pan in SUPPLIERS
+            ]
+
+    def buy(
+        self,
+        day: date,
+        seller: int,
+        ref_no: str,
+        code: str,
+        each: int,
+        paid: str,
+        wrong_first: bool,
+    ) -> None:
+        """A supplier's bill for more of `code`, a little dearer than before (latest cost, Q3)."""
+        shelf = [v for v in self.variants if v.product.code == code]
+        lines = [
+            PurchaseLineIn(v, each, int(round((v.cost_npr or 0) * 1.04, -1))) for v in shelf[:4]
+        ]
+        with_vat = seller == 0  # the Surat wholesaler's bills show VAT
+        total = sum(
+            line.qty * line.unit_cost_npr
+            + (
+                half_up(line.qty * line.unit_cost_npr * self.settings.vat_rate_bp, 10_000)
+                if with_vat
+                else 0
+            )
+            for line in lines
+        )
+        paid_npr = {"all": total, "part": total // 2 // 1000 * 1000, "none": 0}[paid]
+        if wrong_first:
+            wrong = [v for v in self.variants if v.product.code == "IK-101"][:2]
+            with clock(at(day, 9, 20)):
+                entered = post_purchase(
+                    tenant=self.tenant,
+                    user=self.user,
+                    data=self.purchase_in(
+                        seller, ref_no, day, [PurchaseLineIn(v, each, 1500) for v in wrong], 0
+                    ),
+                )
+            with clock(at(day, 9, 25)):
+                cancel_purchase(
+                    tenant=self.tenant,
+                    user=self.user,
+                    purchase_id=entered.pk,
+                    reason="Entered the wrong design",
+                )
+        with clock(at(day, 9, 30)):
+            post_purchase(
+                tenant=self.tenant,
+                user=self.user,
+                data=self.purchase_in(seller, ref_no, day, lines, paid_npr),
+            )
+        for line in lines:
+            self.stock[line.variant.pk] = self.stock.get(line.variant.pk, 0) + line.qty
+            line.variant.refresh_from_db()
+        self.say(f"  {day}: bill {ref_no} bought, {sum(line.qty for line in lines)} pieces")
+
+    def purchase_in(
+        self, seller: int, ref_no: str, day: date, lines: list[PurchaseLineIn], paid_npr: int
+    ) -> PurchaseIn:
+        return PurchaseIn(
+            client_uuid=UUID(str(uuid7())),
+            supplier_id=self.sellers[seller].pk,
+            ref_no=ref_no,
+            billed_on=day,
+            with_vat=seller == 0,  # the Surat wholesaler's bills show VAT
+            lines=lines,
+            paid_npr=paid_npr,
+            paid_by=PaymentMethod.BANK if paid_npr else None,
+            note="",
+        )
+
+    def pay_dues(self, when: datetime) -> None:
+        with clock(when):
+            pay_supplier(
+                tenant=self.tenant,
+                user=self.user,
+                data=SupplierPaymentIn(
+                    client_uuid=UUID(str(uuid7())),
+                    supplier_id=self.sellers[1].pk,
+                    amount_npr=10_000,
+                    method=PaymentMethod.BANK,
+                    paid_on=when.date(),
+                    note="Cheque 004512",
+                ),
+            )
 
     def today(self, now: datetime) -> None:
         t0 = now - timedelta(hours=3)
