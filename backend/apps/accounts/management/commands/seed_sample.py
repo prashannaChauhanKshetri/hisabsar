@@ -5,7 +5,9 @@ stock, three weeks of bills on Counter 1 (cash, QR, split, discounts), a closed 
 day (one short by NPR 50), and today: both counters open, a return, a cancelled bill and an
 exchange. Today's days are left open, so closing them can be tried by hand. Two designs never sell,
 so Home has slow movers to show. Two suppliers sold the shop more pieces during the month: bills
-paid, part paid and on credit, one entered wrongly and cancelled, and a payment of dues.
+paid, part paid and on credit, one entered wrongly and cancelled, and a payment of dues. Six
+customers buy, some on credit (one bill five weeks old, so overdue), one brings a piece back from a
+credit bill, and some pay back in cash or by QR at the counter, one of them today.
 
 Everything goes through the same services as the app, with the clock set back for past days, so
 the figures agree everywhere. Run `seed_demo` first. Runs once: a shop that already has the sample
@@ -35,6 +37,8 @@ from apps.catalog.services import ProductInput, VariantInput, create_product, up
 from apps.core.bsdate import NEPAL, fiscal_year_of
 from apps.inventory.models import StockAdjustment, StockLevel
 from apps.inventory.services import AdjustmentIn, CountedIn, adjust_stock, post_count
+from apps.parties.models import Customer
+from apps.parties.services import ReceiveIn, create_customer, receive_payment
 from apps.purchasing.models import PaymentMethod
 from apps.purchasing.services import (
     PaymentIn as SupplierPaymentIn,
@@ -229,6 +233,23 @@ PURCHASES = {
     5: (1, "KKW-0501", "IK-102", 2, "none"),  # entered wrongly, cancelled, entered again
 }
 PAID_DUES_DAY = 2  # days ago: part of what is owed to Kathmandu paid by bank
+# Made-up customers (2D): (name, phone, address)
+CUSTOMERS = [
+    ("Sita Sharma", "9801234501", "Dhamboji, Nepalgunj"),
+    ("Gita Thapa", "9801234502", "Birendranagar Chowk, Nepalgunj"),
+    ("Kamala Khatri", "9801234503", "Kohalpur"),
+    ("Anita Chaudhary", "9801234504", "Bageshwori, Nepalgunj"),
+    ("Shabana Ansari", "9801234505", "Gharbaritol, Nepalgunj"),
+    ("Rekha Tharu", "9801234506", ""),
+]
+OVERDUE_DAYS_AGO = 35  # Kamala's bill: past the shop's 30 days, so overdue (Q13)
+# days ago: (customer, paid now in cash); the rest of the bill on credit
+CREDIT_BILLS = {18: (0, 1000), 14: (1, 0), 10: (3, 0), 7: (4, 500)}
+NAMED_BILLS = {16: 5, 11: 5}  # days ago: a customer named on a bill paid in full
+RETURN_FROM_CREDIT_DAY = 5  # days ago: Sita brings one piece back from her credit bill
+# days ago: (customer, amount, method); 0 is today
+PAID_BACK = {9: (3, None, PaymentMethod.QR), 3: (4, 1000, PaymentMethod.CASH)}
+PAID_TODAY = (1, 1500)  # Gita pays part of what she owes, in cash
 
 
 class Command(BaseCommand):
@@ -277,12 +298,16 @@ class Sample:
         self.settings = shop_settings(tenant)
         self.stock: dict[UUID, int] = {}
         self.variants: list[Variant] = []
+        self.customers: list[Customer] = []
+        self.credit_bills: dict[int, Sale] = {}  # days ago: the bill
 
     def run(self) -> None:
         now = timezone.now().astimezone(NEPAL)
         today = now.date()
         self.catalog(at(today - timedelta(days=CATALOG_DAYS), 9, 0))
         self.suppliers(at(today - timedelta(days=CATALOG_DAYS), 9, 5))
+        self.add_customers(at(today - timedelta(days=CATALOG_DAYS), 9, 10))
+        self.overdue_day(today - timedelta(days=OVERDUE_DAYS_AGO))
         for days_ago in range(PAST_DAYS, 0, -1):
             self.past_day(today - timedelta(days=days_ago), days_ago)
         self.today(now)
@@ -357,6 +382,7 @@ class Sample:
         minutes = sorted(int(self.rng.triangular(30, 9 * 60 + 30, 7 * 60)) for _ in range(bills))
         for minute in minutes:
             self.sell(self.r1, at(day, 10, 0) + timedelta(minutes=minute))
+        self.customers_on(day, days_ago)
         self.close(session, at(day, 20, 0), short=50 if days_ago == SHORT_DAY else 0)
         self.say(f"  {day}: {bills} bills, day closed")
 
@@ -523,8 +549,11 @@ class Sample:
                 reason="Customer changed her mind",
             )
         self.exchange(three_days_ago[0], t0 + timedelta(minutes=165))
+        who, amount = PAID_TODAY
+        self.receive(self.customers[who], amount, PaymentMethod.CASH, t0 + timedelta(minutes=170))
         self.say(
-            f"  today: {len(self.bills_on(now.date()))} bills, a return, a cancel, an exchange"
+            f"  today: {len(self.bills_on(now.date()))} bills, a return, a cancel, an exchange,"
+            " credit received"
         )
         self.say("  Counter 1 and Counter 2 are open: close them from Cash & Day close")
 
@@ -584,7 +613,13 @@ class Sample:
 
     # --- bills ---
 
-    def sell(self, register: Register, when: datetime) -> Sale:
+    def sell(
+        self,
+        register: Register,
+        when: datetime,
+        pay: Any = None,
+        customer: Customer | None = None,
+    ) -> Sale:
         in_stock = [
             v for v in self.variants if self.stock.get(v.pk, 0) > 0 and v.product.code not in UNSOLD
         ]
@@ -600,7 +635,9 @@ class Sample:
         bill_discount = (
             Discount("npr", 100) if subtotal > 4000 and self.rng.random() < 0.3 else None
         )
-        return self.push_sale(register, when, lines, bill_discount, self.payments)
+        return self.push_sale(
+            register, when, lines, bill_discount, pay or self.payments, customer=customer
+        )
 
     def payments(self, total: int) -> list[PaymentIn]:
         roll = self.rng.random()
@@ -622,6 +659,7 @@ class Sample:
         bill_discount: Discount | None,
         pay: Any,
         exchange: ExchangeIn | None = None,
+        customer: Customer | None = None,
     ) -> Sale:
         amounts = compute_bill(
             [LineInput(line.unit_price_npr, line.qty, line.discount) for line in lines],
@@ -651,10 +689,16 @@ class Sample:
                 amounts.subtotal_npr, amounts.discount_npr, amounts.vat_npr, amounts.total_npr
             ),
             exchange=exchange,
+            customer_id=customer.pk if customer else None,
         )
         with clock(when):
             [result] = push_sales(
-                tenant=self.tenant, user=self.user, register=register, sales=[data], may_return=True
+                tenant=self.tenant,
+                user=self.user,
+                register=register,
+                sales=[data],
+                may_return=True,
+                may_give_credit=True,
             )
         if result.status != "saved" or result.sale is None:
             raise CommandError(f"Bill {data.bill_no} not saved: {result.code}")
@@ -687,6 +731,78 @@ class Sample:
             pay,
             ExchangeIn(old.pk, [ReturnLineIn(back.pk, 1, damaged=False)], Payment.Method.CASH),
         )
+
+    # --- customers and credit (2D) ---
+
+    def add_customers(self, when: datetime) -> None:
+        with clock(when):
+            self.customers = [
+                create_customer(
+                    tenant=self.tenant,
+                    user=self.user,
+                    fields={"name": name, "phone": phone, "address": address},
+                )
+                for name, phone, address in CUSTOMERS
+            ]
+        self.say(f"  {len(self.customers)} customers")
+
+    def overdue_day(self, day: date) -> None:
+        """Five weeks ago: one day, one bill, left wholly on credit and never paid."""
+        session = self.open_day(self.r1, at(day, 10, 0))
+        self.sell(self.r1, at(day, 13, 20), self.on_credit(0), self.customers[2])
+        self.close(session, at(day, 20, 0), short=0)
+        self.say(f"  {day}: a bill on credit, still owed")
+
+    def customers_on(self, day: date, days_ago: int) -> None:
+        """During a past day's opening hours, after its other bills."""
+        if days_ago in CREDIT_BILLS:
+            who, paid_now = CREDIT_BILLS[days_ago]
+            self.credit_bills[days_ago] = self.sell(
+                self.r1, at(day, 19, 42), self.on_credit(paid_now), self.customers[who]
+            )
+        if days_ago in NAMED_BILLS:
+            self.sell(self.r1, at(day, 19, 46), None, self.customers[NAMED_BILLS[days_ago]])
+        if days_ago == RETURN_FROM_CREDIT_DAY:
+            sale = self.credit_bills[max(CREDIT_BILLS)]
+            with clock(at(day, 19, 50)):
+                return_items(
+                    tenant=self.tenant,
+                    user=self.user,
+                    sale_id=sale.pk,
+                    client_uuid=UUID(str(uuid7())),
+                    lines=[ReturnLineIn(self.first_line(sale).pk, 1, damaged=False)],
+                    refund_method=Payment.Method.CASH,
+                )
+        if days_ago in PAID_BACK:
+            who, amount, method = PAID_BACK[days_ago]
+            self.receive(self.customers[who], amount, method, at(day, 19, 54))
+
+    def on_credit(self, paid_now: int) -> Any:
+        def pay(total: int) -> list[PaymentIn]:
+            cash = min(paid_now, total - 1)
+            credit = [PaymentIn(Payment.Method.CREDIT, total - cash)]
+            return [PaymentIn(Payment.Method.CASH, cash, cash), *credit] if cash else credit
+
+        return pay
+
+    def receive(self, customer: Customer, amount: int | None, method: str, when: datetime) -> None:
+        """`amount` None: all they owe. Never more than they owe."""
+        customer.refresh_from_db()
+        amount = min(amount or customer.balance_npr, customer.balance_npr)
+        with clock(when):
+            receive_payment(
+                tenant=self.tenant,
+                user=self.user,
+                data=ReceiveIn(
+                    client_uuid=UUID(str(uuid7())),
+                    customer_id=customer.pk,
+                    amount_npr=amount,
+                    method=method,
+                    register=self.r1,
+                    received_at=when,
+                    note="",
+                ),
+            )
 
     def bills_on(self, day: date) -> list[Sale]:
         return list(

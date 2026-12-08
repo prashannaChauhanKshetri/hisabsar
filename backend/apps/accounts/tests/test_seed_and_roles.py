@@ -6,6 +6,8 @@ from apps.accounts import permission_codes
 from apps.accounts.models import Membership, Role, User
 from apps.catalog.models import Category, OptionValue
 from apps.inventory.models import StockAdjustment, StockCount, StockMovement
+from apps.parties.models import CustomerLedgerEntry
+from apps.parties.selectors import customers
 from apps.purchasing.models import Purchase, Supplier
 from apps.tenancy.context import tenant_context
 from apps.tenancy.models import Outlet, Register, Tenant
@@ -79,3 +81,22 @@ def test_the_sample_trade_tells_each_items_story_in_order() -> None:
         owed = {s.name: s.balance_npr for s in Supplier.objects.for_tenant(femina)}
         assert owed["Kathmandu Kurtha Wholesale"] > 0  # on credit, part paid since
         assert owed["Surat Kapada Bhandar"] > 0  # one bill part paid
+        # Customers (2D): one overdue, some still owing, some paid up; every balance agrees
+        # with the customer's statement.
+        found = {c.name: c for c in customers(femina)}
+        assert len(found) == 6
+        overdue = [n for n, c in found.items() if getattr(c, "overdue_npr", 0) > 0]  # annotated
+        assert overdue == ["Kamala Khatri"]
+        assert found["Anita Chaudhary"].balance_npr == 0  # paid it all back by QR
+        assert found["Rekha Tharu"].balance_npr == 0  # never on credit
+        assert found["Gita Thapa"].balance_npr > 0  # paid part today
+        kinds = set(CustomerLedgerEntry.objects.for_tenant(femina).values_list("kind", flat=True))
+        assert kinds == {"CREDIT", "RETURN", "PAYMENT"}
+        for c in found.values():
+            last = (
+                CustomerLedgerEntry.objects.for_tenant(femina)
+                .filter(customer=c)
+                .order_by("-created_at", "-id")
+                .first()
+            )
+            assert (last.balance_after_npr if last else 0) == c.balance_npr, c.name
