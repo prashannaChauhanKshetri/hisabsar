@@ -22,6 +22,7 @@ from apps.tenancy.models import Tenant
 
 BEST_SELLERS = 5
 LOW_STOCK = 6
+TREND_DAYS = 7  # at least: one day alone says nothing about a trend
 RECENT_BILLS = 5
 
 
@@ -74,7 +75,7 @@ class Dashboard:
     last_day: date
     totals: Totals
     previous: Totals  # the same number of days just before, to compare
-    trend: list[DayPoint]
+    trend: list[DayPoint]  # the period, or the 7 days ending on its last day if shorter
     best_sellers: list[BestSeller]
     low_stock: list[LowStock]
     low_stock_count: int
@@ -90,7 +91,7 @@ def dashboard(tenant: Tenant, first_day: date, last_day: date) -> Dashboard:
         last_day=last_day,
         totals=totals(tenant, first_day, last_day),
         previous=totals(tenant, before_last - timedelta(days=days - 1), before_last),
-        trend=_trend(tenant, first_day, last_day),
+        trend=_trend(tenant, min(first_day, last_day - timedelta(days=TREND_DAYS - 1)), last_day),
         best_sellers=_best_sellers(tenant, first_day, last_day),
         low_stock=_low_stock_rows(list(low[:LOW_STOCK])),
         low_stock_count=low.count(),

@@ -1787,7 +1787,8 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/DayPoint'
-          description: Every day of the period, oldest first
+          description: Every day of the period (at least the 7 ending on its last
+            day), oldest first
         bestSellers:
           type: array
           items:

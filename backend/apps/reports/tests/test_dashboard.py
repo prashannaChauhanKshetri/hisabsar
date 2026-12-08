@@ -69,7 +69,10 @@ def test_sales_cash_qr_bills_and_the_average_bill(shops: Any) -> None:
         "qrNpr": 1000,
         "givenBackNpr": 0,
     }
-    assert home["trend"] == [{"day": str(today()), "salesNpr": 3450, "bills": 2}]
+    # One day alone says nothing: the trend shows the 7 days ending today.
+    assert len(home["trend"]) == 7
+    assert home["trend"][-1] == {"day": str(today()), "salesNpr": 3450, "bills": 2}
+    assert {p["salesNpr"] for p in home["trend"][:-1]} == {0}
     assert [(s["size"], s["qty"], s["salesNpr"]) for s in home["bestSellers"]] == [
         ("M", 1, 2450),
         ("L", 1, 1000),
@@ -111,7 +114,7 @@ def test_cancelled_and_returned_items_are_taken_off(shops: Any) -> None:
         "qrNpr": 0,
         "givenBackNpr": 4900,
     }
-    assert home["trend"][0]["salesNpr"] == 0
+    assert home["trend"][-1]["salesNpr"] == 0
     assert home["bestSellers"] == []
     assert [b["status"] for b in home["recentBills"]] == ["COMPLETED", "CANCELLED"]
 
@@ -125,7 +128,8 @@ def test_a_cancel_today_of_an_earlier_bill_lowers_today_like_the_drawer(shops: A
 
     home = dashboard(browser, today() - timedelta(days=2), today())
     assert home["totals"]["salesNpr"] == 0
-    assert [(p["salesNpr"], p["bills"]) for p in home["trend"]] == [(2450, 0), (0, 0), (-2450, 0)]
+    trend = [(p["salesNpr"], p["bills"]) for p in home["trend"]][-3:]
+    assert trend == [(2450, 0), (0, 0), (-2450, 0)]
 
 
 def test_the_period_before_is_the_same_number_of_days(shops: Any) -> None:

@@ -17,7 +17,7 @@ export interface Dashboard {
   totals: Totals;
   /** The same number of days just before, to compare */
   previous: Totals;
-  /** Every day of the period, oldest first */
+  /** Every day of the period (at least the 7 ending on its last day), oldest first */
   trend: DayPoint[];
   bestSellers: BestSeller[];
   /** The lowest first */

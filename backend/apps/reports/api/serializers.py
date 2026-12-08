@@ -76,7 +76,10 @@ class DashboardSerializer(serializers.Serializer[Any]):
     lastDay = serializers.DateField(source="last_day")
     totals = TotalsSerializer()
     previous = TotalsSerializer(help_text="The same number of days just before, to compare")
-    trend = DayPointSerializer(many=True, help_text="Every day of the period, oldest first")
+    trend = DayPointSerializer(
+        many=True,
+        help_text="Every day of the period (at least the 7 ending on its last day), oldest first",
+    )
     bestSellers = BestSellerSerializer(source="best_sellers", many=True)
     lowStock = LowStockSerializer(source="low_stock", many=True, help_text="The lowest first")
     lowStockCount = serializers.IntegerField(source="low_stock_count")
