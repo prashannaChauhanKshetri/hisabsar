@@ -30,4 +30,10 @@ urlpatterns = [
         views.StockValueExportView.as_view(),
         name="reports-stock-value-export",
     ),
+    path("reports/purchases", views.PurchasesView.as_view(), name="reports-purchases"),
+    path(
+        "reports/purchases:export",
+        views.PurchasesExportView.as_view(),
+        name="reports-purchases-export",
+    ),
 ]

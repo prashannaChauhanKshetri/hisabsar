@@ -346,3 +346,30 @@ class StockRowSerializer(serializers.Serializer[Any]):
 class StockValueSerializer(serializers.Serializer[Any]):
     rows = StockRowSerializer(many=True, help_text="Most value at cost first")
     total = StockRowSerializer()
+
+
+class PurchasesExportQuerySerializer(DashboardQuerySerializer, FileQuerySerializer):
+    pass
+
+
+class PurchasesRowSerializer(serializers.Serializer[Any]):
+    key = serializers.CharField(help_text="The supplier's id; empty for the total")
+    name = serializers.CharField()
+    purchases = serializers.IntegerField(
+        help_text="Supplier bills dated in the period, not cancelled"
+    )
+    pieces = serializers.IntegerField()
+    subtotalNpr = serializers.IntegerField(source="subtotal_npr", help_text="Before VAT")
+    vatNpr = serializers.IntegerField(source="vat_npr")
+    totalNpr = serializers.IntegerField(source="total_npr")
+    paidNpr = serializers.IntegerField(
+        source="paid_npr", help_text="Paid in the period, not reversed"
+    )
+    owedNpr = serializers.IntegerField(
+        source="owed_npr", help_text="Owed now; below 0 when the supplier owes the shop"
+    )
+
+
+class PurchasesSerializer(serializers.Serializer[Any]):
+    rows = PurchasesRowSerializer(many=True, help_text="Most bought first")
+    total = PurchasesRowSerializer()

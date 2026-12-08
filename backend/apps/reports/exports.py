@@ -15,6 +15,7 @@ from apps.core.bsdate import NEPAL, day_label, month_label, to_bs
 from apps.tenancy.models import Tenant
 
 from .excel import Column, Kind, Sheet, xlsx
+from .selectors.purchases import Purchases
 from .selectors.stock import SlowMovers, SlowRow, StockGroup, StockPart, StockRow, StockValue
 from .selectors.tables import By, Calendar, Group, ItemsRow, PaymentsRow, SalesRow
 
@@ -37,6 +38,15 @@ WORDS: dict[str, tuple[str, str]] = {
     "profit": ("Profit", "नाफा"),
     "no_cost": ("Pieces with no cost", "लागत नभएका थान"),
     "none": ("None", "छैन"),
+    "purchases": ("Purchases by supplier", "सप्लायरअनुसार खरिद"),
+    "supplier": ("Supplier", "सप्लायर"),
+    "bills_in": ("Purchases", "खरिद"),
+    "pieces": ("Pieces", "थान"),
+    "before_vat": ("Before VAT", "भ्याटअघि"),
+    "vat_amount": ("VAT", "भ्याट"),
+    "purchase_total": ("Total", "जम्मा"),
+    "paid": ("Paid in the period", "अवधिमा तिरेको"),
+    "owed": ("Owed now", "अहिले तिर्न बाँकी"),
     "slow-movers": ("Slow movers", "ढिलो बिक्ने सामान"),
     "stock-value": ("Stock value", "स्टकको मूल्य"),
     "on_hand": ("Pieces in stock", "स्टकमा थान"),
@@ -333,3 +343,21 @@ def stock_value(export: Export, found: StockValue, group: StockGroup) -> bytes:
 
     about = e.word("as_on", day=day_label(e.first_day, e.calendar, e.language))
     return e.sheet(columns, [cells(r) for r in found.rows], about=about)
+
+
+def purchases(export: Export, found: Purchases) -> bytes:
+    e = export
+    keys = ("subtotal", "vat", "total", "paid", "owed")
+    words = ("before_vat", "vat_amount", "purchase_total", "paid", "owed")
+    return e.sheet(
+        [
+            Column(e.word("supplier"), "text", width=28),
+            e.column("bills_in", "count"),
+            e.column("pieces", "count"),
+            *(e.column(w, "money") for w in words),
+        ],
+        [
+            [r.name, r.purchases, r.pieces, *(getattr(r, f"{k}_npr") for k in keys)]
+            for r in found.rows
+        ],
+    )

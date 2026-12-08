@@ -16,7 +16,7 @@ from apps.core.schema import problems
 from apps.tenancy.models import Tenant
 
 from .. import exports, selectors
-from ..selectors import stock, tables
+from ..selectors import purchases, stock, tables
 from .serializers import (
     DashboardQuerySerializer,
     DashboardSerializer,
@@ -26,6 +26,8 @@ from .serializers import (
     ItemsSerializer,
     PaymentMethodsSerializer,
     PeriodQuerySerializer,
+    PurchasesExportQuerySerializer,
+    PurchasesSerializer,
     SalesSummarySerializer,
     SlowMoversExportQuerySerializer,
     SlowMoversQuerySerializer,
@@ -313,3 +315,44 @@ class StockValueExportView(APIView):
         return _excel(
             e, exports.stock_value(e, stock.stock_value(e.tenant, q["group"]), q["group"])
         )
+
+
+class PurchasesView(APIView):
+    """R6: per supplier, purchases dated in the period, what was paid in it, and what is owed now.
+    Purchase amounts are cost prices: only for those who may see them."""
+
+    permission_classes = (HasPerm(REPORTS_VIEW), HasPerm(COST_PRICE_VIEW))
+
+    @extend_schema(
+        operation_id="reportsPurchases",
+        tags=["reports"],
+        parameters=[DashboardQuerySerializer],
+        responses={200: PurchasesSerializer, **problems(400, 403)},
+    )
+    def get(self, request: Request) -> Response:
+        q = _query(request, DashboardQuerySerializer)
+        found = purchases.purchases(
+            request.tenant,  # type: ignore[attr-defined]
+            q["firstDay"],
+            q["lastDay"],
+        )
+        return Response(PurchasesSerializer(found).data)
+
+
+class PurchasesExportView(APIView):
+    permission_classes = (HasPerm(REPORTS_VIEW), HasPerm(COST_PRICE_VIEW))
+
+    @_file_schema("reportsPurchasesExport", PurchasesExportQuerySerializer)
+    def get(self, request: Request) -> HttpResponse:
+        q = _query(request, PurchasesExportQuerySerializer)
+        e = exports.Export(
+            report="purchases",
+            tenant=request.tenant,  # type: ignore[attr-defined]
+            first_day=q["firstDay"],
+            last_day=q["lastDay"],
+            by="day",
+            calendar=q["calendar"],
+            language=q["language"],
+        )
+        found = purchases.purchases(e.tenant, e.first_day, e.last_day)
+        return _excel(e, exports.purchases(e, found))
