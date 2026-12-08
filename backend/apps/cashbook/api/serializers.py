@@ -67,8 +67,19 @@ class DaySummarySerializer(serializers.Serializer[Any]):
     cashInNpr = serializers.IntegerField(source="cash_in_npr")
     cashOutNpr = serializers.IntegerField(source="cash_out_npr")
     expensesNpr = serializers.IntegerField(source="expenses_npr")
+    creditSalesNpr = serializers.IntegerField(
+        source="credit_sales_npr", help_text="Left on credit (less taken off): not in the drawer"
+    )
+    creditReceivedCashNpr = serializers.IntegerField(
+        source="credit_received_cash_npr", help_text="Credit paid back in cash: in the drawer"
+    )
+    creditReceivedQrNpr = serializers.IntegerField(
+        source="credit_received_qr_npr", help_text="Credit paid back by QR"
+    )
     expectedCashNpr = serializers.IntegerField(source="expected_cash_npr")
-    qrNpr = serializers.IntegerField(source="qr_npr", help_text="QR taken less QR given back")
+    qrNpr = serializers.IntegerField(
+        source="qr_npr", help_text="QR taken less QR given back, with credit paid back by QR"
+    )
     bills = serializers.IntegerField()
     lateBills = serializers.IntegerField(
         source="late_bills", help_text="Made before the day began, received during it"

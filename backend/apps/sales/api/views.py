@@ -10,11 +10,19 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.accounts.permission_codes import RETURNS_CREATE, SALES_CANCEL, SALES_CREATE, SETTINGS_EDIT
+from apps.accounts.permission_codes import (
+    CUSTOMERS_MANAGE,
+    RETURNS_CREATE,
+    SALES_CANCEL,
+    SALES_CREATE,
+    SALES_CREDIT,
+    SETTINGS_EDIT,
+)
 from apps.accounts.permissions import HasPerm, has_perm
 from apps.core.pagination import BillCursorPagination
 from apps.core.problems import ProblemError
 from apps.core.schema import problems
+from apps.parties.services import CustomerPushIn, push_customers
 from apps.tenancy.models import Register, Tenant
 
 from .. import selectors, services
@@ -51,6 +59,7 @@ SHOP_WIRE_NAMES = {
     "billPrefix": "bill_prefix",
     "billFooter": "bill_footer",
     "purchaseVatInCost": "purchase_vat_in_cost",
+    "creditOverdueDays": "credit_overdue_days",
 }
 
 
@@ -104,6 +113,7 @@ def _sale_in(raw: dict[str, Any]) -> SaleIn:
             totals["subtotalNpr"], totals["discountNpr"], totals["vatNpr"], totals["totalNpr"]
         ),
         exchange=_exchange_in(raw["exchange"]),
+        customer_id=raw["customerId"],
     )
 
 
@@ -138,14 +148,23 @@ class SyncPushView(APIView):
         data.is_valid(raise_exception=True)
         tenant = _tenant(request)
         register = _register(tenant, data.validated_data["registerId"])
+        customers = push_customers(
+            tenant=tenant,
+            user=request.user,  # type: ignore[arg-type]
+            customers=[CustomerPushIn(**raw) for raw in data.validated_data["customers"]],
+            may_manage=has_perm(request, CUSTOMERS_MANAGE),
+        )
         results = services.push_sales(
             tenant=tenant,
             user=request.user,  # type: ignore[arg-type]
             register=register,
             sales=[_sale_in(raw) for raw in data.validated_data["sales"]],
             may_return=has_perm(request, RETURNS_CREATE),
+            may_give_credit=has_perm(request, SALES_CREDIT),
         )
-        return Response(SyncPushResponseSerializer({"results": results}).data)
+        return Response(
+            SyncPushResponseSerializer({"customers": customers, "results": results}).data
+        )
 
 
 def _shop(tenant: Tenant) -> dict[str, Any]:
@@ -163,6 +182,7 @@ def _shop(tenant: Tenant) -> dict[str, Any]:
         "bill_prefix_locked": selectors.bill_prefix_locked(tenant),
         "bill_footer": settings.bill_footer,
         "purchase_vat_in_cost": settings.purchase_vat_in_cost,
+        "credit_overdue_days": settings.credit_overdue_days,
         "logo_url": logo_url(tenant.logo),
     }
 
@@ -433,6 +453,7 @@ class SyncPullView(APIView):
                     "products": page.products,
                     "variants": page.variants,
                     "stock": page.stock,
+                    "customers": page.customers,
                     "bill_sequences": page.bill_sequences,
                 }
             ).data

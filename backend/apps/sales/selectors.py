@@ -15,6 +15,7 @@ from apps.catalog.models import Category, OptionValue, Product, Variant
 from apps.core.bsdate import nepal_midnight
 from apps.core.problems import ProblemError
 from apps.inventory.models import StockLevel
+from apps.parties.models import Customer
 from apps.tenancy.models import Register, Tenant
 
 from .models import BillSequence, Payment, Refund, Sale, SaleLine, SaleReturn
@@ -53,7 +54,7 @@ def sales(
     """
     qs: QuerySet[Sale] = (
         Sale.objects.for_tenant(tenant)
-        .select_related("created_by")
+        .select_related("created_by", "customer")
         .prefetch_related("payments", "returns")
         .annotate(item_count=Sum("lines__qty"))
     )
@@ -136,6 +137,7 @@ class PullCursor:
     products: Position = _START
     variants: Position = _START
     stock: Position = _START
+    customers: Position = _START  # 2D: a counter's older cursor has none, and starts again
 
     def encode(self) -> str:
         raw = {k: [ts.isoformat(), str(pk)] for k, (ts, pk) in self.__dict__.items()}
@@ -151,6 +153,7 @@ class PullCursor:
             positions = {
                 field.name: (datetime.fromisoformat(raw[field.name][0]), UUID(raw[field.name][1]))
                 for field in fields(cls)
+                if field.name in raw
             }
         except (ValueError, KeyError, TypeError, IndexError):
             raise ProblemError(
@@ -166,6 +169,7 @@ class PullPage:
     products: list[Product]
     variants: list[Variant]
     stock: list[StockLevel]
+    customers: list[Customer]
     bill_sequences: list[BillSequence]
     cursor: PullCursor
     has_more: bool
@@ -201,13 +205,15 @@ def sync_pull(*, tenant: Tenant, register: Register, cursor: PullCursor) -> Pull
         cursor.stock,
         until,
     )
-    pages = (categories, options, products, variants, stock)
+    customers = _changed_since(Customer.objects.for_tenant(tenant), cursor.customers, until)
+    pages = (categories, options, products, variants, stock, customers)
     return PullPage(
         categories=categories,
         options=options,
         products=products,
         variants=variants,
         stock=stock,
+        customers=customers,
         # The device takes the higher of its own counter and this, so a wiped device never
         # reuses a bill number the server has already seen.
         bill_sequences=list(BillSequence.objects.for_tenant(tenant).filter(register=register)),
@@ -217,6 +223,7 @@ def sync_pull(*, tenant: Tenant, register: Register, cursor: PullCursor) -> Pull
             products=_next(products, cursor.products),
             variants=_next(variants, cursor.variants),
             stock=_next(stock, cursor.stock),
+            customers=_next(customers, cursor.customers),
         ),
         has_more=any(len(rows) == PULL_PAGE_SIZE for rows in pages),
     )

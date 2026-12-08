@@ -5,6 +5,7 @@ from typing import Any
 
 from django.db.models import Count, Q, QuerySet, Sum
 
+from apps.parties.models import CustomerPayment, PaymentMethod
 from apps.sales.models import Payment, Refund, Sale
 from apps.tenancy.models import Register, Tenant
 
@@ -21,6 +22,9 @@ class DaySummary:
     cash_in_npr: int
     cash_out_npr: int
     expenses_npr: int
+    credit_sales_npr: int  # left on credit: not money, shown for the record (2D)
+    credit_received_cash_npr: int  # credit paid back in cash at this counter (Q8)
+    credit_received_qr_npr: int  # and by QR, which the merchant app also shows
     bills: int
     late_bills: int  # made before the day began, but reached the server during it
 
@@ -31,6 +35,7 @@ class DaySummary:
             self.float_npr
             + self.cash_sales_npr
             - self.cash_refunds_npr
+            + self.credit_received_cash_npr
             + self.cash_in_npr
             - self.cash_out_npr
             - self.expenses_npr
@@ -39,7 +44,7 @@ class DaySummary:
     @property
     def qr_npr(self) -> int:
         """To compare with the merchant app. Exchange payments are not money (ADR 0015)."""
-        return self.qr_sales_npr - self.qr_refunds_npr
+        return self.qr_sales_npr - self.qr_refunds_npr + self.credit_received_qr_npr
 
 
 def open_day(tenant: Tenant, register: Register) -> CashSession | None:
@@ -115,6 +120,17 @@ def day_summary(tenant: Tenant, session: CashSession) -> DaySummary:
         .values("kind")
         .annotate(total=Sum("amount_npr"))
     }
+    # Credit paid back at this counter. A reversal takes it off only while the day is open: a closed
+    # day never changes (2D §6.4).
+    not_reversed = Q(reversed_at=None)
+    if session.closed_at is not None:
+        not_reversed |= Q(reversed_at__gt=session.closed_at)
+    received = _by_method(
+        CustomerPayment.objects.for_tenant(tenant)
+        .filter(_window(session), not_reversed, register=register)
+        .values("method")
+        .annotate(total=Sum("amount_npr"))
+    )
     bills = (
         Sale.objects.for_tenant(tenant)
         .filter(_window(session), register=register)
@@ -129,6 +145,10 @@ def day_summary(tenant: Tenant, session: CashSession) -> DaySummary:
         cash_in_npr=moved.get(CashMovement.Kind.CASH_IN, 0),
         cash_out_npr=moved.get(CashMovement.Kind.CASH_OUT, 0),
         expenses_npr=moved.get(CashMovement.Kind.EXPENSE, 0),
+        credit_sales_npr=paid.get(Payment.Method.CREDIT, 0)
+        - refunded.get(Payment.Method.CREDIT, 0),
+        credit_received_cash_npr=received.get(PaymentMethod.CASH, 0),
+        credit_received_qr_npr=received.get(PaymentMethod.QR, 0),
         bills=bills["all"],
         late_bills=bills["late"],
     )
