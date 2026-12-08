@@ -18,6 +18,7 @@ const shop: Shop = {
   billPrefix: 'FEM',
   billPrefixLocked: true,
   billFooter: '',
+  purchaseVatInCost: false,
   logoUrl: null,
 };
 

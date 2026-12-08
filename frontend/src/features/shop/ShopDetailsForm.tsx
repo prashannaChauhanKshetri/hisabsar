@@ -6,6 +6,7 @@ import {
   SegmentedControl,
   SimpleGrid,
   Stack,
+  Switch,
   Text,
   Textarea,
   TextInput,
@@ -21,6 +22,7 @@ import { Trans, useTranslation } from 'react-i18next';
 import { useShopUpdate } from '@/api/hisabsar';
 import type { PatchedShopUpdateRequest, Shop } from '@/api/model';
 import { hs } from '@/app/tokens';
+import { useTouchMode } from '@/app/touch-mode';
 import { ErrorAlert } from '@/components/ui/ErrorAlert';
 import { fiscalYearOf } from '@/lib/calendar';
 
@@ -45,6 +47,7 @@ function valuesOf(shop: Shop) {
     vatPercent: shop.vatRateBp / 100,
     billPrefix: shop.billPrefix,
     billFooter: shop.billFooter,
+    purchaseVatInCost: shop.purchaseVatInCost,
   };
 }
 
@@ -61,6 +64,8 @@ export function ShopDetailsForm({ shop, registerCode }: ShopDetailsFormProps) {
   const update = useShopUpdate();
   const detailsId = useId();
   const billsId = useId();
+  const purchasesId = useId();
+  const touch = useTouchMode();
   const phone = useMediaQuery('(max-width: 36em)');
 
   const form = useForm({
@@ -102,6 +107,7 @@ export function ShopDetailsForm({ shop, registerCode }: ShopDetailsFormProps) {
     if (form.isDirty('vatPercent')) data.vatRateBp = Math.round(values.vatPercent * 100);
     if (form.isDirty('billPrefix')) data.billPrefix = values.billPrefix;
     if (form.isDirty('billFooter')) data.billFooter = values.billFooter;
+    if (form.isDirty('purchaseVatInCost')) data.purchaseVatInCost = values.purchaseVatInCost;
     update.mutate(
       { data },
       {
@@ -254,6 +260,18 @@ export function ShopDetailsForm({ shop, registerCode }: ShopDetailsFormProps) {
               {...form.getInputProps('billFooter')}
             />
           </Stack>
+        </Card>
+
+        <Card component="section" aria-labelledby={purchasesId}>
+          <Title order={4} id={purchasesId} mb="md">
+            {t('shop.purchases')}
+          </Title>
+          <Switch
+            size={touch ? 'lg' : 'md'}
+            label={t('shop.vatInCost')}
+            description={t('shop.vatInCostHelp')}
+            {...form.getInputProps('purchaseVatInCost', { type: 'checkbox' })}
+          />
         </Card>
 
         {serverError && <ErrorAlert>{t(`errors.${serverError}`)}</ErrorAlert>}
