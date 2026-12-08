@@ -5,6 +5,7 @@ from django.core.management import call_command
 from apps.accounts import permission_codes
 from apps.accounts.models import Membership, Role, User
 from apps.catalog.models import Category, OptionValue
+from apps.inventory.models import StockAdjustment, StockCount, StockMovement
 from apps.tenancy.context import tenant_context
 from apps.tenancy.models import Outlet, Register, Tenant
 
@@ -50,3 +51,22 @@ def test_roles_accept_only_known_permission_codes() -> None:
 def test_emails_are_one_account_whatever_the_case() -> None:
     User.objects.create_user("Owner@Femina.TEST", "a-long-password", full_name="X")
     assert User.objects.filter(email="owner@femina.test").count() == 1
+
+
+def test_the_sample_trade_tells_each_items_story_in_order() -> None:
+    """`make sample`: opening stock comes first in every item's history, and nothing goes below
+    zero, so the Stock screen's running balance reads true. A correction and a count are there."""
+    call_command("seed_demo", verbosity=0)
+    call_command("seed_sample", verbosity=0)
+    femina = Tenant.objects.get(slug="femina")
+    with tenant_context(femina):
+        balance: dict[object, int] = {}
+        first_kind: dict[object, str] = {}
+        movements = StockMovement.objects.for_tenant(femina).order_by("occurred_at", "id")
+        for m in movements:
+            first_kind.setdefault(m.variant_id, m.kind)
+            balance[m.variant_id] = balance.get(m.variant_id, 0) + m.qty_delta
+            assert balance[m.variant_id] >= 0, f"{m.kind} at {m.occurred_at} goes below zero"
+        assert set(first_kind.values()) == {"OPENING"}
+        assert StockAdjustment.objects.for_tenant(femina).get().note == "Stain on the front"
+        assert StockCount.objects.for_tenant(femina).get().note == "Pathani shelf"

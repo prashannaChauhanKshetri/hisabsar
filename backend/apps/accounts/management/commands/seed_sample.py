@@ -32,7 +32,8 @@ from apps.cashbook.services import CashStepIn, CloseIn, Kind, close_day, push_ca
 from apps.catalog.models import Category, Product, Variant
 from apps.catalog.services import ProductInput, VariantInput, create_product, update_variant
 from apps.core.bsdate import NEPAL, fiscal_year_of
-from apps.inventory.models import StockLevel
+from apps.inventory.models import StockAdjustment, StockLevel
+from apps.inventory.services import AdjustmentIn, CountedIn, adjust_stock, post_count
 from apps.sales.models import BillSequence, Payment, Sale, SaleLine
 from apps.sales.pricing import Discount, LineInput, compute_bill
 from apps.sales.services import (
@@ -200,6 +201,8 @@ CATALOG_DAYS = 45  # designs older than 30 days can be slow movers
 UNSOLD = {"PK-204", "PT-302"}
 FLOAT_NPR = 3000
 SHORT_DAY = 3  # days ago: the count was NPR 50 short
+DAMAGED_DAY = 12  # days ago: a stained piece taken out of stock
+COUNT_DAY = 6  # days ago: the Pathani shelf counted before opening
 
 
 class Command(BaseCommand):
@@ -310,7 +313,11 @@ class Sample:
     # --- days ---
 
     def past_day(self, day: date, days_ago: int) -> None:
+        if days_ago == COUNT_DAY:
+            self.count_shelf(at(day, 9, 40), "PT-301", "Pathani shelf")
         session = self.open_day(self.r1, at(day, 10, 0))
+        if days_ago == DAMAGED_DAY:
+            self.correct(at(day, 10, 15), "IK-103", -1, "Stain on the front")
         self.cash(session, "EXPENSE", 120, "Tea", at(day, 15, 10))
         if days_ago == 4:
             self.cash(session, "CASH_OUT", 1500, "Paid the tailor", at(day, 17, 0))
@@ -321,6 +328,40 @@ class Sample:
             self.sell(self.r1, at(day, 10, 0) + timedelta(minutes=minute))
         self.close(session, at(day, 20, 0), short=50 if days_ago == SHORT_DAY else 0)
         self.say(f"  {day}: {bills} bills, day closed")
+
+    # --- stock corrections and counts (2B) ---
+
+    def correct(self, when: datetime, code: str, qty: int, note: str) -> None:
+        """A damaged piece of `code` taken out of stock."""
+        variant = next(
+            v for v in self.variants if v.product.code == code and self.stock.get(v.pk, 0) > 0
+        )
+        with clock(when):
+            adjust_stock(
+                tenant=self.tenant,
+                user=self.user,
+                data=AdjustmentIn(
+                    UUID(str(uuid7())), variant, qty, StockAdjustment.Reason.DAMAGED, note
+                ),
+            )
+        self.stock[variant.pk] += qty
+
+    def count_shelf(self, when: datetime, code: str, note: str) -> None:
+        """One design's shelf counted: a piece missing, and one found that was put elsewhere."""
+        shelf = [v for v in self.variants if v.product.code == code]
+        counted = {v.pk: self.stock.get(v.pk, 0) for v in shelf}
+        counted[shelf[0].pk] = max(counted[shelf[0].pk] - 1, 0)
+        counted[shelf[-1].pk] += 1
+        with clock(when):
+            post_count(
+                tenant=self.tenant,
+                user=self.user,
+                client_uuid=UUID(str(uuid7())),
+                note=note,
+                lines=[CountedIn(v, counted[v.pk]) for v in shelf],
+            )
+        self.stock.update(counted)
+        self.say(f"  {when.date()}: {code} shelf counted")
 
     def today(self, now: datetime) -> None:
         t0 = now - timedelta(hours=3)

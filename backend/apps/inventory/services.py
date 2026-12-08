@@ -67,7 +67,7 @@ def record_movement(
         source_id=str(getattr(source, "pk", "")) if source is not None else "",
         unit_cost_npr=unit_cost_npr,
         reason=reason.strip(),
-        **({"occurred_at": occurred_at} if occurred_at else {}),
+        occurred_at=occurred_at or timezone.now(),
     )
     level.on_hand += qty_delta
     level.save(update_fields=["on_hand", "updated_at"])
