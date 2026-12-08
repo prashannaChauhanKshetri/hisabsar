@@ -1385,6 +1385,316 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
           description: Problem
+  /reports/payments:
+    get:
+      operationId: reportsPayments
+      description: 'R3: per day or month, money by how it was paid: cash, QR, credit,
+        given back, received.'
+      parameters:
+      - in: query
+        name: by
+        schema:
+          enum:
+          - day
+          - month
+          type: string
+          default: day
+          minLength: 1
+        description: |-
+          One row per day or per month
+
+          * `day` - day
+          * `month` - month
+      - in: query
+        name: calendar
+        schema:
+          enum:
+          - bs
+          - ad
+          type: string
+          default: bs
+          minLength: 1
+        description: |-
+          Whose months the rows follow
+
+          * `bs` - bs
+          * `ad` - ad
+      - in: query
+        name: firstDay
+        schema:
+          type: string
+          format: date
+        description: Nepal day (AD), included
+        required: true
+      - in: query
+        name: lastDay
+        schema:
+          type: string
+          format: date
+        description: Nepal day (AD), included
+        required: true
+      tags:
+      - reports
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentMethods'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /reports/payments:export:
+    get:
+      operationId: reportsPaymentsExport
+      parameters:
+      - in: query
+        name: by
+        schema:
+          enum:
+          - day
+          - month
+          type: string
+          default: day
+          minLength: 1
+        description: |-
+          One row per day or per month
+
+          * `day` - day
+          * `month` - month
+      - in: query
+        name: calendar
+        schema:
+          enum:
+          - bs
+          - ad
+          type: string
+          default: bs
+          minLength: 1
+        description: |-
+          Whose months the rows follow
+
+          * `bs` - bs
+          * `ad` - ad
+      - in: query
+        name: firstDay
+        schema:
+          type: string
+          format: date
+        description: Nepal day (AD), included
+        required: true
+      - in: query
+        name: language
+        schema:
+          enum:
+          - en
+          - ne
+          type: string
+          default: en
+          minLength: 1
+        description: |-
+          Headings and names of months
+
+          * `en` - en
+          * `ne` - ne
+      - in: query
+        name: lastDay
+        schema:
+          type: string
+          format: date
+        description: Nepal day (AD), included
+        required: true
+      tags:
+      - reports
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /reports/sales-summary:
+    get:
+      operationId: reportsSalesSummary
+      description: 'R1: per day or month, bills, sales, discounts, what was given
+        back, net sales and VAT.'
+      parameters:
+      - in: query
+        name: by
+        schema:
+          enum:
+          - day
+          - month
+          type: string
+          default: day
+          minLength: 1
+        description: |-
+          One row per day or per month
+
+          * `day` - day
+          * `month` - month
+      - in: query
+        name: calendar
+        schema:
+          enum:
+          - bs
+          - ad
+          type: string
+          default: bs
+          minLength: 1
+        description: |-
+          Whose months the rows follow
+
+          * `bs` - bs
+          * `ad` - ad
+      - in: query
+        name: firstDay
+        schema:
+          type: string
+          format: date
+        description: Nepal day (AD), included
+        required: true
+      - in: query
+        name: lastDay
+        schema:
+          type: string
+          format: date
+        description: Nepal day (AD), included
+        required: true
+      tags:
+      - reports
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SalesSummary'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /reports/sales-summary:export:
+    get:
+      operationId: reportsSalesSummaryExport
+      parameters:
+      - in: query
+        name: by
+        schema:
+          enum:
+          - day
+          - month
+          type: string
+          default: day
+          minLength: 1
+        description: |-
+          One row per day or per month
+
+          * `day` - day
+          * `month` - month
+      - in: query
+        name: calendar
+        schema:
+          enum:
+          - bs
+          - ad
+          type: string
+          default: bs
+          minLength: 1
+        description: |-
+          Whose months the rows follow
+
+          * `bs` - bs
+          * `ad` - ad
+      - in: query
+        name: firstDay
+        schema:
+          type: string
+          format: date
+        description: Nepal day (AD), included
+        required: true
+      - in: query
+        name: language
+        schema:
+          enum:
+          - en
+          - ne
+          type: string
+          default: en
+          minLength: 1
+        description: |-
+          Headings and names of months
+
+          * `en` - en
+          * `ne` - ne
+      - in: query
+        name: lastDay
+        schema:
+          type: string
+          format: date
+        description: Nepal day (AD), included
+        required: true
+      tags:
+      - reports
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
   /sales:
     get:
       operationId: salesList
@@ -4421,6 +4731,65 @@ components:
         * `QR_STATIC` - Qr Static
         * `EXCHANGE` - Exchange
         * `CREDIT` - Credit
+    PaymentMethods:
+      type: object
+      properties:
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/PaymentMethodsRow'
+          description: Oldest first
+        total:
+          allOf:
+          - $ref: '#/components/schemas/PaymentMethodsRow'
+          description: The whole period
+      required:
+      - rows
+      - total
+    PaymentMethodsRow:
+      type: object
+      properties:
+        firstDay:
+          type: string
+          format: date
+        lastDay:
+          type: string
+          format: date
+          description: Same as firstDay for a day
+        cashNpr:
+          type: integer
+          description: Paid in cash on bills
+        qrNpr:
+          type: integer
+        creditNpr:
+          type: integer
+          description: Left on credit, less credit taken off by returns, cancels
+        givenBackCashNpr:
+          type: integer
+        givenBackQrNpr:
+          type: integer
+        receivedCashNpr:
+          type: integer
+          description: Credit paid back; reversed payments left out
+        receivedQrNpr:
+          type: integer
+        receivedBankNpr:
+          type: integer
+        moneyInNpr:
+          type: integer
+          description: Cash and QR from bills, less given back, plus received
+      required:
+      - cashNpr
+      - creditNpr
+      - firstDay
+      - givenBackCashNpr
+      - givenBackQrNpr
+      - lastDay
+      - moneyInNpr
+      - qrNpr
+      - receivedBankNpr
+      - receivedCashNpr
+      - receivedQrNpr
     Photo:
       type: object
       description: 'URLs come from the storage: /media/... on the local disk, the
@@ -5625,6 +5994,60 @@ components:
       - returnedNpr
       - status
       - totalNpr
+    SalesRow:
+      type: object
+      properties:
+        firstDay:
+          type: string
+          format: date
+        lastDay:
+          type: string
+          format: date
+          description: Same as firstDay for a day
+        bills:
+          type: integer
+          description: Made and not cancelled
+        salesNpr:
+          type: integer
+          description: Bills made, cancelled later or not
+        discountNpr:
+          type: integer
+        givenBackNpr:
+          type: integer
+          description: Returns, cancels and exchanges in the period
+        netSalesNpr:
+          type: integer
+          description: 'Sales less given back: Home''s sales'
+        vatNpr:
+          type: integer
+          description: VAT in the net sales
+        averageBillNpr:
+          type: integer
+      required:
+      - averageBillNpr
+      - bills
+      - discountNpr
+      - firstDay
+      - givenBackNpr
+      - lastDay
+      - netSalesNpr
+      - salesNpr
+      - vatNpr
+    SalesSummary:
+      type: object
+      properties:
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/SalesRow'
+          description: Oldest first
+        total:
+          allOf:
+          - $ref: '#/components/schemas/SalesRow'
+          description: The whole period
+      required:
+      - rows
+      - total
     Session:
       type: object
       description: Who is logged in, to which shop, and what they may do (the UI checks

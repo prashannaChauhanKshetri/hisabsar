@@ -69,6 +69,7 @@ import type {
   PatchedShopUpdateRequest,
   PatchedSupplierInRequest,
   PatchedVariantUpdateRequest,
+  PaymentMethods,
   Photo,
   PhotoUploadRequest,
   PriceChangePage,
@@ -84,11 +85,16 @@ import type {
   ReasonInRequest,
   Register,
   ReportsDashboardParams,
+  ReportsPaymentsExportParams,
+  ReportsPaymentsParams,
+  ReportsSalesSummaryExportParams,
+  ReportsSalesSummaryParams,
   SaleCancelRequest,
   SaleDetail,
   SalePage,
   SaleReturnCreateRequest,
   SalesListParams,
+  SalesSummary,
   Session,
   Shop,
   ShopBrand,
@@ -3276,6 +3282,424 @@ export function useReportsDashboard<TData = Awaited<ReturnType<typeof reportsDas
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getReportsDashboardQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getReportsPaymentsUrl = (params: ReportsPaymentsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/reports/payments?${stringifiedParams}` : `/reports/payments`
+}
+
+/**
+ * R3: per day or month, money by how it was paid: cash, QR, credit, given back, received.
+ */
+export const reportsPayments = async (params: ReportsPaymentsParams, options?: Parameters<typeof apiFetch>[1]): Promise<PaymentMethods> => {
+
+  return apiFetch<PaymentMethods>(getReportsPaymentsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getReportsPaymentsQueryKey = (params?: ReportsPaymentsParams,) => {
+    return [
+    `/reports/payments`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getReportsPaymentsQueryOptions = <TData = Awaited<ReturnType<typeof reportsPayments>>, TError = ErrorType<Problem>>(params: ReportsPaymentsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportsPayments>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getReportsPaymentsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof reportsPayments>>> = ({ signal }) => reportsPayments(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof reportsPayments>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ReportsPaymentsQueryResult = NonNullable<Awaited<ReturnType<typeof reportsPayments>>>
+export type ReportsPaymentsQueryError = ErrorType<Problem>
+
+
+/** R3: per day or month, money by how it was paid: cash, QR, credit, given back, received. */
+export function useReportsPayments<TData = Awaited<ReturnType<typeof reportsPayments>>, TError = ErrorType<Problem>>(
+ params: ReportsPaymentsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportsPayments>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof reportsPayments>>,
+          TError,
+          Awaited<ReturnType<typeof reportsPayments>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** R3: per day or month, money by how it was paid: cash, QR, credit, given back, received. */
+export function useReportsPayments<TData = Awaited<ReturnType<typeof reportsPayments>>, TError = ErrorType<Problem>>(
+ params: ReportsPaymentsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportsPayments>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof reportsPayments>>,
+          TError,
+          Awaited<ReturnType<typeof reportsPayments>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** R3: per day or month, money by how it was paid: cash, QR, credit, given back, received. */
+export function useReportsPayments<TData = Awaited<ReturnType<typeof reportsPayments>>, TError = ErrorType<Problem>>(
+ params: ReportsPaymentsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportsPayments>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** R3: per day or month, money by how it was paid: cash, QR, credit, given back, received. */
+export function useReportsPayments<TData = Awaited<ReturnType<typeof reportsPayments>>, TError = ErrorType<Problem>>(
+ params: ReportsPaymentsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportsPayments>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getReportsPaymentsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getReportsPaymentsExportUrl = (params: ReportsPaymentsExportParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/reports/payments:export?${stringifiedParams}` : `/reports/payments:export`
+}
+
+export const reportsPaymentsExport = async (params: ReportsPaymentsExportParams, options?: Parameters<typeof apiFetch>[1]): Promise<Blob> => {
+
+  return apiFetch<Blob>(getReportsPaymentsExportUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getReportsPaymentsExportQueryKey = (params?: ReportsPaymentsExportParams,) => {
+    return [
+    `/reports/payments:export`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getReportsPaymentsExportQueryOptions = <TData = Awaited<ReturnType<typeof reportsPaymentsExport>>, TError = ErrorType<Problem>>(params: ReportsPaymentsExportParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportsPaymentsExport>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getReportsPaymentsExportQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof reportsPaymentsExport>>> = ({ signal }) => reportsPaymentsExport(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof reportsPaymentsExport>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ReportsPaymentsExportQueryResult = NonNullable<Awaited<ReturnType<typeof reportsPaymentsExport>>>
+export type ReportsPaymentsExportQueryError = ErrorType<Problem>
+
+
+export function useReportsPaymentsExport<TData = Awaited<ReturnType<typeof reportsPaymentsExport>>, TError = ErrorType<Problem>>(
+ params: ReportsPaymentsExportParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportsPaymentsExport>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof reportsPaymentsExport>>,
+          TError,
+          Awaited<ReturnType<typeof reportsPaymentsExport>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useReportsPaymentsExport<TData = Awaited<ReturnType<typeof reportsPaymentsExport>>, TError = ErrorType<Problem>>(
+ params: ReportsPaymentsExportParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportsPaymentsExport>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof reportsPaymentsExport>>,
+          TError,
+          Awaited<ReturnType<typeof reportsPaymentsExport>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useReportsPaymentsExport<TData = Awaited<ReturnType<typeof reportsPaymentsExport>>, TError = ErrorType<Problem>>(
+ params: ReportsPaymentsExportParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportsPaymentsExport>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useReportsPaymentsExport<TData = Awaited<ReturnType<typeof reportsPaymentsExport>>, TError = ErrorType<Problem>>(
+ params: ReportsPaymentsExportParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportsPaymentsExport>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getReportsPaymentsExportQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getReportsSalesSummaryUrl = (params: ReportsSalesSummaryParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/reports/sales-summary?${stringifiedParams}` : `/reports/sales-summary`
+}
+
+/**
+ * R1: per day or month, bills, sales, discounts, what was given back, net sales and VAT.
+ */
+export const reportsSalesSummary = async (params: ReportsSalesSummaryParams, options?: Parameters<typeof apiFetch>[1]): Promise<SalesSummary> => {
+
+  return apiFetch<SalesSummary>(getReportsSalesSummaryUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getReportsSalesSummaryQueryKey = (params?: ReportsSalesSummaryParams,) => {
+    return [
+    `/reports/sales-summary`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getReportsSalesSummaryQueryOptions = <TData = Awaited<ReturnType<typeof reportsSalesSummary>>, TError = ErrorType<Problem>>(params: ReportsSalesSummaryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportsSalesSummary>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getReportsSalesSummaryQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof reportsSalesSummary>>> = ({ signal }) => reportsSalesSummary(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof reportsSalesSummary>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ReportsSalesSummaryQueryResult = NonNullable<Awaited<ReturnType<typeof reportsSalesSummary>>>
+export type ReportsSalesSummaryQueryError = ErrorType<Problem>
+
+
+/** R1: per day or month, bills, sales, discounts, what was given back, net sales and VAT. */
+export function useReportsSalesSummary<TData = Awaited<ReturnType<typeof reportsSalesSummary>>, TError = ErrorType<Problem>>(
+ params: ReportsSalesSummaryParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportsSalesSummary>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof reportsSalesSummary>>,
+          TError,
+          Awaited<ReturnType<typeof reportsSalesSummary>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** R1: per day or month, bills, sales, discounts, what was given back, net sales and VAT. */
+export function useReportsSalesSummary<TData = Awaited<ReturnType<typeof reportsSalesSummary>>, TError = ErrorType<Problem>>(
+ params: ReportsSalesSummaryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportsSalesSummary>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof reportsSalesSummary>>,
+          TError,
+          Awaited<ReturnType<typeof reportsSalesSummary>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** R1: per day or month, bills, sales, discounts, what was given back, net sales and VAT. */
+export function useReportsSalesSummary<TData = Awaited<ReturnType<typeof reportsSalesSummary>>, TError = ErrorType<Problem>>(
+ params: ReportsSalesSummaryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportsSalesSummary>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** R1: per day or month, bills, sales, discounts, what was given back, net sales and VAT. */
+export function useReportsSalesSummary<TData = Awaited<ReturnType<typeof reportsSalesSummary>>, TError = ErrorType<Problem>>(
+ params: ReportsSalesSummaryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportsSalesSummary>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getReportsSalesSummaryQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getReportsSalesSummaryExportUrl = (params: ReportsSalesSummaryExportParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/reports/sales-summary:export?${stringifiedParams}` : `/reports/sales-summary:export`
+}
+
+export const reportsSalesSummaryExport = async (params: ReportsSalesSummaryExportParams, options?: Parameters<typeof apiFetch>[1]): Promise<Blob> => {
+
+  return apiFetch<Blob>(getReportsSalesSummaryExportUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getReportsSalesSummaryExportQueryKey = (params?: ReportsSalesSummaryExportParams,) => {
+    return [
+    `/reports/sales-summary:export`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getReportsSalesSummaryExportQueryOptions = <TData = Awaited<ReturnType<typeof reportsSalesSummaryExport>>, TError = ErrorType<Problem>>(params: ReportsSalesSummaryExportParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportsSalesSummaryExport>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getReportsSalesSummaryExportQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof reportsSalesSummaryExport>>> = ({ signal }) => reportsSalesSummaryExport(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof reportsSalesSummaryExport>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ReportsSalesSummaryExportQueryResult = NonNullable<Awaited<ReturnType<typeof reportsSalesSummaryExport>>>
+export type ReportsSalesSummaryExportQueryError = ErrorType<Problem>
+
+
+export function useReportsSalesSummaryExport<TData = Awaited<ReturnType<typeof reportsSalesSummaryExport>>, TError = ErrorType<Problem>>(
+ params: ReportsSalesSummaryExportParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportsSalesSummaryExport>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof reportsSalesSummaryExport>>,
+          TError,
+          Awaited<ReturnType<typeof reportsSalesSummaryExport>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useReportsSalesSummaryExport<TData = Awaited<ReturnType<typeof reportsSalesSummaryExport>>, TError = ErrorType<Problem>>(
+ params: ReportsSalesSummaryExportParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportsSalesSummaryExport>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof reportsSalesSummaryExport>>,
+          TError,
+          Awaited<ReturnType<typeof reportsSalesSummaryExport>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useReportsSalesSummaryExport<TData = Awaited<ReturnType<typeof reportsSalesSummaryExport>>, TError = ErrorType<Problem>>(
+ params: ReportsSalesSummaryExportParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportsSalesSummaryExport>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useReportsSalesSummaryExport<TData = Awaited<ReturnType<typeof reportsSalesSummaryExport>>, TError = ErrorType<Problem>>(
+ params: ReportsSalesSummaryExportParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportsSalesSummaryExport>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getReportsSalesSummaryExportQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
