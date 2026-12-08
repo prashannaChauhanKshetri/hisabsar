@@ -5,11 +5,8 @@ import { useInfiniteQuery, type QueryClient } from '@tanstack/react-query';
 import {
   getProductsListQueryKey,
   getProductsRetrieveQueryKey,
-  getVariantsMovementsQueryKey,
   getVariantsPriceChangesQueryKey,
   productsList,
-  variantsMovements,
-  variantsPriceChanges,
 } from '@/api/hisabsar';
 import type { Product, ProductsListParams, Variant } from '@/api/model';
 import { cursorOf } from '@/lib/cursor';
@@ -20,28 +17,6 @@ export function useProductPages(params: Omit<ProductsListParams, 'cursor'>) {
     queryKey: [...getProductsListQueryKey(params), 'pages'],
     queryFn: ({ pageParam, signal }) =>
       productsList({ ...params, ...(pageParam ? { cursor: pageParam } : {}) }, { signal }),
-    initialPageParam: undefined as string | undefined,
-    getNextPageParam: (last) => cursorOf(last.next),
-  });
-}
-
-/** One variant's stock ledger, newest first, page by page. */
-export function useMovementPages(variantId: string) {
-  return useInfiniteQuery({
-    queryKey: [...getVariantsMovementsQueryKey(variantId), 'pages'],
-    queryFn: ({ pageParam, signal }) =>
-      variantsMovements(variantId, pageParam ? { cursor: pageParam } : {}, { signal }),
-    initialPageParam: undefined as string | undefined,
-    getNextPageParam: (last) => cursorOf(last.next),
-  });
-}
-
-/** One variant's price history, newest first, page by page. */
-export function usePriceChangePages(variantId: string) {
-  return useInfiniteQuery({
-    queryKey: [...getVariantsPriceChangesQueryKey(variantId), 'pages'],
-    queryFn: ({ pageParam, signal }) =>
-      variantsPriceChanges(variantId, pageParam ? { cursor: pageParam } : {}, { signal }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => cursorOf(last.next),
   });

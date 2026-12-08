@@ -1,0 +1,236 @@
+/* Stock: figures on top, filters, then one card per design with its sizes and colours. */
+.summary {
+  display: grid;
+  gap: var(--mantine-spacing-md);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-bottom: var(--mantine-spacing-md);
+
+  @mixin larger-than $mantine-breakpoint-md {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.figure {
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+
+  @mixin larger-than $mantine-breakpoint-sm {
+    font-size: 1.5rem;
+  }
+}
+
+/* "Below zero" is the one figure that asks for action: it is a button to that list. */
+.tileButton {
+  display: block;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--hs-control-border);
+  }
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-sm);
+  margin-bottom: var(--mantine-spacing-md);
+}
+
+.search {
+  flex: 1 1 18rem;
+}
+
+.filterCount {
+  margin-left: rem(6px);
+  color: var(--hs-text-2);
+}
+
+/* The last list, while the next search or filter loads. */
+.stale {
+  opacity: 0.55;
+  transition: opacity 150ms;
+}
+
+.design {
+  padding: 0;
+  overflow: hidden;
+}
+
+.designHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--mantine-spacing-sm);
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  border-bottom: 1px solid var(--hs-border);
+}
+
+.head th {
+  white-space: nowrap;
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 500;
+  color: var(--hs-text-2);
+}
+
+.onHand {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--mantine-spacing-xs);
+}
+
+.qty {
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+/* Low, out or below zero: an icon and a word, never colour alone. */
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: rem(4px);
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: rem(4px);
+}
+
+/* The correction's effect: now, then after. */
+.change {
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  border: 1px solid var(--hs-border);
+  border-radius: var(--mantine-radius-md);
+}
+
+.changeAfter {
+  text-align: right;
+}
+
+/* --- Counting --- */
+
+.countLayout {
+  display: grid;
+  gap: var(--mantine-spacing-md);
+  grid-template-columns: minmax(0, 1fr);
+
+  @mixin larger-than $mantine-breakpoint-xl {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+.scanRow {
+  display: flex;
+  gap: var(--mantine-spacing-xs);
+  align-items: flex-start;
+}
+
+.plainList {
+  list-style: none;
+}
+
+/* Name and − n + side by side; on a phone the buttons go under the name. */
+.counted {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-sm);
+  padding: var(--mantine-spacing-sm) 0;
+  border-bottom: 1px solid var(--hs-border);
+
+  &:last-child {
+    border-bottom: 0;
+  }
+}
+
+.countedName {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+/* The item just scanned: a quiet mark, so a fast scanner can see each tag land. */
+.justCounted {
+  box-shadow: inset rem(3px) 0 0 var(--hs-info);
+  padding-left: var(--mantine-spacing-sm);
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: rem(4px);
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+/* Start over and Review: side by side, or full width on a phone with Review on top. */
+.countActions {
+  display: flex;
+  flex-wrap: wrap-reverse;
+  justify-content: flex-end;
+  gap: var(--mantine-spacing-sm);
+  margin-top: var(--mantine-spacing-sm);
+
+  & > * {
+    @mixin smaller-than $mantine-breakpoint-sm {
+      flex: 1 1 100%;
+    }
+  }
+}
+
+.stepperInput {
+  width: rem(64px);
+
+  & input {
+    text-align: center;
+  }
+}
+
+.results {
+  margin-top: var(--mantine-spacing-xs);
+  border: 1px solid var(--hs-border);
+  border-radius: var(--mantine-radius-md);
+  max-height: rem(320px);
+  overflow-y: auto;
+}
+
+.result {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-sm);
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+  border-bottom: 1px solid var(--hs-border);
+
+  &:last-child {
+    border-bottom: 0;
+  }
+}
+
+.pastCount {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: var(--mantine-spacing-sm) 0;
+  border-bottom: 1px solid var(--hs-border);
+  cursor: pointer;
+  color: inherit;
+  background: none;
+  border-top: 0;
+  border-left: 0;
+  border-right: 0;
+  font: inherit;
+
+  &:hover {
+    background: var(--hs-surface);
+  }
+}

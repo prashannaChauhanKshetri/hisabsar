@@ -20,10 +20,10 @@ import type { Option, Product, Variant } from '@/api/model';
 import { hs } from '@/app/tokens';
 import { ErrorAlert } from '@/components/ui/ErrorAlert';
 import { MoneyText } from '@/components/ui/MoneyText';
+import { VariantHistoryDrawer } from '@/components/ui/VariantHistoryDrawer';
 
 import { variantSaved } from './api';
 import { sortVariants } from './variant-grid';
-import { VariantHistoryDrawer } from './VariantHistoryDrawer';
 import { type MoneyField, VariantMoneyDialog } from './VariantMoneyDialog';
 
 export interface ProductPermissions {
@@ -234,6 +234,7 @@ export function VariantsTable({
         <VariantHistoryDrawer
           variantId={open.variant.id}
           label={label(open.variant)}
+          onHand={open.variant.onHand}
           onClose={() => {
             setOpen(null);
           }}
