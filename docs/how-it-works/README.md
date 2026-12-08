@@ -18,6 +18,7 @@ Read them in this order the first time. Each page stands on its own after that.
 | 8 | [Home: the owner's figures](home.md) | Sales, profit, what sells and what does not, counted the way the drawer counts. |
 | 9 | [Stock: corrections and counts](stock.md) | What is on hand, why it changed, and how a shelf count sets the books right. |
 | 10 | [Scanning barcodes](scanning.md) | A scanner is a keyboard that presses Enter; the camera reads tags on the device, offline. |
+| 11 | [The life of a kurtha](life-of-a-kurtha.md) | Every way a piece comes into stock and goes out, and the one ledger that records it. |
 
 ## The shape of the system in one picture
 
