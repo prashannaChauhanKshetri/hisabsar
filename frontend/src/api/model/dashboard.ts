@@ -7,8 +7,13 @@
  */
 import type { BestSeller } from './bestSeller';
 import type { DayPoint } from './dayPoint';
+import type { Group } from './group';
+import type { HourPoint } from './hourPoint';
 import type { LowStock } from './lowStock';
+import type { Profit } from './profit';
 import type { RecentBill } from './recentBill';
+import type { SlowMover } from './slowMover';
+import type { StockFigures } from './stockFigures';
 import type { Totals } from './totals';
 
 export interface Dashboard {
@@ -25,4 +30,18 @@ export interface Dashboard {
   lowStockCount: number;
   /** Any day */
   recentBills: RecentBill[];
+  /** Most items first */
+  categories: Group[];
+  /** The 6 that sold most */
+  sizes: Group[];
+  /** The 6 that sold most */
+  colours: Group[];
+  /** Hours that had bills, in order */
+  hours: HourPoint[];
+  /** In stock, no sale in 30 days; most stock first */
+  slowMovers: SlowMover[];
+  slowMoverCount: number;
+  stock: StockFigures;
+  /** Null without cost_price.view */
+  profit: Profit | null;
 }

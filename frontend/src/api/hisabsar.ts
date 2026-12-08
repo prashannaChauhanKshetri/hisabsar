@@ -2076,7 +2076,9 @@ export const getReportsDashboardUrl = (params: ReportsDashboardParams,) => {
 }
 
 /**
- * The owner's Home: sales, cash and QR, best sellers, low stock and the latest bills.
+ * The owner's Home: sales, cash and QR, what sells (designs, categories, sizes, colours,
+ * hours), what does not (slow movers, low stock), the latest bills, and profit for those who may
+ * see costs.
  */
 export const reportsDashboard = async (params: ReportsDashboardParams, options?: Parameters<typeof apiFetch>[1]): Promise<Dashboard> => {
 
@@ -2122,7 +2124,11 @@ export type ReportsDashboardQueryResult = NonNullable<Awaited<ReturnType<typeof 
 export type ReportsDashboardQueryError = ErrorType<Problem>
 
 
-/** The owner's Home: sales, cash and QR, best sellers, low stock and the latest bills. */
+/**
+ * The owner's Home: sales, cash and QR, what sells (designs, categories, sizes, colours,
+ * hours), what does not (slow movers, low stock), the latest bills, and profit for those who may
+ * see costs.
+ */
 export function useReportsDashboard<TData = Awaited<ReturnType<typeof reportsDashboard>>, TError = ErrorType<Problem>>(
  params: ReportsDashboardParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportsDashboard>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -2133,7 +2139,11 @@ export function useReportsDashboard<TData = Awaited<ReturnType<typeof reportsDas
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** The owner's Home: sales, cash and QR, best sellers, low stock and the latest bills. */
+/**
+ * The owner's Home: sales, cash and QR, what sells (designs, categories, sizes, colours,
+ * hours), what does not (slow movers, low stock), the latest bills, and profit for those who may
+ * see costs.
+ */
 export function useReportsDashboard<TData = Awaited<ReturnType<typeof reportsDashboard>>, TError = ErrorType<Problem>>(
  params: ReportsDashboardParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportsDashboard>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -2144,12 +2154,20 @@ export function useReportsDashboard<TData = Awaited<ReturnType<typeof reportsDas
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** The owner's Home: sales, cash and QR, best sellers, low stock and the latest bills. */
+/**
+ * The owner's Home: sales, cash and QR, what sells (designs, categories, sizes, colours,
+ * hours), what does not (slow movers, low stock), the latest bills, and profit for those who may
+ * see costs.
+ */
 export function useReportsDashboard<TData = Awaited<ReturnType<typeof reportsDashboard>>, TError = ErrorType<Problem>>(
  params: ReportsDashboardParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportsDashboard>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** The owner's Home: sales, cash and QR, best sellers, low stock and the latest bills. */
+/**
+ * The owner's Home: sales, cash and QR, what sells (designs, categories, sizes, colours,
+ * hours), what does not (slow movers, low stock), the latest bills, and profit for those who may
+ * see costs.
+ */
 export function useReportsDashboard<TData = Awaited<ReturnType<typeof reportsDashboard>>, TError = ErrorType<Problem>>(
  params: ReportsDashboardParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportsDashboard>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient

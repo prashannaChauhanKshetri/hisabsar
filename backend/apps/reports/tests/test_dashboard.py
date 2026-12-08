@@ -10,7 +10,8 @@ from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from apps.accounts.models import Membership, Role, User
-from apps.core.bsdate import fiscal_year_of, nepal_date_of
+from apps.catalog.models import Product
+from apps.core.bsdate import NEPAL, fiscal_year_of, nepal_date_of
 from apps.core.testing import Browser
 from apps.sales.tests.test_push import bill, owner, push, variants
 from apps.tenancy.context import tenant_context
@@ -197,3 +198,65 @@ def test_queries_do_not_grow_with_bills_or_days(shops: Any) -> None:
     with CaptureQueriesContext(connection) as many:
         dashboard(browser, today() - timedelta(days=29), today())
     assert len(many) == len(few), "N+1: queries grow with bills or days"
+
+
+def test_what_sells_by_category_size_colour_and_hour(shops: Any) -> None:
+    femina, _ = shops
+    browser = owner()
+    ids = variants(browser)  # A-12, no category: M and L, both Maroon
+    push(browser, femina, sold(ids["M"], 1), sold(ids["M"], 2), sold(ids["L"], 3))
+
+    home = dashboard(browser)
+    assert [(g["name"], g["qty"]) for g in home["categories"]] == [("", 3)]
+    assert [(g["name"], g["qty"]) for g in home["sizes"]] == [("M", 2), ("L", 1)]
+    assert [(g["name"], g["qty"], g["salesNpr"]) for g in home["colours"]] == [
+        ("Maroon", 3, 3 * 2450)
+    ]
+    hour = (timezone.now() - timedelta(minutes=1)).astimezone(NEPAL).hour
+    assert home["hours"] == [{"hour": hour, "bills": 3, "salesNpr": 3 * 2450}]
+
+
+def test_profit_and_stock_value_at_cost_for_those_who_may_see_costs(shops: Any) -> None:
+    femina, _ = shops
+    browser = owner()
+    ids = variants(browser)  # M costs 1,500 (3 in stock), L costs 600 (1 in stock)
+    [kept] = push(browser, femina, sold(ids["M"], 1))
+    push(browser, femina, sold(ids["M"], 2))
+    line = browser.get(f"/sales/{kept['saleId']}").json()["lines"][0]["id"]
+    browser.post(
+        f"/sales/{kept['saleId']}/returns",
+        {
+            "clientUuid": str(uuid4()),
+            "lines": [{"saleLineId": line, "qty": 1, "damaged": False}],
+            "refundMethod": "CASH",
+        },
+    )
+
+    home = dashboard(browser)
+    # One M kept: 2,450 - 1,500. The returned one went back on the shelf.
+    assert home["profit"] == {"profitNpr": 950, "marginPercent": 39, "unknownCostItems": 0}
+    assert home["stock"] == {"units": 3, "valueNpr": 2 * 1500 + 600}
+
+    with tenant_context(femina):
+        role = Role.objects.create(tenant=femina, name="Clerk", permissions=["reports.view"])
+        user = User.objects.create_user("c@femina.test", "a-long-password", full_name="C")
+        Membership.objects.create(tenant=femina, user=user, role=role)
+    clerk = Browser()
+    assert clerk.log_in(email="c@femina.test", password="a-long-password").status_code == 200
+    seen = dashboard(clerk)
+    assert (seen["profit"], seen["stock"]) == (None, {"units": 3, "valueNpr": None})
+
+
+def test_slow_movers_are_older_designs_in_stock_with_no_sale_in_30_days(shops: Any) -> None:
+    femina, _ = shops
+    browser = owner()
+    ids = variants(browser)
+    assert dashboard(browser)["slowMovers"] == []  # a new design gets 30 days first
+    with tenant_context(femina):
+        Product.objects.for_tenant(femina).update(created_at=timezone.now() - timedelta(days=40))
+    home = dashboard(browser)
+    assert [(s["code"], s["onHand"]) for s in home["slowMovers"]] == [("A-12", 4)]
+    assert home["slowMoverCount"] == 1
+
+    push(browser, femina, sold(ids["L"], 1, days_ago=10))
+    assert dashboard(browser)["slowMovers"] == []

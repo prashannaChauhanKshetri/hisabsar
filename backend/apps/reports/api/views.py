@@ -3,8 +3,8 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.accounts.permission_codes import REPORTS_VIEW
-from apps.accounts.permissions import HasPerm
+from apps.accounts.permission_codes import COST_PRICE_VIEW, REPORTS_VIEW
+from apps.accounts.permissions import HasPerm, has_perm
 from apps.core.schema import problems
 from apps.tenancy.models import Tenant
 
@@ -13,7 +13,9 @@ from .serializers import DashboardQuerySerializer, DashboardSerializer
 
 
 class DashboardView(APIView):
-    """The owner's Home: sales, cash and QR, best sellers, low stock and the latest bills."""
+    """The owner's Home: sales, cash and QR, what sells (designs, categories, sizes, colours,
+    hours), what does not (slow movers, low stock), the latest bills, and profit for those who may
+    see costs."""
 
     permission_classes = (HasPerm(REPORTS_VIEW),)
 
@@ -28,6 +30,9 @@ class DashboardView(APIView):
         query.is_valid(raise_exception=True)
         tenant: Tenant = request.tenant  # type: ignore[attr-defined]  # set by TenantMiddleware
         found = selectors.dashboard(
-            tenant, query.validated_data["firstDay"], query.validated_data["lastDay"]
+            tenant,
+            query.validated_data["firstDay"],
+            query.validated_data["lastDay"],
+            show_cost=has_perm(request, COST_PRICE_VIEW),
         )
         return Response(DashboardSerializer(found).data)

@@ -786,8 +786,10 @@ paths:
   /reports/dashboard:
     get:
       operationId: reportsDashboard
-      description: 'The owner''s Home: sales, cash and QR, best sellers, low stock
-        and the latest bills.'
+      description: |-
+        The owner's Home: sales, cash and QR, what sells (designs, categories, sizes, colours,
+        hours), what does not (slow movers, low stock), the latest bills, and profit for those who may
+        see costs.
       parameters:
       - in: query
         name: firstDay
@@ -1805,14 +1807,56 @@ components:
           items:
             $ref: '#/components/schemas/RecentBill'
           description: Any day
+        categories:
+          type: array
+          items:
+            $ref: '#/components/schemas/Group'
+          description: Most items first
+        sizes:
+          type: array
+          items:
+            $ref: '#/components/schemas/Group'
+          description: The 6 that sold most
+        colours:
+          type: array
+          items:
+            $ref: '#/components/schemas/Group'
+          description: The 6 that sold most
+        hours:
+          type: array
+          items:
+            $ref: '#/components/schemas/HourPoint'
+          description: Hours that had bills, in order
+        slowMovers:
+          type: array
+          items:
+            $ref: '#/components/schemas/SlowMover'
+          description: In stock, no sale in 30 days; most stock first
+        slowMoverCount:
+          type: integer
+        stock:
+          $ref: '#/components/schemas/StockFigures'
+        profit:
+          oneOf:
+          - $ref: '#/components/schemas/Profit'
+          - type: 'null'
+          description: Null without cost_price.view
       required:
       - bestSellers
+      - categories
+      - colours
       - firstDay
+      - hours
       - lastDay
       - lowStock
       - lowStockCount
       - previous
+      - profit
       - recentBills
+      - sizes
+      - slowMoverCount
+      - slowMovers
+      - stock
       - totals
       - trend
     DayPoint:
@@ -1916,6 +1960,40 @@ components:
       - lines
       - refundMethod
       - saleId
+    Group:
+      type: object
+      properties:
+        name:
+          type: string
+          description: Empty for items with no category
+        nameNe:
+          type: string
+        qty:
+          type: integer
+          description: Sold, less brought back
+        salesNpr:
+          type: integer
+      required:
+      - name
+      - nameNe
+      - qty
+      - salesNpr
+    HourPoint:
+      type: object
+      properties:
+        hour:
+          type: integer
+          maximum: 23
+          minimum: 0
+          description: Nepal time
+        bills:
+          type: integer
+        salesNpr:
+          type: integer
+      required:
+      - bills
+      - hour
+      - salesNpr
     ImportBatch:
       type: object
       properties:
@@ -2739,6 +2817,21 @@ components:
       - next
       - previous
       - results
+    Profit:
+      type: object
+      properties:
+        profitNpr:
+          type: integer
+          description: Sales without VAT, less cost
+        marginPercent:
+          type: integer
+        unknownCostItems:
+          type: integer
+          description: 'Sold items with no cost recorded: left out'
+      required:
+      - marginPercent
+      - profitNpr
+      - unknownCostItems
     PushRefusalCode:
       enum:
       - bill_number_invalid
@@ -3349,6 +3442,40 @@ components:
       required:
       - logoUrl
       - name
+    SlowMover:
+      type: object
+      properties:
+        productId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        nameNe:
+          type: string
+        code:
+          type: string
+        onHand:
+          type: integer
+      required:
+      - code
+      - name
+      - nameNe
+      - onHand
+      - productId
+    StockFigures:
+      type: object
+      properties:
+        units:
+          type: integer
+          description: Pieces in stock
+        valueNpr:
+          type:
+          - integer
+          - 'null'
+          description: At cost; null without cost_price.view
+      required:
+      - units
+      - valueNpr
     SyncBillSequence:
       type: object
       properties:

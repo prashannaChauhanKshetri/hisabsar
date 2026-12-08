@@ -71,6 +71,44 @@ class RecentBillSerializer(serializers.Serializer[Any]):
         return [p.method for p in sale.payments.all() if p.method != Payment.Method.EXCHANGE]
 
 
+class GroupSerializer(serializers.Serializer[Any]):
+    name = serializers.CharField(help_text="Empty for items with no category")
+    nameNe = serializers.CharField(source="name_ne")
+    qty = serializers.IntegerField(help_text="Sold, less brought back")
+    salesNpr = serializers.IntegerField(source="sales_npr")
+
+
+class HourPointSerializer(serializers.Serializer[Any]):
+    hour = serializers.IntegerField(min_value=0, max_value=23, help_text="Nepal time")
+    bills = serializers.IntegerField()
+    salesNpr = serializers.IntegerField(source="sales_npr")
+
+
+class SlowMoverSerializer(serializers.Serializer[Any]):
+    productId = serializers.UUIDField(source="product_id")
+    name = serializers.CharField()
+    nameNe = serializers.CharField(source="name_ne")
+    code = serializers.CharField()
+    onHand = serializers.IntegerField(source="on_hand")
+
+
+class StockFiguresSerializer(serializers.Serializer[Any]):
+    units = serializers.IntegerField(help_text="Pieces in stock")
+    valueNpr = serializers.IntegerField(
+        source="value_npr", allow_null=True, help_text="At cost; null without cost_price.view"
+    )
+
+
+class ProfitSerializer(serializers.Serializer[Any]):
+    profitNpr = serializers.IntegerField(
+        source="profit_npr", help_text="Sales without VAT, less cost"
+    )
+    marginPercent = serializers.IntegerField(source="margin_percent")
+    unknownCostItems = serializers.IntegerField(
+        source="unknown_cost_items", help_text="Sold items with no cost recorded: left out"
+    )
+
+
 class DashboardSerializer(serializers.Serializer[Any]):
     firstDay = serializers.DateField(source="first_day")
     lastDay = serializers.DateField(source="last_day")
@@ -84,3 +122,13 @@ class DashboardSerializer(serializers.Serializer[Any]):
     lowStock = LowStockSerializer(source="low_stock", many=True, help_text="The lowest first")
     lowStockCount = serializers.IntegerField(source="low_stock_count")
     recentBills = RecentBillSerializer(source="recent_bills", many=True, help_text="Any day")
+    categories = GroupSerializer(many=True, help_text="Most items first")
+    sizes = GroupSerializer(many=True, help_text="The 6 that sold most")
+    colours = GroupSerializer(many=True, help_text="The 6 that sold most")
+    hours = HourPointSerializer(many=True, help_text="Hours that had bills, in order")
+    slowMovers = SlowMoverSerializer(
+        source="slow_movers", many=True, help_text="In stock, no sale in 30 days; most stock first"
+    )
+    slowMoverCount = serializers.IntegerField(source="slow_mover_count")
+    stock = StockFiguresSerializer()
+    profit = ProfitSerializer(allow_null=True, help_text="Null without cost_price.view")

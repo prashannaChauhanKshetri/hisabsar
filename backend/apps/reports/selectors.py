@@ -13,7 +13,8 @@ from typing import Any
 from uuid import UUID
 
 from django.db.models import Count, F, Prefetch, Q, QuerySet, Sum
-from django.db.models.functions import TruncDate
+from django.db.models.functions import ExtractHour, TruncDate
+from django.utils import timezone
 
 from apps.core.bsdate import NEPAL, nepal_midnight
 from apps.inventory.models import StockLevel
@@ -24,6 +25,9 @@ BEST_SELLERS = 5
 LOW_STOCK = 6
 TREND_DAYS = 7  # at least: one day alone says nothing about a trend
 RECENT_BILLS = 5
+TOP_OPTIONS = 6  # sizes, colours
+SLOW_DAYS = 30  # in stock, and not sold for this long
+SLOW_MOVERS = 6
 
 
 @dataclass(frozen=True)
@@ -70,6 +74,47 @@ class LowStock:
 
 
 @dataclass(frozen=True)
+class Group:
+    """Items sold, less brought back, under one heading: a category, a size or a colour."""
+
+    name: str
+    name_ne: str
+    qty: int
+    sales_npr: int
+
+
+@dataclass(frozen=True)
+class HourPoint:
+    hour: int  # 0-23, Nepal time
+    bills: int
+    sales_npr: int
+
+
+@dataclass(frozen=True)
+class SlowMover:
+    product_id: UUID
+    name: str
+    name_ne: str
+    code: str
+    on_hand: int
+
+
+@dataclass(frozen=True)
+class Profit:
+    """Sales without VAT, less what the items cost; only for those who may see cost prices."""
+
+    profit_npr: int
+    margin_percent: int  # of the sales whose cost is known
+    unknown_cost_items: int  # sold items with no cost recorded: left out
+
+
+@dataclass(frozen=True)
+class StockFigures:
+    units: int  # pieces in stock
+    value_npr: int | None  # at cost; None when the user may not see cost prices
+
+
+@dataclass(frozen=True)
 class Dashboard:
     first_day: date
     last_day: date
@@ -80,9 +125,19 @@ class Dashboard:
     low_stock: list[LowStock]
     low_stock_count: int
     recent_bills: list[Sale]
+    categories: list[Group]
+    sizes: list[Group]
+    colours: list[Group]
+    hours: list[HourPoint]
+    slow_movers: list[SlowMover]
+    slow_mover_count: int
+    stock: StockFigures
+    profit: Profit | None
 
 
-def dashboard(tenant: Tenant, first_day: date, last_day: date) -> Dashboard:
+def dashboard(
+    tenant: Tenant, first_day: date, last_day: date, *, show_cost: bool = False
+) -> Dashboard:
     days = (last_day - first_day).days + 1
     before_last = first_day - timedelta(days=1)
     low = _low_stock(tenant)
@@ -100,6 +155,13 @@ def dashboard(tenant: Tenant, first_day: date, last_day: date) -> Dashboard:
             .prefetch_related(Prefetch("payments", Payment.objects.for_tenant(tenant)))
             .order_by("-billed_at", "-id")[:RECENT_BILLS]
         ),
+        categories=_groups(tenant, first_day, last_day, "variant__product__category"),
+        sizes=_groups(tenant, first_day, last_day, "size")[:TOP_OPTIONS],
+        colours=_groups(tenant, first_day, last_day, "colour")[:TOP_OPTIONS],
+        hours=_hours(tenant, first_day, last_day),
+        **_slow_movers(tenant),
+        stock=_stock(tenant, show_cost=show_cost),
+        profit=_profit(tenant, first_day, last_day) if show_cost else None,
     )
 
 
@@ -262,3 +324,134 @@ def _by_method(rows: Any) -> dict[str, int]:
 
 def _round_half_up(total: int, count: int) -> int:
     return (2 * total + count) // (2 * count) if count else 0
+
+
+def _kept_lines(tenant: Tenant, first_day: date, last_day: date) -> QuerySet[SaleLine]:
+    bills = _bills(tenant, first_day, last_day).exclude(status=Sale.Status.CANCELLED)
+    return SaleLine.objects.for_tenant(tenant).filter(sale__in=bills)
+
+
+def _returned_lines(tenant: Tenant, first_day: date, last_day: date) -> QuerySet[SaleReturnLine]:
+    """Brought back (at any time) from the period's bills."""
+    bills = _bills(tenant, first_day, last_day).exclude(status=Sale.Status.CANCELLED)
+    return SaleReturnLine.objects.for_tenant(tenant).filter(sale_line__sale__in=bills)
+
+
+def _groups(tenant: Tenant, first_day: date, last_day: date, by: str) -> list[Group]:
+    """Sold less brought back, per category (`variant__product__category`), `size` or `colour`."""
+    is_category = by.endswith("category")
+    fields = (f"{by}__name", f"{by}__name_ne") if is_category else (by,)
+    back = {
+        tuple(row[f"sale_line__{f}"] for f in fields): (row["qty"] or 0, row["total"] or 0)
+        for row in _returned_lines(tenant, first_day, last_day)
+        .values(*(f"sale_line__{f}" for f in fields))
+        .annotate(qty=Sum("qty"), total=Sum("total_npr"))
+    }
+    groups = []
+    for row in (
+        _kept_lines(tenant, first_day, last_day)
+        .values(*fields)
+        .annotate(qty=Sum("qty"), total=Sum("total_npr"))
+    ):
+        key = tuple(row[f] for f in fields)
+        back_qty, back_npr = back.get(key, (0, 0))
+        qty = row["qty"] - back_qty
+        if qty <= 0 or (not is_category and not key[0]):  # items with no size or colour
+            continue
+        groups.append(
+            Group(
+                name=key[0] or "",  # "": no category
+                name_ne=(key[1] if len(key) > 1 else "") or "",
+                qty=qty,
+                sales_npr=row["total"] - back_npr,
+            )
+        )
+    groups.sort(key=lambda g: (-g.qty, -g.sales_npr, g.name))
+    return groups
+
+
+def _hours(tenant: Tenant, first_day: date, last_day: date) -> list[HourPoint]:
+    """When bills are made, by the hour on the bill (Nepal time); only hours that had bills."""
+    rows = (
+        _bills(tenant, first_day, last_day)
+        .exclude(status=Sale.Status.CANCELLED)
+        .annotate(hour=ExtractHour("billed_at", tzinfo=NEPAL))
+        .values("hour")
+        .annotate(bills=Count("id"), total=Sum("total_npr"))
+        .order_by("hour")
+    )
+    return [HourPoint(row["hour"], row["bills"], row["total"] or 0) for row in rows]
+
+
+def _slow_movers(tenant: Tenant) -> dict[str, Any]:
+    """Designs in stock that sold nothing in the last 30 days (new designs get 30 days first)."""
+    since = timezone.now() - timedelta(days=SLOW_DAYS)
+    sold = SaleLine.objects.for_tenant(tenant).filter(sale__billed_at__gte=since)
+    rows = list(
+        StockLevel.objects.for_tenant(tenant)
+        .filter(
+            on_hand__gt=0,
+            variant__is_active=True,
+            variant__product__is_active=True,
+            variant__product__created_at__lt=since,
+        )
+        .exclude(variant__product_id__in=sold.values("variant__product_id"))
+        .values(
+            "variant__product_id",
+            "variant__product__name",
+            "variant__product__name_ne",
+            "variant__product__code",
+        )
+        .annotate(on_hand=Sum("on_hand"))
+        .order_by("-on_hand", "variant__product__name")
+    )
+    return {
+        "slow_movers": [
+            SlowMover(
+                product_id=row["variant__product_id"],
+                name=row["variant__product__name"],
+                name_ne=row["variant__product__name_ne"],
+                code=row["variant__product__code"],
+                on_hand=row["on_hand"],
+            )
+            for row in rows[:SLOW_MOVERS]
+        ],
+        "slow_mover_count": len(rows),
+    }
+
+
+def _stock(tenant: Tenant, *, show_cost: bool) -> StockFigures:
+    figures = (
+        StockLevel.objects.for_tenant(tenant)
+        .filter(on_hand__gt=0, variant__is_active=True, variant__product__is_active=True)
+        .aggregate(
+            units=Sum("on_hand"),
+            value=Sum(F("on_hand") * F("variant__cost_npr")),
+        )
+    )
+    return StockFigures(
+        units=figures["units"] or 0,
+        value_npr=(figures["value"] or 0) if show_cost else None,
+    )
+
+
+def _profit(tenant: Tenant, first_day: date, last_day: date) -> Profit:
+    """On the period's bills, less items brought back from them. VAT is not the shop's money."""
+    known = Q(unit_cost_npr__isnull=False)
+    sold = _kept_lines(tenant, first_day, last_day).aggregate(
+        net=Sum(F("total_npr") - F("vat_npr"), filter=known),
+        cost=Sum(F("unit_cost_npr") * F("qty"), filter=known),
+        unknown=Sum("qty", filter=~known),
+    )
+    back_known = Q(sale_line__unit_cost_npr__isnull=False)
+    back = _returned_lines(tenant, first_day, last_day).aggregate(
+        net=Sum(F("total_npr") - F("vat_npr"), filter=back_known),
+        cost=Sum(F("sale_line__unit_cost_npr") * F("qty"), filter=back_known),
+    )
+    net = (sold["net"] or 0) - (back["net"] or 0)
+    profit = net - ((sold["cost"] or 0) - (back["cost"] or 0))
+    return Profit(
+        profit_npr=profit,
+        margin_percent=_round_half_up(100 * profit, net) if net > 0 else 0,
+        unknown_cost_items=sold["unknown"] or 0,
+    )
