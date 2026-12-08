@@ -1685,6 +1685,116 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
           description: Problem
+  /reports/purchases:
+    get:
+      operationId: reportsPurchases
+      description: |-
+        R6: per supplier, purchases dated in the period, what was paid in it, and what is owed now.
+        Purchase amounts are cost prices: only for those who may see them.
+      parameters:
+      - in: query
+        name: firstDay
+        schema:
+          type: string
+          format: date
+        description: Nepal day (AD), included
+        required: true
+      - in: query
+        name: lastDay
+        schema:
+          type: string
+          format: date
+        description: Nepal day (AD), included
+        required: true
+      tags:
+      - reports
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Purchases'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /reports/purchases:export:
+    get:
+      operationId: reportsPurchasesExport
+      parameters:
+      - in: query
+        name: calendar
+        schema:
+          enum:
+          - bs
+          - ad
+          type: string
+          default: bs
+          minLength: 1
+        description: |-
+          * `bs` - bs
+          * `ad` - ad
+      - in: query
+        name: firstDay
+        schema:
+          type: string
+          format: date
+        description: Nepal day (AD), included
+        required: true
+      - in: query
+        name: language
+        schema:
+          enum:
+          - en
+          - ne
+          type: string
+          default: en
+          minLength: 1
+        description: |-
+          * `en` - en
+          * `ne` - ne
+      - in: query
+        name: lastDay
+        schema:
+          type: string
+          format: date
+        description: Nepal day (AD), included
+        required: true
+      tags:
+      - reports
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
   /reports/sales-summary:
     get:
       operationId: reportsSalesSummary
@@ -5873,6 +5983,55 @@ components:
       - supplierId
       - supplierName
       - totalNpr
+    Purchases:
+      type: object
+      properties:
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/PurchasesRow'
+          description: Most bought first
+        total:
+          $ref: '#/components/schemas/PurchasesRow'
+      required:
+      - rows
+      - total
+    PurchasesRow:
+      type: object
+      properties:
+        key:
+          type: string
+          description: The supplier's id; empty for the total
+        name:
+          type: string
+        purchases:
+          type: integer
+          description: Supplier bills dated in the period, not cancelled
+        pieces:
+          type: integer
+        subtotalNpr:
+          type: integer
+          description: Before VAT
+        vatNpr:
+          type: integer
+        totalNpr:
+          type: integer
+        paidNpr:
+          type: integer
+          description: Paid in the period, not reversed
+        owedNpr:
+          type: integer
+          description: Owed now; below 0 when the supplier owes the shop
+      required:
+      - key
+      - name
+      - owedNpr
+      - paidNpr
+      - pieces
+      - purchases
+      - subtotalNpr
+      - totalNpr
+      - vatNpr
     PushRefusalCode:
       enum:
       - bill_number_invalid
