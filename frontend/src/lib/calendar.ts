@@ -251,3 +251,39 @@ const clock = new Intl.DateTimeFormat('en-GB', {
 export function formatTime(date: Date): string {
   return clock.format(date);
 }
+
+/** Month names of a calendar, Baisakh (or January) first. */
+export function monthNames(calendar: Calendar, language: Language): readonly string[] {
+  return (calendar === 'bs' ? BS_MONTHS : AD_MONTHS)[language];
+}
+
+/** Days in a month: 29–32 for BS, 28–31 for AD. */
+export function daysInMonth(calendar: Calendar, year: number, month: number): number {
+  if (calendar === 'ad') return new Date(Date.UTC(year, month, 0)).getUTCDate();
+  for (let day = 32; day > 29; day -= 1) {
+    try {
+      bsToAd({ year, month, day });
+      return day;
+    } catch {
+      // not a day of this month; try one fewer
+    }
+  }
+  return 29;
+}
+
+/** `2026-12-08` (an AD day, as the API takes it) in the given calendar. */
+export function dayIn(iso: string, calendar: Calendar): CalendarDate {
+  const [year = 0, month = 1, day = 1] = iso.split('-').map(Number);
+  const ad = { year, month, day };
+  return calendar === 'bs' ? adToBs(ad) : ad;
+}
+
+/** A day of the given calendar as the API takes it (AD, `2026-12-08`). */
+export function isoOf(day: CalendarDate, calendar: Calendar): string {
+  return isoDay(calendar === 'bs' ? bsToAd(day) : day);
+}
+
+/** An AD day from the API (`2026-12-08`) as an instant at noon in Nepal, to show it as a date. */
+export function noonInNepal(iso: string): Date {
+  return new Date(`${iso}T12:00:00+05:45`);
+}
