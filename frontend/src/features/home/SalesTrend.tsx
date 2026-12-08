@@ -1,17 +1,17 @@
-import { Card, Group, SegmentedControl, Table, Text, Title, Tooltip } from '@mantine/core';
+import { Card, Group, SegmentedControl, Table, Text, Title } from '@mantine/core';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { DayPoint } from '@/api/model';
 import { hs } from '@/app/tokens';
+import { BarChart } from '@/components/ui/BarChart';
 import { MoneyText } from '@/components/ui/MoneyText';
 import { adToBs, formatDate, type CalendarDate } from '@/lib/calendar';
 import { toNepaliDigits } from '@/lib/digits';
-import { formatNpr, formatRupees } from '@/lib/money';
+import { formatNpr } from '@/lib/money';
 import { usePreferences } from '@/lib/preferences';
 
 import classes from './home.module.css';
-import { niceCeiling } from './periods';
 
 function parseDay(day: string): CalendarDate {
   const [year = 0, month = 0, date = 0] = day.split('-').map(Number);
@@ -34,13 +34,6 @@ export function SalesTrend({ points }: { points: DayPoint[] }) {
   const options = { language, nepaliDigits };
   const digits = (text: string) => (nepaliDigits ? toNepaliDigits(text) : text);
 
-  const values = points.map((p) => p.salesNpr);
-  const top = niceCeiling(Math.max(0, ...values));
-  const bottom = -niceCeiling(-Math.min(0, ...values));
-  const range = top - bottom;
-  const zero = range > 0 ? (-bottom / range) * 100 : 0;
-  const ticks = [top, top / 2, 0, ...(bottom < 0 ? [bottom] : [])];
-  const every = points.length <= 10 ? 1 : 5; // counted back from the last day, so it is labelled
   const dayLabel = (day: string) => {
     const date = parseDay(day);
     return digits(String(calendarDisplay === 'ad' ? date.day : adToBs(date).day));
@@ -106,70 +99,15 @@ export function SalesTrend({ points }: { points: DayPoint[] }) {
           </Table>
         </Table.ScrollContainer>
       ) : (
-        <div className={classes.chart} role="img" aria-label={summary}>
-          <div className={classes.ticks} aria-hidden>
-            {ticks.map((tick) => (
-              <span
-                key={tick}
-                className="hs-num"
-                style={{ bottom: `${range > 0 ? ((tick - bottom) / range) * 100 : 0}%` }}
-              >
-                {formatRupees(tick, { nepaliDigits })}
-              </span>
-            ))}
-          </div>
-          <div className={classes.plot}>
-            {ticks.map((tick) => (
-              <div
-                key={tick}
-                className={tick === 0 ? classes.baseline : classes.gridline}
-                style={{ bottom: `${range > 0 ? ((tick - bottom) / range) * 100 : 0}%` }}
-              />
-            ))}
-            {points.map((p) => {
-              const height = range > 0 ? (Math.abs(p.salesNpr) / range) * 100 : 0;
-              return (
-                <Tooltip
-                  key={p.day}
-                  events={{ hover: true, focus: false, touch: true }}
-                  label={
-                    <div className={classes.tip}>
-                      <Text size="sm" fw={700} className="hs-num" inherit>
-                        {formatNpr(p.salesNpr, { nepaliDigits })}
-                      </Text>
-                      <Text size="xs" inherit>
-                        {formatDate(noonOf(p.day), calendarDisplay, options)}
-                        {' · '}
-                        {t('home.billCount', { count: p.bills })}
-                      </Text>
-                    </div>
-                  }
-                >
-                  <div className={classes.slot}>
-                    {p.salesNpr !== 0 && (
-                      <div
-                        className={p.salesNpr > 0 ? classes.bar : classes.barBelow}
-                        style={
-                          p.salesNpr > 0
-                            ? { bottom: `${zero}%`, height: `${height}%` }
-                            : { top: `${100 - zero}%`, height: `${height}%` }
-                        }
-                      />
-                    )}
-                  </div>
-                </Tooltip>
-              );
-            })}
-          </div>
-          <div />
-          <div className={classes.days} aria-hidden>
-            {points.map((p, i) => (
-              <span key={p.day} className="hs-num">
-                {(points.length - 1 - i) % every === 0 ? dayLabel(p.day) : ''}
-              </span>
-            ))}
-          </div>
-        </div>
+        <BarChart
+          summary={summary}
+          bars={points.map((p) => ({
+            key: p.day,
+            axis: dayLabel(p.day),
+            valueNpr: p.salesNpr,
+            detail: `${formatDate(noonOf(p.day), calendarDisplay, options)} · ${t('home.billCount', { count: p.bills })}`,
+          }))}
+        />
       )}
       <Text size="xs" c={hs('text2')} mt="sm">
         {summary}
