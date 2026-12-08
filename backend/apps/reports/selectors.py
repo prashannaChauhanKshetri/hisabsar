@@ -1,0 +1,263 @@
+"""The owner's figures (plan §12.7.10, 2A). Reads only: nothing here writes.
+
+Money is counted the way the drawer sees it: what came in from bills made in the period, less what
+was given back in the period (cancels, returns, the difference on an exchange). So a bill cancelled
+today lowers today's sales, even if it was made last week, as it does in Day close. Days are Nepal
+days, both ends included; a bill belongs to the day printed on it.
+"""
+
+from collections import defaultdict
+from dataclasses import dataclass
+from datetime import date, datetime, timedelta
+from typing import Any
+from uuid import UUID
+
+from django.db.models import Count, F, Prefetch, Q, QuerySet, Sum
+from django.db.models.functions import TruncDate
+
+from apps.core.bsdate import NEPAL, nepal_midnight
+from apps.inventory.models import StockLevel
+from apps.sales.models import Payment, Refund, Sale, SaleLine, SaleReturnLine
+from apps.tenancy.models import Tenant
+
+BEST_SELLERS = 5
+LOW_STOCK = 6
+RECENT_BILLS = 5
+
+
+@dataclass(frozen=True)
+class Totals:
+    sales_npr: int  # bills made, less money given back
+    bills: int  # bills made and not cancelled
+    average_bill_npr: int
+    cash_npr: int
+    qr_npr: int
+    given_back_npr: int  # in cash or by QR (an exchange's credit is not money given back)
+
+
+@dataclass(frozen=True)
+class DayPoint:
+    day: date
+    sales_npr: int
+    bills: int
+
+
+@dataclass(frozen=True)
+class BestSeller:
+    variant_id: UUID
+    product_id: UUID
+    name: str
+    name_ne: str
+    code: str
+    size: str
+    colour: str
+    qty: int  # sold, less brought back
+    sales_npr: int
+
+
+@dataclass(frozen=True)
+class LowStock:
+    variant_id: UUID
+    product_id: UUID
+    name: str
+    name_ne: str
+    code: str
+    size: str
+    colour: str
+    on_hand: int
+    low_stock_level: int
+
+
+@dataclass(frozen=True)
+class Dashboard:
+    first_day: date
+    last_day: date
+    totals: Totals
+    previous: Totals  # the same number of days just before, to compare
+    trend: list[DayPoint]
+    best_sellers: list[BestSeller]
+    low_stock: list[LowStock]
+    low_stock_count: int
+    recent_bills: list[Sale]
+
+
+def dashboard(tenant: Tenant, first_day: date, last_day: date) -> Dashboard:
+    days = (last_day - first_day).days + 1
+    before_last = first_day - timedelta(days=1)
+    low = _low_stock(tenant)
+    return Dashboard(
+        first_day=first_day,
+        last_day=last_day,
+        totals=totals(tenant, first_day, last_day),
+        previous=totals(tenant, before_last - timedelta(days=days - 1), before_last),
+        trend=_trend(tenant, first_day, last_day),
+        best_sellers=_best_sellers(tenant, first_day, last_day),
+        low_stock=_low_stock_rows(list(low[:LOW_STOCK])),
+        low_stock_count=low.count(),
+        recent_bills=list(
+            Sale.objects.for_tenant(tenant)
+            .prefetch_related(Prefetch("payments", Payment.objects.for_tenant(tenant)))
+            .order_by("-billed_at", "-id")[:RECENT_BILLS]
+        ),
+    )
+
+
+def _window(first_day: date, last_day: date) -> tuple[datetime, datetime]:
+    return nepal_midnight(first_day), nepal_midnight(last_day + timedelta(days=1))
+
+
+def _bills(tenant: Tenant, first_day: date, last_day: date) -> QuerySet[Sale]:
+    start, end = _window(first_day, last_day)
+    return Sale.objects.for_tenant(tenant).filter(billed_at__gte=start, billed_at__lt=end)
+
+
+def _refunds(tenant: Tenant, first_day: date, last_day: date) -> QuerySet[Refund]:
+    start, end = _window(first_day, last_day)
+    return Refund.objects.for_tenant(tenant).filter(created_at__gte=start, created_at__lt=end)
+
+
+def totals(tenant: Tenant, first_day: date, last_day: date) -> Totals:
+    bills = _bills(tenant, first_day, last_day)
+    made = bills.aggregate(
+        all_npr=Sum("total_npr"),
+        kept=Count("id", filter=~Q(status=Sale.Status.CANCELLED)),
+        kept_npr=Sum("total_npr", filter=~Q(status=Sale.Status.CANCELLED)),
+    )
+    paid = _by_method(
+        Payment.objects.for_tenant(tenant)
+        .filter(sale__in=bills)
+        .values("method")
+        .annotate(total=Sum("amount_npr"))
+    )
+    back = _by_method(
+        _refunds(tenant, first_day, last_day).values("method").annotate(total=Sum("amount_npr"))
+    )
+    kept = made["kept"]
+    cash = paid.get(Payment.Method.CASH, 0) - back.get(Payment.Method.CASH, 0)
+    qr = paid.get(Payment.Method.QR_STATIC, 0) - back.get(Payment.Method.QR_STATIC, 0)
+    return Totals(
+        sales_npr=(made["all_npr"] or 0) - sum(back.values()),
+        bills=kept,
+        average_bill_npr=_round_half_up(made["kept_npr"] or 0, kept),
+        cash_npr=cash,
+        qr_npr=qr,
+        given_back_npr=back.get(Payment.Method.CASH, 0) + back.get(Payment.Method.QR_STATIC, 0),
+    )
+
+
+def _trend(tenant: Tenant, first_day: date, last_day: date) -> list[DayPoint]:
+    made = {
+        row["day"]: row
+        for row in _bills(tenant, first_day, last_day)
+        .annotate(day=TruncDate("billed_at", tzinfo=NEPAL))
+        .values("day")
+        .annotate(
+            total=Sum("total_npr"),
+            kept=Count("id", filter=~Q(status=Sale.Status.CANCELLED)),
+        )
+    }
+    back = {
+        row["day"]: row["total"] or 0
+        for row in _refunds(tenant, first_day, last_day)
+        .annotate(day=TruncDate("created_at", tzinfo=NEPAL))
+        .values("day")
+        .annotate(total=Sum("amount_npr"))
+    }
+    points = []
+    for offset in range((last_day - first_day).days + 1):
+        day = first_day + timedelta(days=offset)
+        row = made.get(day, {})
+        points.append(
+            DayPoint(
+                day=day,
+                sales_npr=(row.get("total") or 0) - back.get(day, 0),
+                bills=row.get("kept") or 0,
+            )
+        )
+    return points
+
+
+def _best_sellers(tenant: Tenant, first_day: date, last_day: date) -> list[BestSeller]:
+    """By items sold in the period's bills, less those brought back from them (at any time)."""
+    bills = _bills(tenant, first_day, last_day).exclude(status=Sale.Status.CANCELLED)
+    sold = (
+        SaleLine.objects.for_tenant(tenant)
+        .filter(sale__in=bills)
+        .values(
+            "variant_id",
+            "variant__product_id",
+            "variant__product__name",
+            "variant__product__name_ne",
+            "variant__product__code",
+            "variant__size",
+            "variant__colour",
+        )
+        .annotate(qty=Sum("qty"), total=Sum("total_npr"))
+    )
+    returned: dict[UUID, tuple[int, int]] = defaultdict(lambda: (0, 0))
+    for row in (
+        SaleReturnLine.objects.for_tenant(tenant)
+        .filter(sale_line__sale__in=bills)
+        .values("sale_line__variant_id")
+        .annotate(qty=Sum("qty"), total=Sum("total_npr"))
+    ):
+        returned[row["sale_line__variant_id"]] = (row["qty"] or 0, row["total"] or 0)
+    sellers = []
+    for row in sold:
+        back_qty, back_npr = returned[row["variant_id"]]
+        if row["qty"] - back_qty <= 0:
+            continue
+        sellers.append(
+            BestSeller(
+                variant_id=row["variant_id"],
+                product_id=row["variant__product_id"],
+                name=row["variant__product__name"],
+                name_ne=row["variant__product__name_ne"],
+                code=row["variant__product__code"],
+                size=row["variant__size"],
+                colour=row["variant__colour"],
+                qty=row["qty"] - back_qty,
+                sales_npr=row["total"] - back_npr,
+            )
+        )
+    sellers.sort(key=lambda s: (-s.qty, -s.sales_npr, s.name, s.size, s.colour))
+    return sellers[:BEST_SELLERS]
+
+
+def _low_stock(tenant: Tenant) -> QuerySet[StockLevel]:
+    """At or below the level the owner set (0 when not set: then only what has run out)."""
+    return (
+        StockLevel.objects.for_tenant(tenant)
+        .select_related("variant__product")
+        .filter(
+            on_hand__lte=F("variant__low_stock_level"),
+            variant__is_active=True,
+            variant__product__is_active=True,
+        )
+        .order_by("on_hand", "variant__product__name", "variant__size", "variant__colour")
+    )
+
+
+def _low_stock_rows(levels: list[StockLevel]) -> list[LowStock]:
+    return [
+        LowStock(
+            variant_id=level.variant_id,
+            product_id=level.variant.product_id,
+            name=level.variant.product.name,
+            name_ne=level.variant.product.name_ne,
+            code=level.variant.product.code,
+            size=level.variant.size,
+            colour=level.variant.colour,
+            on_hand=level.on_hand,
+            low_stock_level=level.variant.low_stock_level,
+        )
+        for level in levels
+    ]
+
+
+def _by_method(rows: Any) -> dict[str, int]:
+    return {row["method"]: row["total"] or 0 for row in rows}
+
+
+def _round_half_up(total: int, count: int) -> int:
+    return (2 * total + count) // (2 * count) if count else 0

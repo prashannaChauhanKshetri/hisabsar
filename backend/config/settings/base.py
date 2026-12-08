@@ -29,6 +29,7 @@ INSTALLED_APPS = [
     "apps.inventory",
     "apps.sales",
     "apps.cashbook",
+    "apps.reports",
 ]
 
 AUTH_USER_MODEL = "accounts.User"

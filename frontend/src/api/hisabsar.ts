@@ -36,6 +36,7 @@ import type {
   CatalogImportTemplateParams,
   Category,
   CategoryRequest,
+  Dashboard,
   ImportBatch,
   ImportFileRequest,
   ImportPreview,
@@ -58,6 +59,7 @@ import type {
   ProductPage,
   ProductsListParams,
   Register,
+  ReportsDashboardParams,
   SaleCancelRequest,
   SaleDetail,
   SalePage,
@@ -2046,6 +2048,114 @@ export function useRegistersList<TData = Awaited<ReturnType<typeof registersList
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getRegistersListQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getReportsDashboardUrl = (params: ReportsDashboardParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/reports/dashboard?${stringifiedParams}` : `/reports/dashboard`
+}
+
+/**
+ * The owner's Home: sales, cash and QR, best sellers, low stock and the latest bills.
+ */
+export const reportsDashboard = async (params: ReportsDashboardParams, options?: Parameters<typeof apiFetch>[1]): Promise<Dashboard> => {
+
+  return apiFetch<Dashboard>(getReportsDashboardUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getReportsDashboardQueryKey = (params?: ReportsDashboardParams,) => {
+    return [
+    `/reports/dashboard`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getReportsDashboardQueryOptions = <TData = Awaited<ReturnType<typeof reportsDashboard>>, TError = ErrorType<Problem>>(params: ReportsDashboardParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportsDashboard>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getReportsDashboardQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof reportsDashboard>>> = ({ signal }) => reportsDashboard(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof reportsDashboard>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ReportsDashboardQueryResult = NonNullable<Awaited<ReturnType<typeof reportsDashboard>>>
+export type ReportsDashboardQueryError = ErrorType<Problem>
+
+
+/** The owner's Home: sales, cash and QR, best sellers, low stock and the latest bills. */
+export function useReportsDashboard<TData = Awaited<ReturnType<typeof reportsDashboard>>, TError = ErrorType<Problem>>(
+ params: ReportsDashboardParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportsDashboard>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof reportsDashboard>>,
+          TError,
+          Awaited<ReturnType<typeof reportsDashboard>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** The owner's Home: sales, cash and QR, best sellers, low stock and the latest bills. */
+export function useReportsDashboard<TData = Awaited<ReturnType<typeof reportsDashboard>>, TError = ErrorType<Problem>>(
+ params: ReportsDashboardParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportsDashboard>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof reportsDashboard>>,
+          TError,
+          Awaited<ReturnType<typeof reportsDashboard>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** The owner's Home: sales, cash and QR, best sellers, low stock and the latest bills. */
+export function useReportsDashboard<TData = Awaited<ReturnType<typeof reportsDashboard>>, TError = ErrorType<Problem>>(
+ params: ReportsDashboardParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportsDashboard>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** The owner's Home: sales, cash and QR, best sellers, low stock and the latest bills. */
+export function useReportsDashboard<TData = Awaited<ReturnType<typeof reportsDashboard>>, TError = ErrorType<Problem>>(
+ params: ReportsDashboardParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof reportsDashboard>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getReportsDashboardQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

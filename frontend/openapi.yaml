@@ -783,6 +783,49 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
           description: Problem
+  /reports/dashboard:
+    get:
+      operationId: reportsDashboard
+      description: 'The owner''s Home: sales, cash and QR, best sellers, low stock
+        and the latest bills.'
+      parameters:
+      - in: query
+        name: firstDay
+        schema:
+          type: string
+          format: date
+        description: Nepal day (AD), included
+        required: true
+      - in: query
+        name: lastDay
+        schema:
+          type: string
+          format: date
+        description: Nepal day (AD), included
+        required: true
+      tags:
+      - reports
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dashboard'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
   /sales:
     get:
       operationId: salesList
@@ -1338,6 +1381,40 @@ paths:
           description: Problem
 components:
   schemas:
+    BestSeller:
+      type: object
+      properties:
+        variantId:
+          type: string
+          format: uuid
+        productId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        nameNe:
+          type: string
+        code:
+          type: string
+        size:
+          type: string
+        colour:
+          type: string
+        qty:
+          type: integer
+          description: Sold, less brought back
+        salesNpr:
+          type: integer
+      required:
+      - code
+      - colour
+      - name
+      - nameNe
+      - productId
+      - qty
+      - salesNpr
+      - size
+      - variantId
     CashCloseRequest:
       type: object
       properties:
@@ -1691,6 +1768,66 @@ components:
           maxLength: 80
       required:
       - name
+    Dashboard:
+      type: object
+      properties:
+        firstDay:
+          type: string
+          format: date
+        lastDay:
+          type: string
+          format: date
+        totals:
+          $ref: '#/components/schemas/Totals'
+        previous:
+          allOf:
+          - $ref: '#/components/schemas/Totals'
+          description: The same number of days just before, to compare
+        trend:
+          type: array
+          items:
+            $ref: '#/components/schemas/DayPoint'
+          description: Every day of the period, oldest first
+        bestSellers:
+          type: array
+          items:
+            $ref: '#/components/schemas/BestSeller'
+        lowStock:
+          type: array
+          items:
+            $ref: '#/components/schemas/LowStock'
+          description: The lowest first
+        lowStockCount:
+          type: integer
+        recentBills:
+          type: array
+          items:
+            $ref: '#/components/schemas/RecentBill'
+          description: Any day
+      required:
+      - bestSellers
+      - firstDay
+      - lastDay
+      - lowStock
+      - lowStockCount
+      - previous
+      - recentBills
+      - totals
+      - trend
+    DayPoint:
+      type: object
+      properties:
+        day:
+          type: string
+          format: date
+        salesNpr:
+          type: integer
+        bills:
+          type: integer
+      required:
+      - bills
+      - day
+      - salesNpr
     DaySummary:
       type: object
       properties:
@@ -2019,6 +2156,39 @@ components:
           format: binary
       required:
       - file
+    LowStock:
+      type: object
+      properties:
+        variantId:
+          type: string
+          format: uuid
+        productId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        nameNe:
+          type: string
+        code:
+          type: string
+        size:
+          type: string
+        colour:
+          type: string
+        onHand:
+          type: integer
+        lowStockLevel:
+          type: integer
+      required:
+      - code
+      - colour
+      - lowStockLevel
+      - name
+      - nameNe
+      - onHand
+      - productId
+      - size
+      - variantId
     Movement:
       type: object
       properties:
@@ -2634,6 +2804,33 @@ components:
         * `saved` - saved
         * `duplicate` - duplicate
         * `refused` - refused
+    RecentBill:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        billNo:
+          type: string
+        billedAt:
+          type: string
+          format: date-time
+        totalNpr:
+          type: integer
+        status:
+          $ref: '#/components/schemas/SaleStatus'
+        methods:
+          type: array
+          items:
+            type: string
+          readOnly: true
+      required:
+      - billNo
+      - billedAt
+      - id
+      - methods
+      - status
+      - totalNpr
     Refund:
       type: object
       properties:
@@ -3368,6 +3565,31 @@ components:
       - logoUrl
       - name
       - slug
+    Totals:
+      type: object
+      properties:
+        salesNpr:
+          type: integer
+          description: Bills made in the period, less money given back in it
+        bills:
+          type: integer
+          description: Bills made in the period and not cancelled
+        averageBillNpr:
+          type: integer
+        cashNpr:
+          type: integer
+        qrNpr:
+          type: integer
+        givenBackNpr:
+          type: integer
+          description: Given back in cash or by QR in the period
+      required:
+      - averageBillNpr
+      - bills
+      - cashNpr
+      - givenBackNpr
+      - qrNpr
+      - salesNpr
     TotalsRequest:
       type: object
       properties:

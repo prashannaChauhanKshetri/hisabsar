@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './bestSeller';
 export * from './cashCloseRequest';
 export * from './cashClosing';
 export * from './cashDay';
@@ -27,6 +28,8 @@ export * from './catalogImportTemplateKind';
 export * from './catalogImportTemplateParams';
 export * from './category';
 export * from './categoryRequest';
+export * from './dashboard';
+export * from './dayPoint';
 export * from './daySummary';
 export * from './discountRequest';
 export * from './discountType';
@@ -41,6 +44,7 @@ export * from './importProblemCode';
 export * from './importRequest';
 export * from './loginRequest';
 export * from './logoUploadRequest';
+export * from './lowStock';
 export * from './movement';
 export * from './movementKind';
 export * from './movementPage';
@@ -72,9 +76,11 @@ export * from './productsListParams';
 export * from './pushRefusalCode';
 export * from './pushResult';
 export * from './pushResultStatusEnum';
+export * from './recentBill';
 export * from './refund';
 export * from './refundMethodEnum';
 export * from './register';
+export * from './reportsDashboardParams';
 export * from './returnLineInRequest';
 export * from './saleCancelRequest';
 export * from './saleDetail';
@@ -105,6 +111,7 @@ export * from './syncPushResponse';
 export * from './syncStock';
 export * from './syncVariant';
 export * from './tenant';
+export * from './totals';
 export * from './totalsRequest';
 export * from './user';
 export * from './variant';
