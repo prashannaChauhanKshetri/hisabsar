@@ -41,15 +41,15 @@ test.describe('app shell', () => {
     await logIn(page);
   });
 
-  test('home and a module page', async ({ page }) => {
+  test('home and a page not built yet', async ({ page }) => {
     await page.goto('/');
-    await expect(page.getByRole('heading', { name: 'Home is not built yet' })).toBeVisible();
+    await expect(page.getByRole('main').getByRole('heading', { name: 'Home' })).toBeVisible();
     await screenshot(page, 'home');
     await expectNoSeriousA11yIssues(page);
 
-    await page.goto('/stock');
-    await expect(page.getByRole('heading', { name: 'Stock is not built yet' })).toBeVisible();
-    await screenshot(page, 'stock');
+    await page.goto('/customers');
+    await expect(page.getByRole('heading', { name: 'Customers is not built yet' })).toBeVisible();
+    await screenshot(page, 'placeholder');
   });
 
   test('display menu', async ({ page }) => {
@@ -101,7 +101,7 @@ test.describe('app shell', () => {
     test.skip(info.project.name === 'phone', 'No keyboard shortcuts on phones');
     await page.goto('/');
     // Wait for the app to render: the shortcut listener exists only after React mounts.
-    await expect(page.getByRole('heading', { name: 'Home is not built yet' })).toBeVisible();
+    await expect(page.getByRole('main').getByRole('heading', { name: 'Home' })).toBeVisible();
     await page.keyboard.press('ControlOrMeta+k');
     const search = page.getByRole('textbox', { name: 'Search' });
     await expect(search).toBeFocused();
