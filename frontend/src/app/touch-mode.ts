@@ -43,5 +43,6 @@ export const touchThemeOverride = createTheme({
     NavLink: { styles: { root: { minHeight: rem(TOUCH_TARGET) } } },
     // Menu items are styled through the parent Menu's `item` selector.
     Menu: { styles: { item: { minHeight: rem(TOUCH_TARGET) } } },
+    Tabs: { styles: { tab: { minHeight: rem(TOUCH_TARGET) } } },
   },
 });
