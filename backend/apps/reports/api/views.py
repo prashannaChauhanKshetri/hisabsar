@@ -2,6 +2,7 @@ from collections.abc import Callable
 from typing import Any, TypeVar
 
 from django.http import HttpResponse
+from django.utils import timezone
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiResponse, extend_schema
 from rest_framework.request import Request
@@ -10,11 +11,12 @@ from rest_framework.views import APIView
 
 from apps.accounts.permission_codes import COST_PRICE_VIEW, LEDGERS_VIEW, REPORTS_VIEW
 from apps.accounts.permissions import HasPerm, has_perm
+from apps.core.bsdate import NEPAL
 from apps.core.schema import problems
 from apps.tenancy.models import Tenant
 
 from .. import exports, selectors
-from ..selectors import tables
+from ..selectors import stock, tables
 from .serializers import (
     DashboardQuerySerializer,
     DashboardSerializer,
@@ -25,6 +27,12 @@ from .serializers import (
     PaymentMethodsSerializer,
     PeriodQuerySerializer,
     SalesSummarySerializer,
+    SlowMoversExportQuerySerializer,
+    SlowMoversQuerySerializer,
+    SlowMoversSerializer,
+    StockValueExportQuerySerializer,
+    StockValueQuerySerializer,
+    StockValueSerializer,
 )
 
 
@@ -211,3 +219,97 @@ class ItemsExportView(APIView):
         )
         table = tables.items(e.tenant, e.first_day, e.last_day, q["group"], show_cost=show_cost)
         return _excel(e, exports.items(e, table.rows, q["group"], show_cost))
+
+
+def _query(request: Request, serializer: type[Any]) -> dict[str, Any]:
+    query = serializer(data=request.query_params)
+    query.is_valid(raise_exception=True)
+    return dict(query.validated_data)
+
+
+def _today_export(request: Request, report: str, q: dict[str, Any]) -> exports.Export:
+    """Today's stock: the file is named for today."""
+    today = timezone.now().astimezone(NEPAL).date()
+    return exports.Export(
+        report=report,
+        tenant=request.tenant,  # type: ignore[attr-defined]
+        first_day=today,
+        last_day=today,
+        by="day",
+        calendar=q["calendar"],
+        language=q["language"],
+    )
+
+
+def _file_schema(operation_id: str, parameters: type[Any]) -> Callable[[View], View]:
+    return extend_schema(
+        operation_id=operation_id,
+        tags=["reports"],
+        parameters=[parameters],
+        responses={
+            (200, XLSX): OpenApiResponse(response=OpenApiTypes.BINARY),
+            **problems(400, 403),
+        },
+    )
+
+
+class SlowMoversView(APIView):
+    """R4: designs in stock that sold nothing for 30, 60 or 90 days, the longest unsold first."""
+
+    permission_classes = (HasPerm(REPORTS_VIEW),)
+
+    @extend_schema(
+        operation_id="reportsSlowMovers",
+        tags=["reports"],
+        parameters=[SlowMoversQuerySerializer],
+        responses={200: SlowMoversSerializer, **problems(400, 403)},
+    )
+    def get(self, request: Request) -> Response:
+        q = _query(request, SlowMoversQuerySerializer)
+        found = stock.slow_movers(
+            request.tenant,  # type: ignore[attr-defined]
+            q["days"],
+            show_cost=has_perm(request, COST_PRICE_VIEW),
+        )
+        return Response(SlowMoversSerializer(found).data)
+
+
+class SlowMoversExportView(APIView):
+    permission_classes = (HasPerm(REPORTS_VIEW),)
+
+    @_file_schema("reportsSlowMoversExport", SlowMoversExportQuerySerializer)
+    def get(self, request: Request) -> HttpResponse:
+        q = _query(request, SlowMoversExportQuerySerializer)
+        e = _today_export(request, "slow-movers", q)
+        found = stock.slow_movers(e.tenant, q["days"], show_cost=has_perm(request, COST_PRICE_VIEW))
+        return _excel(e, exports.slow_movers(e, found))
+
+
+class StockValueView(APIView):
+    """R5: today's stock at cost and at selling price, per design, size, colour or category.
+    Only for those who may see cost prices."""
+
+    permission_classes = (HasPerm(REPORTS_VIEW), HasPerm(COST_PRICE_VIEW))
+
+    @extend_schema(
+        operation_id="reportsStockValue",
+        tags=["reports"],
+        parameters=[StockValueQuerySerializer],
+        responses={200: StockValueSerializer, **problems(400, 403)},
+    )
+    def get(self, request: Request) -> Response:
+        q = _query(request, StockValueQuerySerializer)
+        found = stock.stock_value(request.tenant, q["group"])  # type: ignore[attr-defined]
+        return Response(StockValueSerializer(found).data)
+
+
+class StockValueExportView(APIView):
+    permission_classes = (HasPerm(REPORTS_VIEW), HasPerm(COST_PRICE_VIEW))
+
+    @_file_schema("reportsStockValueExport", StockValueExportQuerySerializer)
+    def get(self, request: Request) -> HttpResponse:
+        q = _query(request, StockValueExportQuerySerializer)
+        e = _today_export(request, "stock-value", q)
+        return _excel(
+            e, exports.stock_value(e, stock.stock_value(e.tenant, q["group"]), q["group"])
+        )

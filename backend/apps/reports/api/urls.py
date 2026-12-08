@@ -18,4 +18,16 @@ urlpatterns = [
     ),
     path("reports/items", views.ItemsView.as_view(), name="reports-items"),
     path("reports/items:export", views.ItemsExportView.as_view(), name="reports-items-export"),
+    path("reports/slow-movers", views.SlowMoversView.as_view(), name="reports-slow-movers"),
+    path(
+        "reports/slow-movers:export",
+        views.SlowMoversExportView.as_view(),
+        name="reports-slow-movers-export",
+    ),
+    path("reports/stock-value", views.StockValueView.as_view(), name="reports-stock-value"),
+    path(
+        "reports/stock-value:export",
+        views.StockValueExportView.as_view(),
+        name="reports-stock-value-export",
+    ),
 ]

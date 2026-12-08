@@ -260,3 +260,89 @@ class ItemsRowSerializer(serializers.Serializer[Any]):
 class ItemsSerializer(serializers.Serializer[Any]):
     rows = ItemsRowSerializer(many=True, help_text="Most sales first")
     total = ItemsRowSerializer(help_text="The whole period")
+
+
+class FileQuerySerializer(serializers.Serializer[Any]):
+    calendar = serializers.ChoiceField(choices=["bs", "ad"], default="bs")
+    language = serializers.ChoiceField(choices=["en", "ne"], default="en")
+
+
+class SlowMoversQuerySerializer(serializers.Serializer[Any]):
+    days = serializers.ChoiceField(
+        choices=[30, 60, 90], default=30, help_text="Nothing sold for at least this many days"
+    )
+
+
+class SlowMoversExportQuerySerializer(SlowMoversQuerySerializer, FileQuerySerializer):
+    pass
+
+
+class StockValueQuerySerializer(serializers.Serializer[Any]):
+    group = serializers.ChoiceField(
+        choices=["product", "size", "colour", "category"],
+        default="product",
+        help_text="One row per design, size, colour or category",
+    )
+
+
+class StockValueExportQuerySerializer(StockValueQuerySerializer, FileQuerySerializer):
+    pass
+
+
+class StockPartSerializer(serializers.Serializer[Any]):
+    size = serializers.CharField()
+    colour = serializers.CharField()
+    onHand = serializers.IntegerField(source="on_hand")
+
+
+class SlowRowSerializer(serializers.Serializer[Any]):
+    key = serializers.CharField(help_text="The design's id; empty for the total")
+    name = serializers.CharField()
+    nameNe = serializers.CharField(source="name_ne")
+    code = serializers.CharField()
+    category = serializers.CharField()
+    categoryNe = serializers.CharField(source="category_ne")
+    onHand = serializers.IntegerField(source="on_hand", help_text="Pieces in stock now")
+    lastSold = serializers.DateField(
+        source="last_sold", allow_null=True, help_text="Nepal day of the last bill; null if never"
+    )
+    added = serializers.DateField(allow_null=True, help_text="Nepal day the design was added")
+    days = serializers.IntegerField(help_text="Since it last sold, or since added if never sold")
+    valueNpr = serializers.IntegerField(
+        source="value_npr", allow_null=True, help_text="At cost; null without cost_price.view"
+    )
+    noCostQty = serializers.IntegerField(
+        source="no_cost_qty", help_text="Pieces with no cost recorded: left out of the value"
+    )
+    parts = StockPartSerializer(many=True, help_text="Sizes and colours, most pieces first")
+
+
+class SlowMoversSerializer(serializers.Serializer[Any]):
+    days = serializers.IntegerField()
+    rows = SlowRowSerializer(many=True, help_text="The longest unsold first")
+    total = SlowRowSerializer()
+
+
+class StockRowSerializer(serializers.Serializer[Any]):
+    key = serializers.CharField(help_text="Design id, size, colour or category; empty for none")
+    name = serializers.CharField()
+    nameNe = serializers.CharField(source="name_ne")
+    code = serializers.CharField(help_text="A design's code; empty for other groups")
+    category = serializers.CharField(help_text="A design's category")
+    onHand = serializers.IntegerField(source="on_hand", help_text="Pieces in stock now")
+    costNpr = serializers.IntegerField(
+        source="cost_npr", help_text="Value at cost, of the pieces whose cost is known"
+    )
+    priceNpr = serializers.IntegerField(source="price_npr", help_text="Value at selling price")
+    sharePercent = serializers.IntegerField(
+        source="share_percent", help_text="Of the stock's value at cost"
+    )
+    noCostQty = serializers.IntegerField(
+        source="no_cost_qty", help_text="Pieces with no cost recorded: left out of the cost"
+    )
+    parts = StockPartSerializer(many=True, help_text="A design's sizes and colours")
+
+
+class StockValueSerializer(serializers.Serializer[Any]):
+    rows = StockRowSerializer(many=True, help_text="Most value at cost first")
+    total = StockRowSerializer()

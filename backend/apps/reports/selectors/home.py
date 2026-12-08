@@ -19,10 +19,11 @@ from django.utils import timezone
 from apps.core.bsdate import NEPAL, nepal_midnight
 from apps.inventory.models import StockLevel
 from apps.parties.selectors import CreditTotals, credit_totals
-from apps.sales.models import Payment, Refund, Sale, SaleLine
+from apps.sales.models import Payment, Refund, Sale
 from apps.tenancy.models import Tenant
 
 from .flows import Flow, item_flows
+from .stock import in_stock, slow_levels
 
 BEST_SELLERS = 5
 LOW_STOCK = 6
@@ -341,17 +342,8 @@ def _hours(tenant: Tenant, first_day: date, last_day: date) -> list[HourPoint]:
 
 def _slow_movers(tenant: Tenant) -> dict[str, Any]:
     """Designs in stock that sold nothing in the last 30 days (new designs get 30 days first)."""
-    since = timezone.now() - timedelta(days=SLOW_DAYS)
-    sold = SaleLine.objects.for_tenant(tenant).filter(sale__billed_at__gte=since)
     rows = list(
-        StockLevel.objects.for_tenant(tenant)
-        .filter(
-            on_hand__gt=0,
-            variant__is_active=True,
-            variant__product__is_active=True,
-            variant__product__created_at__lt=since,
-        )
-        .exclude(variant__product_id__in=sold.values("variant__product_id"))
+        slow_levels(tenant, timezone.now() - timedelta(days=SLOW_DAYS))
         .values(
             "variant__product_id",
             "variant__product__name",
@@ -377,13 +369,9 @@ def _slow_movers(tenant: Tenant) -> dict[str, Any]:
 
 
 def _stock(tenant: Tenant, *, show_cost: bool) -> StockFigures:
-    figures = (
-        StockLevel.objects.for_tenant(tenant)
-        .filter(on_hand__gt=0, variant__is_active=True, variant__product__is_active=True)
-        .aggregate(
-            units=Sum("on_hand"),
-            value=Sum(F("on_hand") * F("variant__cost_npr")),
-        )
+    figures = in_stock(tenant).aggregate(
+        units=Sum("on_hand"),
+        value=Sum(F("on_hand") * F("variant__cost_npr")),
     )
     return StockFigures(
         units=figures["units"] or 0,

@@ -4,7 +4,7 @@ Days and months are written twice: as text in the user's calendar (BS by default
 so Excel can sort and filter them.
 """
 
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Any, Literal
@@ -15,6 +15,7 @@ from apps.core.bsdate import NEPAL, day_label, month_label, to_bs
 from apps.tenancy.models import Tenant
 
 from .excel import Column, Kind, Sheet, xlsx
+from .selectors.stock import SlowMovers, SlowRow, StockGroup, StockPart, StockRow, StockValue
 from .selectors.tables import By, Calendar, Group, ItemsRow, PaymentsRow, SalesRow
 
 Language = Literal["en", "ne"]
@@ -36,6 +37,21 @@ WORDS: dict[str, tuple[str, str]] = {
     "profit": ("Profit", "नाफा"),
     "no_cost": ("Pieces with no cost", "लागत नभएका थान"),
     "none": ("None", "छैन"),
+    "slow-movers": ("Slow movers", "ढिलो बिक्ने सामान"),
+    "stock-value": ("Stock value", "स्टकको मूल्य"),
+    "on_hand": ("Pieces in stock", "स्टकमा थान"),
+    "last_sold": ("Last sold", "अन्तिम बिक्री"),
+    "never": ("Never sold", "कहिल्यै बिकेन"),
+    "added": ("Added", "थपिएको"),
+    "days": ("Days without a sale", "नबिकेका दिन"),
+    "value_cost": ("Value at cost", "लागत मूल्य"),
+    "value_price": ("Value at selling price", "बिक्री मूल्य"),
+    "share_value": ("Share of value", "मूल्यमा हिस्सा"),
+    "as_on": ("As on {day}", "{day} को"),
+    "not_sold": (
+        "Nothing sold in the last {days} days, as on {day}",
+        "पछिल्ला {days} दिनमा नबिकेका, {day} को",
+    ),
     "day": ("Day", "दिन"),
     "month": ("Month", "महिना"),
     "date_ad": ("Date (AD)", "मिति (AD)"),
@@ -83,16 +99,27 @@ class Export:
             d = to_bs(day)
             return f"{d.year}-{d.month:02d}-{d.day:02d}"
 
-        return f"{self.tenant.slug}-{self.report}-{bs(self.first_day)}_{bs(self.last_day)}.xlsx"
+        days = bs(self.first_day)
+        if self.last_day != self.first_day:
+            days += f"_{bs(self.last_day)}"
+        return f"{self.tenant.slug}-{self.report}-{days}.xlsx"
 
-    def sheet(self, columns: list[Column], rows: list[list[Any]], totals: bool = True) -> bytes:
+    def sheet(
+        self,
+        columns: list[Column],
+        rows: list[list[Any]],
+        totals: bool = True,
+        about: str | None = None,
+    ) -> bytes:
+        """`about` replaces the period line, for today's stock."""
         made = timezone.now().astimezone(NEPAL)
         return xlsx(
             Sheet(
                 name=self.word(self.report),
                 title=f"{self.tenant.name} · {self.word(self.report)}",
                 lines=[
-                    self.word(
+                    about
+                    or self.word(
                         "period",
                         first=day_label(self.first_day, self.calendar, self.language),
                         last=day_label(self.last_day, self.calendar, self.language),
@@ -217,12 +244,92 @@ def items(export: Export, rows: Sequence[ItemsRow], group: Group, show_cost: boo
         if show_cost:
             found += [r.profit_npr, r.no_cost_qty]
         if group == "product":
-            found.append(
-                ", ".join(
-                    f"{' '.join(x for x in (p.size, p.colour) if x)} {p.qty}".strip()
-                    for p in r.parts
-                )
-            )
+            found.append(_parts((p.size, p.colour, p.qty) for p in r.parts))
         return found
 
     return e.sheet([*first, *figures], [cells(r) for r in rows])
+
+
+def _parts(parts: Iterable[tuple[str, str, int]]) -> str:
+    """ "M Maroon 3, L Maroon 1": a design's sizes and colours, with their pieces."""
+    return ", ".join(
+        f"{' '.join(x for x in (size, colour) if x)} {qty}".strip() for size, colour, qty in parts
+    )
+
+
+def _stock_parts(parts: Sequence[StockPart]) -> str:
+    return _parts((p.size, p.colour, p.on_hand) for p in parts)
+
+
+def slow_movers(export: Export, found: SlowMovers) -> bytes:
+    e = export
+    ne = e.language == "ne"
+    show_cost = found.total.value_npr is not None
+    columns = [
+        Column(e.word("design"), "text", width=32),
+        Column(e.word("code"), "text", width=10),
+        Column(e.word("category"), "text", width=14),
+        e.column("on_hand", "count"),
+        Column(e.word("last_sold"), "text", width=20),
+        Column(e.word("added"), "text", width=20),
+        e.column("days", "count", total=False),
+    ]
+    if show_cost:
+        columns += [e.column("value_cost", "money"), e.column("no_cost", "count")]
+    columns.append(Column(e.word("parts"), "text", width=40))
+
+    def day(d: date | None) -> str:
+        return day_label(d, e.calendar, e.language) if d else e.word("never")
+
+    def cells(r: SlowRow) -> list[Any]:
+        found_: list[Any] = [
+            r.name_ne if ne and r.name_ne else r.name,
+            r.code,
+            (r.category_ne if ne and r.category_ne else r.category) or e.word("none"),
+            r.on_hand,
+            day(r.last_sold),
+            day(r.added),
+            r.days,
+        ]
+        if show_cost:
+            found_ += [r.value_npr, r.no_cost_qty]
+        found_.append(_stock_parts(r.parts))
+        return found_
+
+    about = e.word(
+        "not_sold", days=str(found.days), day=day_label(e.first_day, e.calendar, e.language)
+    )
+    return e.sheet(columns, [cells(r) for r in found.rows], about=about)
+
+
+def stock_value(export: Export, found: StockValue, group: StockGroup) -> bytes:
+    e = export
+    ne = e.language == "ne"
+    heading = {"product": "design", "size": "size", "colour": "colour", "category": "category"}
+    columns = [Column(e.word(heading[group]), "text", width=32 if group == "product" else 20)]
+    if group == "product":
+        columns += [
+            Column(e.word("code"), "text", width=10),
+            Column(e.word("category"), "text", width=14),
+        ]
+    columns += [
+        e.column("on_hand", "count"),
+        e.column("value_cost", "money"),
+        e.column("value_price", "money"),
+        Column(e.word("share_value"), "percent"),
+        e.column("no_cost", "count"),
+    ]
+    if group == "product":
+        columns.append(Column(e.word("parts"), "text", width=40))
+
+    def cells(r: StockRow) -> list[Any]:
+        found_: list[Any] = [(r.name_ne if ne and r.name_ne else r.name) or e.word("none")]
+        if group == "product":
+            found_ += [r.code, r.category]
+        found_ += [r.on_hand, r.cost_npr, r.price_npr, r.share_percent / 100, r.no_cost_qty]
+        if group == "product":
+            found_.append(_stock_parts(r.parts))
+        return found_
+
+    about = e.word("as_on", day=day_label(e.first_day, e.calendar, e.language))
+    return e.sheet(columns, [cells(r) for r in found.rows], about=about)
