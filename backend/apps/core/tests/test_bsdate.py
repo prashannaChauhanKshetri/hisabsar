@@ -5,7 +5,14 @@ from typing import Any
 
 import pytest
 
-from apps.core.bsdate import BsDate, bs_date_of, fiscal_year_of, nepal_date_of
+from apps.core.bsdate import (
+    BsDate,
+    bs_date_of,
+    day_label,
+    fiscal_year_of,
+    month_label,
+    nepal_date_of,
+)
 
 FIXTURES = Path(__file__).resolve().parents[4] / "shared" / "calendar-fixtures.json"
 CASES: list[dict[str, Any]] = json.loads(FIXTURES.read_text())["cases"]
@@ -24,3 +31,13 @@ def test_matches_the_shared_fixtures(case: dict[str, Any]) -> None:
 def test_refuses_naive_datetimes() -> None:
     with pytest.raises(ValueError, match="timezone-aware"):
         nepal_date_of(datetime(2026, 12, 1, 10, 42))  # noqa: DTZ001 (that is the point)
+
+
+def test_days_and_months_are_named_as_the_app_names_them() -> None:
+    day = date(2026, 12, 1)  # 2083 Mangsir 15
+    assert day_label(day, "bs", "en") == "2083 Mangsir 15"
+    assert day_label(day, "bs", "ne") == "2083 मंसिर 15"
+    assert day_label(day, "ad", "en") == "1 Dec 2026"
+    assert month_label(day, "bs", "en") == "2083 Mangsir"
+    assert month_label(day, "ad", "en") == "Dec 2026"
+    assert month_label(day, "ad", "ne") == "2026 डिसेम्बर"

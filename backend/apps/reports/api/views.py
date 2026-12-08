@@ -1,4 +1,9 @@
-from drf_spectacular.utils import extend_schema
+from collections.abc import Callable
+from typing import Any, TypeVar
+
+from django.http import HttpResponse
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import OpenApiResponse, extend_schema
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -8,8 +13,16 @@ from apps.accounts.permissions import HasPerm, has_perm
 from apps.core.schema import problems
 from apps.tenancy.models import Tenant
 
-from .. import selectors
-from .serializers import DashboardQuerySerializer, DashboardSerializer
+from .. import exports, selectors
+from ..selectors import tables
+from .serializers import (
+    DashboardQuerySerializer,
+    DashboardSerializer,
+    ExportQuerySerializer,
+    PaymentMethodsSerializer,
+    PeriodQuerySerializer,
+    SalesSummarySerializer,
+)
 
 
 class DashboardView(APIView):
@@ -37,3 +50,110 @@ class DashboardView(APIView):
             show_credit=has_perm(request, LEDGERS_VIEW),
         )
         return Response(DashboardSerializer(found).data)
+
+
+View = TypeVar("View", bound=Callable[..., Any])
+
+XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
+
+def _period(request: Request, serializer: type[PeriodQuerySerializer]) -> dict[str, Any]:
+    query = serializer(data=request.query_params)
+    query.is_valid(raise_exception=True)
+    return dict(query.validated_data)
+
+
+def _excel(export: exports.Export, content: bytes) -> HttpResponse:
+    response = HttpResponse(content, content_type=XLSX)
+    response["Content-Disposition"] = f'attachment; filename="{export.filename}"'
+    return response
+
+
+def _export(request: Request, report: str) -> exports.Export:
+    q = _period(request, ExportQuerySerializer)
+    return exports.Export(
+        report=report,
+        tenant=request.tenant,  # type: ignore[attr-defined]  # set by TenantMiddleware
+        first_day=q["firstDay"],
+        last_day=q["lastDay"],
+        by=q["by"],
+        calendar=q["calendar"],
+        language=q["language"],
+    )
+
+
+def _schema(operation_id: str, response: Any) -> Callable[[View], View]:
+    return extend_schema(
+        operation_id=operation_id,
+        tags=["reports"],
+        parameters=[PeriodQuerySerializer],
+        responses={200: response, **problems(400, 403)},
+    )
+
+
+def _export_schema(operation_id: str) -> Callable[[View], View]:
+    return extend_schema(
+        operation_id=operation_id,
+        tags=["reports"],
+        parameters=[ExportQuerySerializer],
+        responses={
+            (200, XLSX): OpenApiResponse(response=OpenApiTypes.BINARY),
+            **problems(400, 403),
+        },
+    )
+
+
+class SalesSummaryView(APIView):
+    """R1: per day or month, bills, sales, discounts, what was given back, net sales and VAT."""
+
+    permission_classes = (HasPerm(REPORTS_VIEW),)
+
+    @_schema("reportsSalesSummary", SalesSummarySerializer)
+    def get(self, request: Request) -> Response:
+        q = _period(request, PeriodQuerySerializer)
+        table = tables.sales_summary(
+            request.tenant,  # type: ignore[attr-defined]
+            q["firstDay"],
+            q["lastDay"],
+            q["by"],
+            q["calendar"],
+        )
+        return Response(SalesSummarySerializer(table).data)
+
+
+class SalesSummaryExportView(APIView):
+    permission_classes = (HasPerm(REPORTS_VIEW),)
+
+    @_export_schema("reportsSalesSummaryExport")
+    def get(self, request: Request) -> HttpResponse:
+        e = _export(request, "sales-summary")
+        table = tables.sales_summary(e.tenant, e.first_day, e.last_day, e.by, e.calendar)
+        return _excel(e, exports.sales_summary(e, table.rows))
+
+
+class PaymentsView(APIView):
+    """R3: per day or month, money by how it was paid: cash, QR, credit, given back, received."""
+
+    permission_classes = (HasPerm(REPORTS_VIEW),)
+
+    @_schema("reportsPayments", PaymentMethodsSerializer)
+    def get(self, request: Request) -> Response:
+        q = _period(request, PeriodQuerySerializer)
+        table = tables.payments(
+            request.tenant,  # type: ignore[attr-defined]
+            q["firstDay"],
+            q["lastDay"],
+            q["by"],
+            q["calendar"],
+        )
+        return Response(PaymentMethodsSerializer(table).data)
+
+
+class PaymentsExportView(APIView):
+    permission_classes = (HasPerm(REPORTS_VIEW),)
+
+    @_export_schema("reportsPaymentsExport")
+    def get(self, request: Request) -> HttpResponse:
+        e = _export(request, "payments")
+        table = tables.payments(e.tenant, e.first_day, e.last_day, e.by, e.calendar)
+        return _excel(e, exports.payments(e, table.rows))

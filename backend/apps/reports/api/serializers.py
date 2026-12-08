@@ -144,3 +144,70 @@ class DashboardSerializer(serializers.Serializer[Any]):
     stock = StockFiguresSerializer()
     profit = ProfitSerializer(allow_null=True, help_text="Null without cost_price.view")
     credit = CreditSerializer(allow_null=True, help_text="Null without ledgers.view")
+
+
+# Reports (2E) -----------------------------------------------------------------------------------
+
+
+class PeriodQuerySerializer(DashboardQuerySerializer):
+    by = serializers.ChoiceField(
+        choices=["day", "month"], default="day", help_text="One row per day or per month"
+    )
+    calendar = serializers.ChoiceField(
+        choices=["bs", "ad"], default="bs", help_text="Whose months the rows follow"
+    )
+
+
+class ExportQuerySerializer(PeriodQuerySerializer):
+    language = serializers.ChoiceField(
+        choices=["en", "ne"], default="en", help_text="Headings and names of months"
+    )
+
+
+class SpanSerializer(serializers.Serializer[Any]):
+    firstDay = serializers.DateField(source="first_day")
+    lastDay = serializers.DateField(source="last_day", help_text="Same as firstDay for a day")
+
+
+class SalesRowSerializer(SpanSerializer):
+    bills = serializers.IntegerField(help_text="Made and not cancelled")
+    salesNpr = serializers.IntegerField(
+        source="sales_npr", help_text="Bills made, cancelled later or not"
+    )
+    discountNpr = serializers.IntegerField(source="discount_npr")
+    givenBackNpr = serializers.IntegerField(
+        source="given_back_npr", help_text="Returns, cancels and exchanges in the period"
+    )
+    netSalesNpr = serializers.IntegerField(
+        source="net_sales_npr", help_text="Sales less given back: Home's sales"
+    )
+    vatNpr = serializers.IntegerField(source="vat_npr", help_text="VAT in the net sales")
+    averageBillNpr = serializers.IntegerField(source="average_bill_npr")
+
+
+class SalesSummarySerializer(serializers.Serializer[Any]):
+    rows = SalesRowSerializer(many=True, help_text="Oldest first")
+    total = SalesRowSerializer(help_text="The whole period")
+
+
+class PaymentMethodsRowSerializer(SpanSerializer):
+    cashNpr = serializers.IntegerField(source="cash_npr", help_text="Paid in cash on bills")
+    qrNpr = serializers.IntegerField(source="qr_npr")
+    creditNpr = serializers.IntegerField(
+        source="credit_npr", help_text="Left on credit, less credit taken off by returns, cancels"
+    )
+    givenBackCashNpr = serializers.IntegerField(source="given_back_cash_npr")
+    givenBackQrNpr = serializers.IntegerField(source="given_back_qr_npr")
+    receivedCashNpr = serializers.IntegerField(
+        source="received_cash_npr", help_text="Credit paid back; reversed payments left out"
+    )
+    receivedQrNpr = serializers.IntegerField(source="received_qr_npr")
+    receivedBankNpr = serializers.IntegerField(source="received_bank_npr")
+    moneyInNpr = serializers.IntegerField(
+        source="money_in_npr", help_text="Cash and QR from bills, less given back, plus received"
+    )
+
+
+class PaymentMethodsSerializer(serializers.Serializer[Any]):
+    rows = PaymentMethodsRowSerializer(many=True, help_text="Oldest first")
+    total = PaymentMethodsRowSerializer(help_text="The whole period")
