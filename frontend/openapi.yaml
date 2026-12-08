@@ -1345,8 +1345,8 @@ paths:
       operationId: reportsDashboard
       description: |-
         The owner's Home: sales, cash and QR, what sells (designs, categories, sizes, colours,
-        hours), what does not (slow movers, low stock), the latest bills, and profit for those who may
-        see costs.
+        hours), what does not (slow movers, low stock), the latest bills, profit for those who may see
+        costs, and what customers owe for those who may see their statements.
       parameters:
       - in: query
         name: firstDay
@@ -3120,6 +3120,24 @@ components:
       required:
       - countedQty
       - variantId
+    Credit:
+      type: object
+      properties:
+        owedNpr:
+          type: integer
+          description: What customers owe now; those paid ahead left out
+        overdueNpr:
+          type: integer
+        customersOwing:
+          type: integer
+        receivedNpr:
+          type: integer
+          description: Paid back in the period; reversed payments left out
+      required:
+      - customersOwing
+      - overdueNpr
+      - owedNpr
+      - receivedNpr
     Customer:
       type: object
       properties:
@@ -3534,10 +3552,16 @@ components:
           - $ref: '#/components/schemas/Profit'
           - type: 'null'
           description: Null without cost_price.view
+        credit:
+          oneOf:
+          - $ref: '#/components/schemas/Credit'
+          - type: 'null'
+          description: Null without ledgers.view
       required:
       - bestSellers
       - categories
       - colours
+      - credit
       - firstDay
       - hours
       - lastDay

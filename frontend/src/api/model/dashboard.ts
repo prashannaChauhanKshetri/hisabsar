@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { BestSeller } from './bestSeller';
+import type { Credit } from './credit';
 import type { DayPoint } from './dayPoint';
 import type { Group } from './group';
 import type { HourPoint } from './hourPoint';
@@ -44,4 +45,6 @@ export interface Dashboard {
   stock: StockFigures;
   /** Null without cost_price.view */
   profit: Profit | null;
+  /** Null without ledgers.view */
+  credit: Credit | null;
 }

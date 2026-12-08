@@ -18,6 +18,7 @@ from django.utils import timezone
 
 from apps.core.bsdate import NEPAL, nepal_midnight
 from apps.inventory.models import StockLevel
+from apps.parties.selectors import CreditTotals, credit_totals
 from apps.sales.models import Payment, Refund, Sale, SaleLine, SaleReturnLine
 from apps.tenancy.models import Tenant
 
@@ -133,10 +134,16 @@ class Dashboard:
     slow_mover_count: int
     stock: StockFigures
     profit: Profit | None
+    credit: CreditTotals | None  # what customers owe (2D); None without ledgers.view
 
 
 def dashboard(
-    tenant: Tenant, first_day: date, last_day: date, *, show_cost: bool = False
+    tenant: Tenant,
+    first_day: date,
+    last_day: date,
+    *,
+    show_cost: bool = False,
+    show_credit: bool = False,
 ) -> Dashboard:
     days = (last_day - first_day).days + 1
     before_last = first_day - timedelta(days=1)
@@ -162,6 +169,7 @@ def dashboard(
         **_slow_movers(tenant),
         stock=_stock(tenant, show_cost=show_cost),
         profit=_profit(tenant, first_day, last_day) if show_cost else None,
+        credit=credit_totals(tenant, *_window(first_day, last_day)) if show_credit else None,
     )
 
 

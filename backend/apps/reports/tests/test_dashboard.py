@@ -13,6 +13,8 @@ from apps.accounts.models import Membership, Role, User
 from apps.catalog.models import Product
 from apps.core.bsdate import NEPAL, fiscal_year_of, nepal_date_of
 from apps.core.testing import Browser
+from apps.parties.models import CustomerLedgerEntry
+from apps.parties.tests.test_customers_api import customer, on_credit, receive
 from apps.sales.tests.test_push import bill, owner, push, variants
 from apps.tenancy.context import tenant_context
 
@@ -260,3 +262,39 @@ def test_slow_movers_are_older_designs_in_stock_with_no_sale_in_30_days(shops: A
 
     push(browser, femina, sold(ids["L"], 1, days_ago=10))
     assert dashboard(browser)["slowMovers"] == []
+
+
+def test_what_customers_owe_and_paid_back_for_those_who_may_see_statements(shops: Any) -> None:
+    femina, _ = shops
+    browser = owner()
+    m = variants(browser)["M"]
+    sita = customer(browser)
+    gita = customer(browser, "Gita Thapa", "9812345678")
+    push(browser, femina, on_credit(m, sita["id"]), on_credit(m, gita["id"], 2, cash=1450))
+    assert receive(browser, femina, gita["id"], 400).status_code == 200
+    assert receive(browser, femina, gita["id"], 100, "QR").status_code == 200
+    latest = browser.get(f"/customers/{gita['id']}/ledger").json()["results"][0]["paymentId"]
+    reverse = f"/customers/{gita['id']}/payments/{latest}/reverse"
+    assert browser.post(reverse, {"reason": "Typed twice"}).status_code == 200
+    with tenant_context(femina):
+        # Sita's credit was given 40 days ago: it is overdue (Q13).
+        CustomerLedgerEntry.objects.for_tenant(femina).filter(customer_id=sita["id"]).update(
+            created_at=timezone.now() - timedelta(days=40)
+        )
+
+    assert dashboard(browser)["credit"] == {
+        "owedNpr": 2450 + 600,
+        "overdueNpr": 2450,
+        "customersOwing": 2,
+        "receivedNpr": 400,
+    }
+    yesterday = today() - timedelta(days=1)
+    assert dashboard(browser, yesterday)["credit"]["receivedNpr"] == 0
+
+    with tenant_context(femina):
+        role = Role.objects.create(tenant=femina, name="Clerk", permissions=["reports.view"])
+        user = User.objects.create_user("c@femina.test", "a-long-password", full_name="C")
+        Membership.objects.create(tenant=femina, user=user, role=role)
+    clerk = Browser()
+    assert clerk.log_in(email="c@femina.test", password="a-long-password").status_code == 200
+    assert dashboard(clerk)["credit"] is None

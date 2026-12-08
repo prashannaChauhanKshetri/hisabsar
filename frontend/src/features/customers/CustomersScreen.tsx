@@ -34,10 +34,12 @@ const SHOWS = Object.values(CustomersListShow);
 interface CustomersScreenProps {
   canView: boolean;
   canManage: boolean;
+  /** The filter to start with, e.g. from Home's Credit card. */
+  show?: CustomersListShow | undefined;
 }
 
 /** Customers (2D): who buys on credit and what each owes, largest first, overdue in red. */
-export function CustomersScreen({ canView, canManage }: CustomersScreenProps) {
+export function CustomersScreen({ canView, canManage, show = 'all' }: CustomersScreenProps) {
   const { t } = useTranslation();
   const [adding, setAdding] = useState(false);
   const add = canManage
@@ -58,7 +60,7 @@ export function CustomersScreen({ canView, canManage }: CustomersScreenProps) {
         }
       />
       {canView ? (
-        <Customers onAdd={add} />
+        <Customers key={show} onAdd={add} initialShow={show} />
       ) : (
         <EmptyState
           icon={IconLock}
@@ -78,13 +80,19 @@ export function CustomersScreen({ canView, canManage }: CustomersScreenProps) {
   );
 }
 
-function Customers({ onAdd }: { onAdd: (() => void) | undefined }) {
+function Customers({
+  onAdd,
+  initialShow,
+}: {
+  onAdd: (() => void) | undefined;
+  initialShow: CustomersListShow;
+}) {
   const { t } = useTranslation();
   const touch = useTouchMode();
   const searchRef = useRef<HTMLInputElement>(null);
   const [search, setSearch] = useState('');
   const [debounced] = useDebouncedValue(search.trim(), 250);
-  const [show, setShow] = useState<CustomersListShow>('all');
+  const [show, setShow] = useState<CustomersListShow>(initialShow);
   const pages = useCustomerPages({ show, ...(debounced ? { search: debounced } : {}) });
   const customers = pages.data?.pages.flatMap((p) => p.results) ?? [];
   useHotkeys([['/', () => searchRef.current?.focus()]]);

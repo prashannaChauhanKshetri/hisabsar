@@ -17,7 +17,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useReportsDashboard } from '@/api/hisabsar';
-import type { Dashboard } from '@/api/model';
+import type { Credit as CreditFigures, Dashboard } from '@/api/model';
 import { hs } from '@/app/tokens';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { MoneyText } from '@/components/ui/MoneyText';
@@ -112,9 +112,10 @@ export function HomeScreen() {
             <WhatSells data={query.data} />
             <BusyHours data={query.data} />
           </div>
-          <div className={`${classes.three} ${classes.two}`}>
+          <div className={query.data.credit ? classes.three : `${classes.three} ${classes.two}`}>
             <RunningLow data={query.data} />
             <NotSelling data={query.data} />
+            {query.data.credit && <Credit credit={query.data.credit} />}
           </div>
         </div>
       )}
@@ -387,6 +388,64 @@ function NotSelling({ data }: { data: Dashboard }) {
         <Text size="xs" c={hs('text2')} mt="xs">
           {digits(t('home.more', { count: more }))}
         </Text>
+      )}
+    </Panel>
+  );
+}
+
+/** What customers owe (2D): the whole of it, what is overdue, and what came back in the period. */
+function Credit({ credit }: { credit: CreditFigures }) {
+  const { t } = useTranslation();
+  const digits = useDigits();
+  const nothing = credit.owedNpr === 0 && credit.receivedNpr === 0;
+  return (
+    <Panel
+      title={t('home.credit')}
+      help={
+        credit.customersOwing > 0
+          ? digits(t('home.creditHelp', { count: credit.customersOwing }))
+          : undefined
+      }
+    >
+      {nothing ? (
+        <Quiet>{t('home.creditNone')}</Quiet>
+      ) : (
+        <>
+          <Text size="sm" c={hs('text2')}>
+            {t('home.owed')}
+          </Text>
+          <MoneyText value={credit.owedNpr} className={classes.kpi} c={hs('text')} />
+          <div className={classes.split}>
+            <Text span size="sm" c={hs('text2')}>
+              {t('home.overdue')}
+            </Text>
+            <MoneyText
+              value={credit.overdueNpr}
+              size="sm"
+              fw={600}
+              c={credit.overdueNpr > 0 ? hs('dangerText') : hs('text')}
+            />
+          </div>
+          <div className={classes.split}>
+            <Text span size="sm" c={hs('text2')}>
+              {t('home.creditReceived')}
+            </Text>
+            <MoneyText value={credit.receivedNpr} size="sm" fw={600} c={hs('text')} />
+          </div>
+        </>
+      )}
+      {credit.owedNpr > 0 && (
+        <Group justify="flex-end" mt="sm">
+          <RouterAnchor
+            to="/customers"
+            search={{ show: credit.overdueNpr > 0 ? 'overdue' : 'owes' }}
+            size="sm"
+            c={hs('primaryText')}
+            fw={600}
+          >
+            {credit.overdueNpr > 0 ? t('home.seeOverdue') : t('home.seeOwing')}
+          </RouterAnchor>
+        </Group>
       )}
     </Panel>
   );

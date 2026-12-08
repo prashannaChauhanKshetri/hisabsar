@@ -109,6 +109,17 @@ class ProfitSerializer(serializers.Serializer[Any]):
     )
 
 
+class CreditSerializer(serializers.Serializer[Any]):
+    owedNpr = serializers.IntegerField(
+        source="owed_npr", help_text="What customers owe now; those paid ahead left out"
+    )
+    overdueNpr = serializers.IntegerField(source="overdue_npr")
+    customersOwing = serializers.IntegerField(source="customers_owing")
+    receivedNpr = serializers.IntegerField(
+        source="received_npr", help_text="Paid back in the period; reversed payments left out"
+    )
+
+
 class DashboardSerializer(serializers.Serializer[Any]):
     firstDay = serializers.DateField(source="first_day")
     lastDay = serializers.DateField(source="last_day")
@@ -132,3 +143,4 @@ class DashboardSerializer(serializers.Serializer[Any]):
     slowMoverCount = serializers.IntegerField(source="slow_mover_count")
     stock = StockFiguresSerializer()
     profit = ProfitSerializer(allow_null=True, help_text="Null without cost_price.view")
+    credit = CreditSerializer(allow_null=True, help_text="Null without ledgers.view")

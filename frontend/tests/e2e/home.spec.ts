@@ -57,6 +57,7 @@ const FIXED = {
   slowMoverCount: 1,
   stock: { units: 412, valueNpr: 980000 },
   profit: { profitNpr: 1300, marginPercent: 38, unknownCostItems: 1 },
+  credit: { owedNpr: 12500, overdueNpr: 4900, customersOwing: 4, receivedNpr: 1500 },
 };
 
 test('home writes the figures out: change, shares, profit, what sells and what runs low', async ({
@@ -94,6 +95,17 @@ test('home writes the figures out: change, shares, profit, what sells and what r
   await expect(main.getByText('And 3 more')).toBeVisible();
   await expect(main.getByText('In stock: 412 pieces · NPR 9,80,000 at cost')).toBeVisible();
   await expect(main.getByRole('list', { name: 'Not selling' })).toContainText('9 in stock');
+
+  // What customers owe, and the way to those who are overdue.
+  await expect(main.getByText('4 customers owe')).toBeVisible();
+  await expect(main.getByText('NPR 12,500')).toBeVisible();
+  await expect(main.getByText('NPR 4,900')).toBeVisible();
+  await main.getByRole('heading', { name: 'Credit' }).scrollIntoViewIfNeeded();
+  await screenshot(page, 'home-credit');
+  await main.getByRole('link', { name: 'See who is overdue' }).click();
+  await expect(page).toHaveURL(/\/customers\?show=overdue/);
+  await expect(main.getByRole('radio', { name: 'Overdue' })).toBeChecked();
+  await page.goBack();
 
   // The chart has a table with every value, for screen readers and exact reading.
   await expect(main.getByRole('img', { name: /^Best day: .*NPR 9,800$/ })).toBeVisible();

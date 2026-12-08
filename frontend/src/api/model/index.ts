@@ -38,6 +38,7 @@ export * from './countPage';
 export * from './countPreview';
 export * from './countPreviewInRequest';
 export * from './countSummary';
+export * from './credit';
 export * from './customer';
 export * from './customerBill';
 export * from './customerBillPage';

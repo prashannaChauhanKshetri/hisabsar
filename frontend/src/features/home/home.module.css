@@ -113,6 +113,10 @@
   }
 }
 
+.three + .three {
+  margin-top: var(--mantine-spacing-md);
+}
+
 /* --- Sales by day: columns, one series --- */
 
 .trendCard {
