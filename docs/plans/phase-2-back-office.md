@@ -1,6 +1,6 @@
 # Phase 2 — Back office
 
-Status: **approved** (owner, 2026-12-08). 2A, 2B and 2C built; 2D designed (§6), waiting for approval.
+Status: **approved** (owner, 2026-12-08). 2A, 2B, 2C and 2D built (§4); 2E designed (§7), waiting for approval.
 
 The owner asked to build every screen before testing by hand and before going online (0c waits).
 After Phase 1 these menu items still show "comes in phase 2": **Home, Stock, Purchases, Customers,
@@ -354,3 +354,89 @@ a how-it-works page, plan "As built".
 Built in steps, each tested and committed: (1) customers and ledger (backend); (2) credit on bills:
 sync, returns, cancels; (3) receiving payments and Day close; (4) Customers screens; (5) Sell;
 (6) Home card, sample, docs.
+
+## 7. 2E Reports: design (waiting for approval)
+
+Home (2A) answers "how is the shop doing?" at a glance. **Reports** answer "show me the figures",
+for a chosen period, line by line, and hand them over as an Excel file (for the owner's own records
+and the auditor). Plan §2.1 (line 70), §12.7.11, API line 403.
+
+### 7.1 What the owner does
+
+- **Reports** in the menu (today a "comes in phase 2" page). One screen, the reports listed on the
+  left (a select on the phone), the chosen one on the right. Above it, one row: the **period**
+  (Today, This week, This BS month, Last BS month, This fiscal year, or from / to in BS) and, where
+  it applies, **group by**. The period is kept in the address, so a report can be bookmarked.
+- Each report is a table first (sortable, totals row at the bottom, money right-aligned, tabular
+  numbers) and, where it helps, one small chart above it. **Download Excel** (Ctrl+E) gives the
+  same rows.
+- Works on the phone (cards instead of wide tables), light and dark, `en` and `ne`, BS dates;
+  needs the network (a report is a read on the server), and says so when offline.
+
+### 7.2 The reports
+
+| # | Report | Rows | Columns |
+| --- | --- | --- | --- |
+| R1 | **Sales summary** | each BS day of the period, or each BS month (a fiscal year: Shrawan to Ashadh) | bills, sales, discounts, VAT, given back (returns, cancels), net sales, average bill; total row. Chart: net sales per day or month. |
+| R2 | **Items sold** | by design, by size, by colour, or by category (group by) | pieces sold, pieces back, net pieces, net sales, share of sales; with `cost_price.view` also cost and profit. Design rows open to their size × colour. |
+| R3 | **Payment methods** | each day or month | cash, QR, credit given, credit received (cash, QR, bank), given back in cash and QR; what came in, in all. |
+| R4 | **Slow movers** | designs in stock with no sale for 30, 60 or 90 days (chosen), oldest first | pieces in stock (by size and colour), last sold (BS), days since, first stocked; with `cost_price.view` the value at cost tied up. |
+| R5 | **Stock value** | by category, then design | pieces in stock, value at cost, value at selling price. Today's stock only (see 7.4). Needs `cost_price.view`. |
+| R6 | **Purchases by supplier** | each supplier with purchases in the period | purchases, pieces, amount (before VAT, VAT, total), paid in the period, owed now. Cancelled purchases left out. |
+
+Staff sales (plan line 70) wait for a second role: with the Owner alone every bill is theirs (Q16).
+
+### 7.3 Excel
+
+- Made on the server with **openpyxl** (already used for the product import), returned straight
+  away: `GET /reports/{name}:export?…` gives an `.xlsx` with the same rows the screen shows. A
+  shop of Femina's size has at most a few thousand rows a year, so it takes well under a second; the
+  plan's background job (Procrastinate) is kept for later, if a report ever gets slow.
+- One sheet per report: a title line (shop name, report, period in BS, made at), headings in the
+  user's language, a frozen header row, a totals row with SUM formulas, column widths set.
+- **Money as whole-number cells** with the Nepali grouping (`1,25,000`) as the cell format, so the
+  figures can be added up in Excel; dates as BS text with an AD date column next to it, so Excel can
+  sort and filter them.
+- File name: `femina-sales-summary-2083-08.xlsx` (shop, report, BS period).
+
+### 7.4 Rules (the same as Home, so the figures agree)
+
+- **Money is counted as the drawer counts it** (2A): bills made in the period, less money given back
+  in the period. A return in Mangsir of a Kartik bill lowers Mangsir (Q14).
+- **Pieces** sold in the period, less pieces brought back in the period; a cancelled bill's pieces
+  are not sold.
+- **Profit** = net sales without VAT − cost at the time of sale (as on Home); items with no cost
+  are left out and counted ("3 pieces with no cost").
+- **Stock value** is today's: costs change (Q3, latest cost replaces), so a value "as on" a past
+  date would need the cost of that day, which is not kept. A past date can come later if wanted.
+- Periods are Nepal days, both ends included; at most 366 days for daily rows, one fiscal year for
+  monthly rows.
+
+### 7.5 API (`apps/reports`, selectors only)
+
+`GET /reports/sales-summary?firstDay&lastDay&by=day|month`, `GET /reports/items?firstDay&lastDay&by=product|size|colour|category`,
+`GET /reports/payments?firstDay&lastDay&by=day|month`, `GET /reports/slow-movers?days=30|60|90`,
+`GET /reports/stock-value`, `GET /reports/purchases?firstDay&lastDay`, and
+`GET /reports/{name}:export?…` for each. All `HasPerm("reports.view")`; cost columns only with
+`cost_price.view` (stock value refused without it); each with a cross-tenant test and a query-count
+test (one query per section, never per row). Then `make schema` and `make client`.
+
+### 7.6 Questions for the owner
+
+| # | Question | I propose |
+| --- | --- | --- |
+| Q14 | A return or cancel in a later month: which month does it lower? | **The month it happens** (as Home and Day close already count), so a month's report never changes after the month ends. |
+| Q15 | Is Femina VAT-registered, and does the auditor want the IRD **sales book and purchase book** (बिक्री खाता / खरिद खाता) in their format? | If yes, two more reports in 2E, in the format the auditor gives us (I will not guess the format). If not, later. |
+| Q16 | Staff sales, while only the Owner uses Hisabsar | **Later**, with the roles. |
+| Q17 | Anything besides Excel: a printed A4 copy of a report? | **Print too** (the A4 print from the statements), it is little work. |
+
+### 7.7 Done when
+
+Six reports, each with its Excel file, in light, dark, touch and phone, `en` + `ne`, BS dates,
+loading / empty / error states; numbers checked against Home and Day close for the same period
+(a test builds bills, returns, a cancel and a purchase, and compares); an e2e that opens each report,
+changes the period and downloads the file; `make sample` already has the data; diagrams (DFD
+process for reports, sequence for export, use case), a how-it-works page, plan "As built".
+
+Built in steps, each tested and committed: (1) R1 and R3 with the period picker and Excel; (2) R2;
+(3) R4 and R5; (4) R6; (5) docs and diagrams.
