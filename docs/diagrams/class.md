@@ -548,3 +548,65 @@ classDiagram
     PurchasingServices ..> Variant : sets cost_npr to the latest cost
     PurchasingServices ..> SupplierLedgerEntry : every money change, balance after
 ```
+
+## Customers and credit (Phase 2D, built)
+
+```mermaid
+classDiagram
+    direction TB
+
+    class Customer {
+        +name
+        +phone  «digits, unique per shop»
+        +address
+        +note
+        +is_active
+        +balance_npr  «below 0 = paid ahead»
+    }
+    class CustomerAlias {
+        +customer  «the same phone, added on another counter»
+    }
+    class CustomerPayment {
+        <<only reverse fields change>>
+        +client_uuid
+        +amount_npr
+        +method  «CASH | QR | BANK»
+        +register  «required for cash»
+        +received_at
+        +note
+        +reverse_reason
+    }
+    class CustomerLedgerEntry {
+        <<append-only>>
+        +kind  «CREDIT | RETURN | BILL_CANCELLED | PAYMENT | PAYMENT_REVERSED»
+        +amount_npr
+        +balance_after_npr
+    }
+    class PartiesServices {
+        <<module parties/services.py>>
+        +normalise_phone(raw) str
+        +create_customer(tenant, user, fields, customer_id) Customer
+        +update_customer(tenant, customer_id, changes) Customer
+        +post_to_ledger(tenant, user, customer, kind, amount_npr, ...) CustomerLedgerEntry
+        +receive_payment(tenant, user, data) CustomerPayment
+        +reverse_payment(tenant, user, payment_id, reason) CustomerPayment?
+        +push_customers(tenant, user, customers) list~CustomerPushResult~
+    }
+    class PartiesSelectors {
+        <<module parties/selectors.py>>
+        +customers(tenant, search, show) QuerySet~Customer~  «with overdue_npr»
+        +customer(tenant, customer_id) Customer?
+        +ledger(tenant, customer_id) QuerySet~CustomerLedgerEntry~
+        +bills(tenant, customer_id) QuerySet~Sale~
+        +credit_totals(tenant, start, end) CreditTotals
+    }
+    Customer "1" --> "0..*" CustomerAlias
+    Customer "0..1" <-- "0..*" Sale : names
+    Customer "1" --> "0..*" CustomerPayment
+    Customer "1" --> "0..*" CustomerLedgerEntry
+    CustomerPayment "0..*" --> "0..1" Register : cash into its drawer
+    SalesServices ..> PartiesServices : CREDIT on push, RETURN, BILL_CANCELLED
+    PartiesServices ..> CustomerLedgerEntry : every money change, balance after
+    ReportsSelectors ..> PartiesSelectors : credit_totals for Home
+    CashbookSelectors ..> CustomerPayment : credit received at Day close
+```

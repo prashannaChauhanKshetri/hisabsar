@@ -1,7 +1,7 @@
 # Entity–relationship diagrams
 
 ## What it shows
-Every table, its key fields, and how tables relate. Diagrams 1 and 1b are **built** (they
+Every table, its key fields, and how tables relate. Diagrams 1 to 1f are **built** (they
 match the Django models in `backend/apps`). Diagram 2 is the **planned** full schema from plan §7.2.
 
 ## Why it matters
@@ -315,7 +315,7 @@ erDiagram
         uuid id PK
         uuid tenant_id FK "RLS, append-only"
         uuid sale_id FK
-        string method "CASH | QR_STATIC | EXCHANGE; unique with sale_id"
+        string method "CASH | QR_STATIC | EXCHANGE | CREDIT; unique with sale_id"
         bigint amount_npr
         bigint tendered_npr "cash handed over"
         bigint change_npr
@@ -344,7 +344,7 @@ erDiagram
         uuid tenant_id FK "RLS, append-only"
         uuid sale_id FK
         uuid sale_return_id FK "empty: the bill was cancelled"
-        string method "CASH | QR_STATIC | EXCHANGE; unique with sale_id"
+        string method "CASH | QR_STATIC | EXCHANGE | CREDIT; unique with sale_id"
         bigint amount_npr
         timestamptz created_at "the day the money went back"
     }
@@ -510,6 +510,71 @@ passbook. Both change in one transaction with the supplier row locked, so they c
 
 **Supplier payments never touch the drawer** (Q9). If the notes came from the drawer, the owner
 records a cash out on Cash, as for any other money taken out.
+
+## 1f. Built (Phase 2D: customers and credit)
+
+```mermaid
+erDiagram
+    TENANT ||--o{ CUSTOMER : "sells to (0–N)"
+    CUSTOMER |o--o{ SALE : "named on (0–N); a CREDIT payment needs one"
+    CUSTOMER ||--o{ CUSTOMER_ALIAS : "other ids from counters (0–N)"
+    CUSTOMER ||--o{ CUSTOMER_PAYMENT : "pays back (0–N)"
+    REGISTER |o--o{ CUSTOMER_PAYMENT : "received at (required for cash)"
+    CUSTOMER ||--o{ CUSTOMER_LEDGER_ENTRY : "statement (append-only)"
+    SALE |o--o{ CUSTOMER_LEDGER_ENTRY : "CREDIT, BILL_CANCELLED"
+    SALE_RETURN |o--o{ CUSTOMER_LEDGER_ENTRY : "RETURN"
+    CUSTOMER_PAYMENT |o--o{ CUSTOMER_LEDGER_ENTRY : "PAYMENT, PAYMENT_REVERSED"
+
+    CUSTOMER {
+        uuid id PK "may be chosen by the counter, offline"
+        uuid tenant_id FK "RLS; never deleted"
+        string name
+        string phone UK "digits only, unique per shop"
+        string address
+        string note
+        bool is_active
+        bigint balance_npr "what they owe; below 0 = paid ahead"
+        timestamptz updated_at "so the counter pulls the new balance"
+    }
+    CUSTOMER_ALIAS {
+        uuid id PK "the id a second counter made for the same phone"
+        uuid tenant_id FK "RLS"
+        uuid customer_id FK "the customer it stands for"
+    }
+    CUSTOMER_PAYMENT {
+        uuid id PK
+        uuid tenant_id FK "RLS; only reverse fields can change"
+        uuid client_uuid UK "made by the device; idempotency key"
+        uuid customer_id FK
+        bigint amount_npr "more than 0; never more than owed"
+        string method "CASH | QR | BANK"
+        uuid register_id FK "nullable; required for CASH (check)"
+        timestamptz received_at "on the device's clock"
+        string note
+        timestamptz reversed_at
+        uuid reversed_by_id FK
+        string reverse_reason
+    }
+    CUSTOMER_LEDGER_ENTRY {
+        uuid id PK
+        uuid tenant_id FK "RLS, append-only"
+        uuid customer_id FK
+        string kind "CREDIT | RETURN | BILL_CANCELLED | PAYMENT | PAYMENT_REVERSED"
+        bigint amount_npr "+ owes more, - owes less; never 0 (check)"
+        bigint balance_after_npr "the customer's balance after this entry"
+        uuid sale_id FK "nullable"
+        uuid sale_return_id FK "nullable"
+        uuid payment_id FK "nullable"
+    }
+```
+
+**Credit is a payment on the bill.** A bill's payments still add up to its total; the `CREDIT` part
+is what the customer owes for it, and the same amount goes on their statement. **Overdue** is not
+stored: it is what they owe less the credit of the last *N* days (the shop's setting), worked out
+when read.
+
+**Cash paid back goes into a drawer** (Q8): it names the counter, and that counter's Day close shows
+it as *Credit received*. QR goes into the day's QR check; bank into neither.
 
 ## 2. Planned full schema (plan §7.2; key fields only)
 

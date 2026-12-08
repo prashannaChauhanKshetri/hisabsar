@@ -3,8 +3,8 @@
 ## What it shows
 The step-by-step flow of the main tasks, with decisions (diamonds) and outcomes.
 - **Built:** login, checkout, return/exchange, day close, import, stock corrections and counts,
-  buying from a supplier, and offline sync.
-- **Planned:** credit (2D) and the cash book (2F), following plan §8.
+  buying from a supplier, credit and paying it back, and offline sync.
+- **Planned:** the cash book (2F), following plan §8.
 
 ## Why it matters
 These flows hold the shop's money rules:
@@ -167,6 +167,37 @@ flowchart TD
     V -- no --> X[Keep the cost]
     W --> Y[Ledger PURCHASE_CANCELLED; the bill keeps its number]
     X --> Y
+```
+
+## 4e. Sell on credit, take a piece back, receive the rest (built, 2D)
+
+```mermaid
+flowchart TD
+    A([Checkout: Credit]) --> B{Customer named?}
+    B -- no --> C[Choose customer: search on the device, or add name and phone] --> B
+    B -- yes --> D[Paid now, optional: cash or QR]
+    D --> E{Paid now less than the total?}
+    E -- no --> F[Not credit: pay by Cash or QR instead] --> D
+    E -- yes --> G[Shows: on credit, and what they will owe after this bill]
+    G --> H[Complete sale: saved on the device, printed with the customer and the credit]
+    H --> I[Sent: new customers first, then the bill; ledger CREDIT]
+
+    J([Return from a credit bill]) --> K[Choose the pieces]
+    K --> L[Off what they owe: up to the bill's credit not yet taken off, never below 0]
+    L --> M{Anything left over?}
+    M -- yes --> N[Give it back in cash or QR]
+    M -- no --> O[No money changes hands]
+    N --> P[Ledger RETURN; the slip prints both apart]
+    O --> P
+    J -.-> Q[Exchange? Refused for a credit bill: return, then sell]
+
+    R([Receive credit at the counter]) --> S[Choose the customer]
+    S --> T[Amount: what they owe, never more]
+    T --> U{Cash or QR?}
+    U -- cash --> V[Into this drawer: Credit received at Day close]
+    U -- QR --> W[Into today's QR check]
+    V --> X[Saved on the device, sent after bills and cash; ledger PAYMENT]
+    W --> X
 ```
 
 ## 5. Offline sync (built, 1C.6 and 1F; plan §8.4)

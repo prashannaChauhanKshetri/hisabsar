@@ -143,6 +143,55 @@ light, dark, touch, phone, `en` + `ne`, BS dates, with loading / empty / error s
   devices: the sample shop's suppliers and a bill, and a purchase part paid by scan, labels, paying
   the rest and cancelling, with screenshots.
 
+### 2D Customers and credit (2026-12-08)
+
+- API (`parties` app): `GET|POST /customers` (search by name or phone; show all / owes / overdue;
+  owed most first), `GET|PATCH /customers/{id}`, `GET /customers/{id}/ledger`,
+  `GET /customers/{id}/bills`, `POST /customers/{id}/payments`,
+  `POST /customers/{id}/payments/{pid}/reverse`. Customers come with `/sync/pull`; `/sync/push`
+  takes new customers ahead of the bills, and bills with a customer and `CREDIT` payments. Bills
+  (list and detail) carry the customer's name, and the detail their phone, for reprints.
+- Rules as approved in §6.4 and Q10 to Q13: a name and a phone (one customer per phone; `+977`,
+  spaces and dashes are taken off); credit needs a named customer and `sales.credit`; no limit; a
+  return comes off the bill's credit first, then money; a cancel takes all its credit off (into
+  *paid ahead* if they had paid); receiving more than owed is refused; overdue = owed less the credit
+  of the last *N* days, never below 0, with *N* in Settings → Shop details (30 by default, 1 to 365).
+- A phone the server already knows, added on another counter while offline, does not make a second
+  customer: the counter's id becomes another name for the first one (`CustomerAlias`), so the
+  bills that name it reach the right person.
+- Receiving at the counter (Cash & Day close → *Receive credit*, F10) works offline through its own
+  outbox on the device, sent after the bills and cash steps and idempotent by `clientUuid`, not
+  through the cash outbox as §6.3 first said: a payment is the customer's, not the drawer's.
+  Online, the dialog asks the server what is owed (the device's copy can lag a sync by a few
+  seconds); offline it uses the device's figure. Day close shows *Credit received* in the drawer
+  and in the QR check, and *On credit* under the bills, on screen and on the printed summary; the
+  day cannot be closed while payments wait to be sent.
+- Customers screens: the list (search, All / Owes / Overdue, also from Home with `?show=`); a
+  customer's page with the statement (Owed after on each line) and their bills, Receive payment
+  (R), Reverse, Edit, Print statement on A4 (Ctrl+P). Printing now has an A4 page as well as the
+  80 mm roll.
+- Sell: a customer chip (F6) with what they owe as the counter knows it; Credit in checkout, with
+  an optional part paid now by cash or QR and "will owe … after this bill"; the bill prints the
+  customer and the credit. Held bills keep their customer.
+- Bills: the customer in the list, the drawer and reprints; Return and Cancel say what comes off
+  what is owed; a return slip prints it apart from money given back; a credit bill cannot be
+  exchanged (take the items back, then sell the new ones).
+- Home: a Credit card for those with `ledgers.view`: owed in all, how many customers owe, overdue
+  (in red), received in the period, and a link to who is overdue or owes.
+- Fixes found on the way: the hovered gold button and field errors failed AA contrast (theme
+  variables now set them); tabs were below 48 px in touch mode; Home's two bottom card rows touched.
+- Not done, for later: a payment received at a counter with no open day counts in no day's
+  summary (it is on the statement); an exchange from a credit bill is refused rather than handled.
+- `make sample`: six customers; a bill on credit 35 days ago (overdue); credit bills 18, 14, 10 and
+  7 days ago (two part paid); a piece returned from a credit bill; paid back by QR and in cash;
+  today a part paid in cash at Counter 1. A shop that already has the sample is left alone, so
+  load it into a fresh database to see the customers.
+- Tests: 14 customer API tests (rules, sync with aliases, returns, cancels, payments and reversals,
+  Day close, overdue, cross-shop, permissions, append-only, query counts), dashboard credit, the
+  seed test (balances agree with statements), unit tests for credit at checkout, the counter's
+  figure, payments offline and the bill's credit, Playwright on 5 devices: customers, and a credit
+  bill sold offline to a new customer, one piece returned, the rest received at the counter.
+
 ## 5. 2C Suppliers and purchases: design (approved 2026-12-08, built; see §4)
 
 ### 5.1 What the owner does
@@ -224,7 +273,7 @@ month, some on credit, one cancelled. Diagrams (ER,
 class, DFD, activity, state "Purchase") and a how-it-works page. Plan size: about 4 branches' worth, so 2C is built in
 steps (suppliers → purchases → ledger and pay → screens polish), each tested and committed.
 
-## 6. 2D Customers and credit: design (for approval)
+## 6. 2D Customers and credit: design (approved 2026-12-08, built; see §4)
 
 ### 6.1 What the owner does
 

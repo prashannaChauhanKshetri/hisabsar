@@ -2,8 +2,8 @@
 
 ## What it shows
 The messages between the parts of the system, in time order:
-- **Built:** login, as it runs through every layer.
-- **Planned:** an offline sale followed by sync, and how bill numbers stay unique.
+- **Built:** login, as it runs through every layer; an offline sale followed by sync; how bill
+  numbers stay unique; a credit sale offline and the payment back at the counter.
 
 ## Why it matters
 - The login sequence shows where each security check happens: shop from the host, CSRF, lockout,
@@ -162,4 +162,41 @@ sequenceDiagram
     S-->>R2: saved
     Note over R1,S: Two devices set to the same counter by mistake: the later bill<br/>is saved under the next free number, and the device offers a reprint
     Note over S: Shrawan 1: each register starts at 000001 for the new fiscal year
+```
+
+## 4. Credit sold offline, then received at the counter (built, 2D)
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor C as Cashier
+    participant P as Counter (browser)
+    participant I as IndexedDB (customers, outbox, payment outbox)
+    participant API as API
+    participant DB as PostgreSQL
+
+    Note over P,I: no internet
+    C->>P: Customer (F6): new, name and phone
+    P->>I: customer with an id made on the device, and in the customer outbox
+    C->>P: Credit, NPR 500 paid now
+    P->>I: bill with customerId; payments CASH 500 + CREDIT 1,500
+    P->>C: print: customer, Credit 1,500
+    Note over P,I: back online
+    P->>API: POST /sync/push {customers: [new one], sales: [bill]}
+    API->>DB: create the customer (or alias if the phone is known)
+    API->>DB: save the bill; ledger CREDIT +1,500, balance after 1,500
+    API-->>P: customers: saved; results: saved
+    P->>API: GET /sync/pull (customers changed)
+    API-->>P: customers with their balances (the last few seconds wait for the next pull)
+
+    C->>P: Receive credit (F10): the customer
+    P->>API: GET /customers/{id} (online: the server's balance)
+    API-->>P: balanceNpr
+    C->>P: NPR 500 in cash
+    P->>I: payment with clientUuid, in the payment outbox
+    P->>API: POST /customers/{id}/payments
+    API->>DB: lock the drawer and the customer; not more than owed
+    API->>DB: payment, ledger PAYMENT −500; counts in this counter's day
+    API-->>P: saved (the same answer if sent again)
+    P->>I: payment sent; Day close shows Credit received
 ```

@@ -20,6 +20,7 @@ Read them in this order the first time. Each page stands on its own after that.
 | 10 | [Scanning barcodes](scanning.md) | A scanner is a keyboard that presses Enter; the camera reads tags on the device, offline. |
 | 11 | [The life of a kurtha](life-of-a-kurtha.md) | Every way a piece comes into stock and goes out, and the one ledger that records it. |
 | 12 | [Suppliers and purchases](purchases.md) | A supplier's bill into stock at the latest cost, what is owed, paying it, and cancelling a mistake. |
+| 13 | [Customers and credit](credit.md) | A bill paid on credit, the customer's ledger, overdue without per-bill bookkeeping, and paying back at the counter, offline too. |
 
 ## The shape of the system in one picture
 

@@ -93,3 +93,47 @@ stateDiagram-v2
     Reversed --> [*]
     note right of Reversed: ledger PAYMENT_REVERSED adds the amount back to what is owed
 ```
+
+## Customer payment (built, 2D)
+
+```mermaid
+stateDiagram-v2
+    [*] --> Waiting: Receive credit at a counter (saved on the device, offline too)
+    [*] --> Received: Receive payment on the customer's page (online)
+    Waiting --> Received: sent; the server takes it once (clientUuid)
+    Waiting --> Refused: more than owed, or not allowed
+    Refused --> [*]: removed from the device
+    Received --> Reversed: reverse with a reason
+    Received --> [*]
+    Reversed --> [*]
+    note right of Received: ledger PAYMENT takes it off what is owed; cash counts in its counter's day
+    note right of Reversed: ledger PAYMENT_REVERSED adds it back; an open day's expected cash goes down, a closed day stays
+```
+
+## A customer added at the counter (built, 2D)
+
+```mermaid
+stateDiagram-v2
+    [*] --> OnDevice: added at Sell (name and phone; the device picks the id)
+    OnDevice --> Saved: sent ahead of the bills that name it
+    OnDevice --> Alias: the server already has this phone
+    OnDevice --> Refused: not allowed, or not a phone number
+    Alias --> Saved: the id becomes another name for that customer
+    Saved --> [*]
+    Refused --> [*]
+```
+
+## What a customer owes (built, 2D)
+
+```mermaid
+stateDiagram-v2
+    [*] --> Settled
+    Settled --> Owes: a bill on credit
+    Owes --> Owes: more credit, a return, a part paid back
+    Owes --> Overdue: owed more than the credit of the last N days
+    Overdue --> Owes: paid down to the recent credit
+    Owes --> Settled: paid back in full
+    Overdue --> Settled: paid back in full
+    Settled --> PaidAhead: a paid credit bill cancelled
+    PaidAhead --> Settled: used by the next credit
+```
