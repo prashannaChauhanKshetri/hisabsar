@@ -146,5 +146,10 @@ Run `rm -rf backend/.venv`, then `make backend-install`. This does not touch you
 **How do I start again with an empty shop?**
 Run `make db-reset`, `make migrate` and `make seed`. **This deletes all local data.**
 
+**How do I get a shop full of sample data to try the screens?**
+Run `make db-reset migrate sample`. It adds kurtha designs, stock, three weeks of bills and closed
+days, a stock correction and a count, and two suppliers with purchases (one cancelled) and a payment.
+**This deletes all local data too**, including anything you typed in by hand.
+
 **Do I need a `.env` file?**
 No. To change a setting, copy [`.env.example`](../.env.example) to `backend/.env` and edit that.

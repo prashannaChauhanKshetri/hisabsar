@@ -1,6 +1,6 @@
 # Phase 2 — Back office
 
-Status: **approved** (owner, 2026-12-08). 2A and 2B built; 2C designed (§5), waiting for approval.
+Status: **approved** (owner, 2026-12-08). 2A, 2B and 2C built; 2D next (details asked when it starts).
 
 The owner asked to build every screen before testing by hand and before going online (0c waits).
 After Phase 1 these menu items still show "comes in phase 2": **Home, Stock, Purchases, Customers,
@@ -99,7 +99,47 @@ light, dark, touch, phone, `en` + `ne`, BS dates, with loading / empty / error s
   history starts with opening stock and never goes below zero), 15 unit tests, Playwright on 5
   devices with screenshots.
 
-## 5. 2C Suppliers and purchases: design (for approval)
+### 2C Suppliers and purchases (2026-12-08)
+
+- API (`purchasing` app): `GET|POST /suppliers`, `GET|PATCH /suppliers/{id}`,
+  `GET /suppliers/{id}/ledger`, `POST /suppliers/{id}/payments`, and, beyond the design,
+  `POST /suppliers/{id}/payments/{pid}/reverse` (a payment entered wrongly is reversed with a
+  reason, never deleted). `GET|POST /purchases`, `GET /purchases/{id}`, `POST /purchases/{id}/cancel`.
+  Buying needs `purchases.create` and `cost_price.view`; paying and reversing need `suppliers.pay`.
+- As designed in §5: no drafts on the server; VAT per line, half up, at the shop's rate; the VAT-in-cost
+  setting (Q5) is copied onto each purchase; the same supplier bill twice is refused while posted
+  (`supplier_bill_exists`); paying more than owed is refused (`more_than_owed`); cancelling restores
+  the old cost only if it is untouched and no later posted purchase bought the item; stock may go
+  below zero. The supplier's balance is kept on the supplier and as `balance_after_npr` on every
+  ledger entry, changed together under a row lock.
+- Append-only in the database: purchase lines and ledger entries cannot be updated or deleted;
+  purchases and payments allow updates only to their cancel or reverse columns (column grants).
+- `GET /stock` now returns each item's `costNpr` to users with `cost_price.view` (the New purchase
+  screen shows the last cost); purchase lines return the selling price, for labels.
+- Screens: Suppliers (owed most first; Active / With a balance / All), a supplier's page with the
+  statement (Owed after on each line), Pay supplier and Reverse; Purchases (filter by supplier and
+  month, search); a purchase drawer (lines, VAT, paid, Print labels, Cancel with a reason); New
+  purchase (supplier, add one in place, bill number and date, VAT switch, scan or type items,
+  pieces and cost with the last cost under it, paid all / part / on credit, Owed after this bill),
+  then a review (pieces in, every cost that changes, owed after). The draft stays on the device
+  (`hs-purchase-draft`). Labels from a purchase print one per piece.
+- New shared pieces: `components/ui/DayInput` (year, month and day in the user's calendar, never in
+  the future) and `lib/shop-items` (find an item by scan or name, moved out of Stock so purchases
+  can use it).
+- Settings → Shop details: *Count supplier VAT in cost price* (Q5), off by default.
+- Fixes found on the way: two type errors on the Stock screen (the typecheck had been run against
+  the wrong tsconfig; `npm run typecheck` is the real one), and the shell e2e still expected Home
+  to be a placeholder.
+- `make sample`: Surat Kapada Bhandar and Kathmandu Kurtha Wholesale; four bills over 18 days (paid,
+  on credit, part paid), one entered wrongly and cancelled, then entered again; a NPR 10,000 bank
+  payment 2 days ago.
+- Tests: 16 API tests (supplier rules, stock and cost, VAT and the setting, duplicate bills, cancel
+  and cost restore, pay and reverse, bad input, inactive supplier, cross-shop, permissions,
+  append-only, query counts), the seed test, 7 draft unit tests and calendar tests, Playwright on 5
+  devices: the sample shop's suppliers and a bill, and a purchase part paid by scan, labels, paying
+  the rest and cancelling, with screenshots.
+
+## 5. 2C Suppliers and purchases: design (approved 2026-12-08, built; see §4)
 
 ### 5.1 What the owner does
 

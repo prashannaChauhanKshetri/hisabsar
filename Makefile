@@ -89,7 +89,7 @@ migrate: ## Apply migrations as the owner role
 seed: ## Create/update the Femina demo shop and owner (owner@femina.test / femina-demo-2083)
 	cd backend && DATABASE_URL=$(OWNER_DB) uv run python manage.py seed_demo
 
-sample: seed ## Fill the demo shop with kurthas, stock, three weeks of bills and days, a correction and a count (local only)
+sample: seed ## Fill the demo shop with kurthas, stock, three weeks of bills and days, a correction, a count, suppliers and purchases (local only)
 	cd backend && DATABASE_URL=$(OWNER_DB) uv run python manage.py seed_sample
 
 backend-test: ## pytest (needs make db-up)
