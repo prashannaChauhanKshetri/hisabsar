@@ -84,10 +84,12 @@ export class SyncEngine {
     this.pushing = true;
     try {
       if (this.deps.isOnline()) {
-        await pushOutbox(this.deps.db, this.deps.push);
+        const outcome = await pushOutbox(this.deps.db, this.deps.push);
         // After the bills: a day's cash steps follow the bills taken in it.
         await pushCash(this.deps.db, this.deps.pushCash);
         this.failures = 0;
+        // What a customer owes changed on the server: bring the counter's figure up to date.
+        if (outcome.customersChanged) void this.pullNow();
       }
     } catch {
       this.failures++;

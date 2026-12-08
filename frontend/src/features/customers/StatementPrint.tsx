@@ -6,7 +6,7 @@ import { formatNpr, formatRupees } from '@/lib/money';
 import { usePreferences } from '@/lib/preferences';
 
 import classes from './customers.module.css';
-import { formatPhone } from './phone';
+import { formatPhone } from '@/lib/phone';
 import { useEntryWords, wordsText } from './words';
 
 export interface StatementToPrint {

@@ -5,7 +5,7 @@
 import type { SyncPull, SyncPullParams, SyncPushRequest, SyncPushResponse } from '@/api/model';
 
 import { raiseCounter } from './bill-numbers';
-import type { DeviceDb, OutboxBill } from './db';
+import type { DeviceDb, OutboxBill, OutboxCustomer } from './db';
 
 export type PullFn = (params: SyncPullParams) => Promise<SyncPull>;
 export type PushFn = (body: SyncPushRequest) => Promise<SyncPushResponse>;
@@ -29,13 +29,23 @@ export async function pullCatalog(db: DeviceDb, pull: PullFn, registerId: string
     const page = await pull({ register: registerId, ...(cursor ? { cursor } : {}) });
     await db.transaction(
       'rw',
-      [db.categories, db.options, db.products, db.variants, db.stock, db.counters, db.meta],
+      [
+        db.categories,
+        db.options,
+        db.products,
+        db.variants,
+        db.stock,
+        db.customers,
+        db.counters,
+        db.meta,
+      ],
       async () => {
         await db.categories.bulkPut(page.categories);
         await db.options.bulkPut(page.options);
         await db.products.bulkPut(page.products);
         await db.variants.bulkPut(page.variants);
         await db.stock.bulkPut(page.stock);
+        await db.customers.bulkPut(page.customers);
         for (const sequence of page.billSequences) {
           await raiseCounter(db, registerId, sequence.fiscalYearBs, sequence.lastSeq);
         }
@@ -56,6 +66,8 @@ export interface PushOutcome {
   sent: number;
   /** Refused by the server: kept, marked "needs attention". */
   refused: number;
+  /** Bills or customers sent that change what a customer owes: worth pulling again soon. */
+  customersChanged: boolean;
 }
 
 /**
@@ -65,17 +77,27 @@ export interface PushOutcome {
  * later: nothing is lost either way.
  */
 export async function pushOutbox(db: DeviceDb, push: PushFn): Promise<PushOutcome> {
-  const outcome: PushOutcome = { sent: 0, refused: 0 };
+  const outcome: PushOutcome = { sent: 0, refused: 0, customersChanged: false };
   for (;;) {
     const waiting = await db.outbox.where('status').equals('pending').sortBy('createdAt');
-    const first = waiting[0];
-    if (!first) return outcome;
+    // New customers go with the first batch, ahead of the bills that may name them (2D).
+    const newCustomers = await db.customerOutbox
+      .where('status')
+      .equals('pending')
+      .sortBy('createdAt');
+    const registerId = waiting[0]?.registerId ?? newCustomers[0]?.registerId;
+    if (!registerId) return outcome;
     // One register per request; normally every bill on a device has the same one.
-    const batch = waiting.filter((b) => b.registerId === first.registerId).slice(0, PUSH_BATCH);
-    const { results } = await push({
-      registerId: first.registerId,
+    const batch = waiting.filter((b) => b.registerId === registerId).slice(0, PUSH_BATCH);
+    const customers = newCustomers.slice(0, PUSH_BATCH);
+    const answer = await push({
+      registerId,
+      ...(customers.length ? { customers: customers.map((c) => c.customer) } : {}),
       sales: batch.map((b) => b.sale),
     });
+    const { results } = answer;
+    await keepCustomerAnswers(db, customers, answer.customers);
+    if (customers.length || batch.some((b) => b.sale.customerId)) outcome.customersChanged = true;
 
     const byId = new Map<string, OutboxBill>(batch.map((b) => [b.clientUuid, b]));
     await db.transaction('rw', db.outbox, db.counters, async () => {
@@ -104,6 +126,45 @@ export async function pushOutbox(db: DeviceDb, push: PushFn): Promise<PushOutcom
       }
     });
     // A bill the server did not answer for stays pending; stop rather than loop on it.
-    if (results.length < batch.length) return outcome;
+    if (results.length < batch.length || answer.customers.length < customers.length) {
+      return outcome;
+    }
   }
+}
+
+/**
+ * The server's answer for each new customer. Saved: it leaves the outbox. Saved as someone the
+ * shop already had (another counter added the same phone first): this device's copy becomes that
+ * customer, and the bills that named the copy are found by the server all the same. Refused: kept,
+ * with the reason.
+ */
+async function keepCustomerAnswers(
+  db: DeviceDb,
+  sent: OutboxCustomer[],
+  answers: SyncPushResponse['customers'],
+): Promise<void> {
+  const byId = new Map(sent.map((c) => [c.id, c]));
+  await db.transaction('rw', db.customerOutbox, db.customers, async () => {
+    for (const answer of answers) {
+      const mine = byId.get(answer.id);
+      if (!mine) continue;
+      if (answer.status === 'refused') {
+        await db.customerOutbox.update(answer.id, {
+          status: 'refused',
+          refusedCode: answer.code ?? 'unknown',
+        });
+        continue;
+      }
+      await db.customerOutbox.delete(answer.id);
+      const now = answer.customerId ?? answer.id;
+      if (now !== answer.id) {
+        const copy = await db.customers.get(answer.id);
+        await db.customers.delete(answer.id);
+        const known = await db.customers.get(now);
+        if (!known && copy) {
+          await db.customers.put({ ...copy, id: now, balanceNpr: answer.balanceNpr ?? 0 });
+        }
+      }
+    }
+  });
 }

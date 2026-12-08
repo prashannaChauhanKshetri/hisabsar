@@ -10,7 +10,7 @@ import { useTouchMode } from '@/app/touch-mode';
 import { ErrorAlert } from '@/components/ui/ErrorAlert';
 
 import { customersChanged } from './api';
-import { phoneDigits } from './phone';
+import { phoneDigits } from '@/lib/phone';
 
 const FIELD_ERRORS: readonly string[] = ['phone_invalid', 'phone_taken'];
 

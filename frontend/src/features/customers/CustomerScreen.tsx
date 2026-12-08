@@ -26,7 +26,7 @@ import { useBillPages, useLedgerPages, wholeStatement } from './api';
 import { CustomerDialog } from './CustomerDialog';
 import classes from './customers.module.css';
 import { Owed } from './Owed';
-import { formatPhone } from './phone';
+import { formatPhone } from '@/lib/phone';
 import { ReceiveDialog } from './ReceiveDialog';
 import { ReversePaymentDialog } from './ReversePaymentDialog';
 import { StatementPrint, type StatementToPrint } from './StatementPrint';

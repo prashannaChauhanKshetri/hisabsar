@@ -1,4 +1,4 @@
-// The server's phone rule (apps/parties/services.normalise_phone), so the form can say so at once.
+// A customer's phone number, as the server keeps it (apps/parties/services.normalise_phone).
 
 const SEPARATORS = /[\s\-.()]/g;
 

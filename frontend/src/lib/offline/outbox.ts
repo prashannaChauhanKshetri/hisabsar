@@ -31,6 +31,8 @@ export interface NewSale {
   billedAt?: Date;
   /** Items brought back from another bill that pay part of this one (1D.4). */
   exchange?: ExchangeInRequest;
+  /** The customer the bill names (2D); needed when part of it is on credit. */
+  customerId?: string | null;
 }
 
 /**
@@ -47,6 +49,9 @@ export async function saveSale(db: DeviceDb, input: NewSale): Promise<OutboxBill
   const paid = input.payments.reduce((total, p) => total + p.amountNpr, 0);
   if (input.payments.length === 0 || paid !== amounts.totalNpr) {
     throw new BillMathsError('invalid_sale', 'Payments do not add up to the total');
+  }
+  if (input.payments.some((p) => p.method === 'CREDIT') && !input.customerId) {
+    throw new BillMathsError('invalid_sale', 'Credit needs a named customer');
   }
   const fiscalYear = fiscalYearOf(billedAt).code;
 
@@ -69,6 +74,7 @@ export async function saveSale(db: DeviceDb, input: NewSale): Promise<OutboxBill
         totalNpr: amounts.totalNpr,
       },
       ...(input.exchange ? { exchange: input.exchange } : {}),
+      ...(input.customerId ? { customerId: input.customerId } : {}),
     };
     const row: OutboxBill = {
       clientUuid: sale.clientUuid,
