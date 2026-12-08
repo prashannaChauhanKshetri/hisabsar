@@ -21,6 +21,8 @@ import { itemCount, useCart } from './cart-store';
 import { type BillState, CartPanel } from './CartPanel';
 import { CatalogPanel } from './CatalogPanel';
 import { CheckoutPanel, type CompletedSale } from './CheckoutPanel';
+import { CustomerChip } from './CustomerChip';
+import { CustomerPicker } from './CustomerPicker';
 import { DayReminder } from './DayReminder';
 import { ExchangeBanner } from './ExchangeBanner';
 import { holdCart, pruneHolds, recallCart, useHeldCarts } from './holds';
@@ -30,8 +32,20 @@ import { SaleDone } from './SaleDone';
 import classes from './sell.module.css';
 import { type SellCatalog, useSellCatalog } from './use-sell-catalog';
 
+/** What the person at the counter may do beyond selling (2D). */
+export interface SellPermissions {
+  /** Put part or all of a bill on credit (sales.credit). */
+  canGiveCredit: boolean;
+  /** Add a customer at the counter (customers.manage). */
+  canAddCustomers: boolean;
+}
+
+interface SellScreenProps extends SellPermissions {
+  canSell: boolean;
+}
+
 /** The Sell screen (plan §12.7.1): checks it can sell here, then shows the counter. */
-export function SellScreen({ canSell }: { canSell: boolean }) {
+export function SellScreen({ canSell, ...permissions }: SellScreenProps) {
   const { t } = useTranslation();
   const register = useDevice((s) => s.register);
   const catalog = useSellCatalog();
@@ -71,7 +85,7 @@ export function SellScreen({ canSell }: { canSell: boolean }) {
         description={t('sell.waitingBody')}
       />
     );
-  return <Counter catalog={catalog} register={register} />;
+  return <Counter catalog={catalog} register={register} permissions={permissions} />;
 }
 
 function billOf(
@@ -93,7 +107,13 @@ function billOf(
   }
 }
 
-function Counter({ catalog, register }: { catalog: SellCatalog; register: DeviceRegister }) {
+interface CounterProps {
+  catalog: SellCatalog;
+  register: DeviceRegister;
+  permissions: SellPermissions;
+}
+
+function Counter({ catalog, register, permissions }: CounterProps) {
   const { t, i18n } = useTranslation();
   const touch = useTouchMode();
   const nepaliDigits = usePreferences((s) => s.nepaliDigits);
@@ -101,6 +121,9 @@ function Counter({ catalog, register }: { catalog: SellCatalog; register: Device
   const wide = useMediaQuery('(min-width: 48em)', true, { getInitialValueInEffect: false });
   const lines = useCart((s) => s.lines);
   const billDiscount = useCart((s) => s.billDiscount);
+  const customer = useCart((s) => s.customer);
+  const setCustomer = useCart((s) => s.setCustomer);
+  const [picking, setPicking] = useState(false);
   const lastAdded = useCart((s) => s.lastAdded);
   const add = useCart((s) => s.add);
   const load = useCart((s) => s.load);
@@ -152,16 +175,16 @@ function Counter({ catalog, register }: { catalog: SellCatalog; register: Device
 
   const hold = () => {
     if (lines.length === 0) return;
-    void holdCart(deviceDb, { lines, billDiscount }).then(() => {
+    void holdCart(deviceDb, { lines, billDiscount, customer }).then(() => {
       clear();
       setAnnouncement(t('sell.heldSaved'));
     });
   };
 
   const recall = (id: string) => {
-    void recallCart(deviceDb, id, { lines, billDiscount }).then((cart) => {
+    void recallCart(deviceDb, id, { lines, billDiscount, customer }).then((cart) => {
       if (!cart) return;
-      load(cart.lines, cart.billDiscount);
+      load(cart.lines, cart.billDiscount, cart.customer);
       setAnnouncement(t('sell.recalled'));
     });
   };
@@ -196,6 +219,12 @@ function Counter({ catalog, register }: { catalog: SellCatalog; register: Device
       ['F2', () => searchRef.current?.focus()],
       ['F4', pay],
       [
+        'F6',
+        () => {
+          if (!done) setPicking(true);
+        },
+      ],
+      [
         'F8',
         () => {
           if (!checkoutOpen) hold();
@@ -216,6 +245,18 @@ function Counter({ catalog, register }: { catalog: SellCatalog; register: Device
   const cartPanel = (
     <CartPanel
       top={banner}
+      customer={
+        <CustomerChip
+          customer={customer}
+          touch={touch}
+          onPick={() => {
+            setPicking(true);
+          }}
+          onRemove={() => {
+            setCustomer(null);
+          }}
+        />
+      }
       bill={bill}
       vat={{ mode: catalog.shop.vatMode, rateBp: catalog.shop.vatRateBp }}
       onHand={catalog.onHand}
@@ -302,6 +343,11 @@ function Counter({ catalog, register }: { catalog: SellCatalog; register: Device
                   shop={catalog.shop}
                   register={register}
                   exchange={exchange}
+                  customer={customer}
+                  canGiveCredit={permissions.canGiveCredit}
+                  onChooseCustomer={() => {
+                    setPicking(true);
+                  }}
                   touch={touch}
                   onBack={backToCart}
                   onCompleted={completed}
@@ -311,6 +357,20 @@ function Counter({ catalog, register }: { catalog: SellCatalog; register: Device
           </Drawer.Body>
         </Drawer.Content>
       </Drawer.Root>
+      {picking && (
+        <CustomerPicker
+          registerId={register.id}
+          canAdd={permissions.canAddCustomers}
+          onChoose={(chosen) => {
+            setCustomer(chosen);
+            setPicking(false);
+            setAnnouncement(t('sell.customerChosen', { name: chosen.name }));
+          }}
+          onClose={() => {
+            setPicking(false);
+          }}
+        />
+      )}
       {sheet}
       <VisuallyHidden role="status" aria-live="polite">
         {announcement}

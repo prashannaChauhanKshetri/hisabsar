@@ -49,6 +49,8 @@ interface CartPanelProps {
   onClose?: () => void;
   /** Shown above the lines, e.g. an exchange in progress. */
   top?: ReactNode;
+  /** Who the bill is for (2D), under the heading. */
+  customer?: ReactNode;
 }
 
 const timeFormat = new Intl.DateTimeFormat('en-GB', {
@@ -69,6 +71,7 @@ export function CartPanel({
   touch,
   onClose,
   top,
+  customer,
 }: CartPanelProps) {
   const { t, i18n } = useTranslation();
   const nepaliDigits = usePreferences((s) => s.nepaliDigits);
@@ -152,6 +155,7 @@ export function CartPanel({
         )}
       </Group>
 
+      {customer}
       {top && <div className={classes.cartTop}>{top}</div>}
       {lines.length === 0 ? (
         <div className={classes.lines}>

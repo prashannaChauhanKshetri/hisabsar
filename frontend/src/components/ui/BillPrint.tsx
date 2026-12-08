@@ -38,6 +38,8 @@ export interface PrintedBill {
   returnOf?: string;
   /** Printed from the hardware test: not a bill, never numbered or saved. */
   test?: boolean;
+  /** Who the bill names (2D); printed so a bill on credit says whose it is. */
+  customer?: { name: string; phone: string } | null;
 }
 
 interface BillProps {
@@ -60,6 +62,7 @@ export function BillPaper({ bill, shop }: BillProps) {
   const cash = bill.payments.find((p) => p.method === 'CASH');
   const qr = bill.payments.find((p) => p.method === 'QR_STATIC');
   const exchange = bill.payments.find((p) => p.method === 'EXCHANGE');
+  const credit = bill.payments.find((p) => p.method === 'CREDIT');
   const counter = bill.billNo.split('-').at(-3); // none on a test print
 
   return (
@@ -107,6 +110,16 @@ export function BillPaper({ bill, shop }: BillProps) {
             <tr>
               <td>{t('bill.counter')}</td>
               <td className={classes.num}>{counter}</td>
+            </tr>
+          )}
+          {bill.customer && (
+            <tr>
+              <td>{t('bill.customer')}</td>
+              <td className={classes.num}>
+                {bill.customer.name}
+                <br />
+                {bill.customer.phone}
+              </td>
             </tr>
           )}
         </tbody>
@@ -203,12 +216,20 @@ export function BillPaper({ bill, shop }: BillProps) {
               <td className={classes.num}>{rupees(qr.amountNpr)}</td>
             </tr>
           )}
+          {credit && (
+            <tr>
+              <td>{t('bill.credit')}</td>
+              <td className={classes.num}>{rupees(credit.amountNpr)}</td>
+            </tr>
+          )}
           {bill.givenBack?.map((back) => (
             <tr key={back.method}>
               <td>
-                {t('bill.givenBackBy', {
-                  method: back.method === 'CASH' ? t('bill.cash') : t('bill.qr'),
-                })}
+                {back.method === 'CREDIT'
+                  ? t('bill.offCredit')
+                  : t('bill.givenBackBy', {
+                      method: back.method === 'CASH' ? t('bill.cash') : t('bill.qr'),
+                    })}
               </td>
               <td className={classes.num}>{rupees(back.amountNpr)}</td>
             </tr>

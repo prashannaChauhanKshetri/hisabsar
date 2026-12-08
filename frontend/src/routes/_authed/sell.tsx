@@ -29,7 +29,11 @@ function SellRoute() {
           description={t('sell.offlineTooLongBody')}
         />
       ) : (
-        <SellScreen canSell={hasPermission(session, 'sales.create')} />
+        <SellScreen
+          canSell={hasPermission(session, 'sales.create')}
+          canGiveCredit={hasPermission(session, 'sales.credit')}
+          canAddCustomers={hasPermission(session, 'customers.manage')}
+        />
       )}
     </SellLayout>
   );

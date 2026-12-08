@@ -116,20 +116,29 @@ describe('hold and recall', () => {
     await db.delete();
   });
 
-  it('recalls a held cart and holds the one on screen in its place', async () => {
-    await holdCart(db, { lines: [line], billDiscount: { type: 'percent', value: 5 } });
+  it('recalls a held cart, with its customer, and holds the one on screen in its place', async () => {
+    const sita = { id: 'c1', name: 'Sita Sharma', phone: '9858021234' };
+    await holdCart(db, {
+      lines: [line],
+      billDiscount: { type: 'percent', value: 5 },
+      customer: sita,
+    });
     const [held] = await db.holds.toArray();
-    const current = { lines: [{ ...line, variantId: 'v2' }], billDiscount: null };
+    const current = { lines: [{ ...line, variantId: 'v2' }], billDiscount: null, customer: null };
 
     const recalled = await recallCart(db, held?.id ?? '', current);
 
-    expect(recalled).toEqual({ lines: [line], billDiscount: { type: 'percent', value: 5 } });
+    expect(recalled).toEqual({
+      lines: [line],
+      billDiscount: { type: 'percent', value: 5 },
+      customer: sita,
+    });
     const left = await db.holds.toArray();
     expect(left.map((h) => (h.cart as typeof current).lines[0]?.variantId)).toEqual(['v2']);
   });
 
   it('forgets carts held for more than a day', async () => {
-    await holdCart(db, { lines: [line], billDiscount: null });
+    await holdCart(db, { lines: [line], billDiscount: null, customer: null });
     await pruneHolds(db, Date.now() + HOLD_FOR_MS - 60_000);
     expect(await db.holds.count()).toBe(1);
     await pruneHolds(db, Date.now() + HOLD_FOR_MS + 60_000);

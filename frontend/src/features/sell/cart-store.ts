@@ -25,9 +25,17 @@ export interface CartLine extends CartItem {
 
 export const MAX_QTY = 999; // the server's limit per line
 
+/** The customer the bill names (2D): anyone, on credit or not, so their history builds up. */
+export interface CartCustomer {
+  id: string;
+  name: string;
+  phone: string;
+}
+
 interface CartState {
   lines: CartLine[];
   billDiscount: Discount | null;
+  customer: CartCustomer | null;
   /** The line to highlight; `at` restarts the highlight when the same line is added again. */
   lastAdded: { variantId: string; at: number } | null;
   add: (item: CartItem) => void;
@@ -35,8 +43,9 @@ interface CartState {
   remove: (variantId: string) => void;
   setLineDiscount: (variantId: string, discount: Discount | null) => void;
   setBillDiscount: (discount: Discount | null) => void;
+  setCustomer: (customer: CartCustomer | null) => void;
   /** Replace the whole cart, e.g. when a held cart is recalled. */
-  load: (lines: CartLine[], billDiscount: Discount | null) => void;
+  load: (lines: CartLine[], billDiscount: Discount | null, customer?: CartCustomer | null) => void;
   clear: () => void;
 }
 
@@ -51,6 +60,7 @@ export const useCart = create<CartState>()(
     (set) => ({
       lines: [],
       billDiscount: null,
+      customer: null,
       lastAdded: null,
       add: (item) => {
         set((state) => {
@@ -91,17 +101,20 @@ export const useCart = create<CartState>()(
       setBillDiscount: (billDiscount) => {
         set({ billDiscount });
       },
-      load: (lines, billDiscount) => {
-        set({ lines, billDiscount, lastAdded: null });
+      setCustomer: (customer) => {
+        set({ customer });
+      },
+      load: (lines, billDiscount, customer = null) => {
+        set({ lines, billDiscount, customer, lastAdded: null });
       },
       clear: () => {
-        set({ lines: [], billDiscount: null, lastAdded: null });
+        set({ lines: [], billDiscount: null, customer: null, lastAdded: null });
       },
     }),
     {
       name: 'hs-cart',
       version: 1,
-      partialize: ({ lines, billDiscount }) => ({ lines, billDiscount }),
+      partialize: ({ lines, billDiscount, customer }) => ({ lines, billDiscount, customer }),
     },
   ),
 );

@@ -11,7 +11,8 @@ import {
   Title,
   UnstyledButton,
 } from '@mantine/core';
-import { IconArrowLeft, IconChevronDown, IconChevronUp } from '@tabler/icons-react';
+import { IconArrowLeft, IconChevronDown, IconChevronUp, IconUserPlus } from '@tabler/icons-react';
+import { useLiveQuery } from 'dexie-react-hooks';
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -25,13 +26,21 @@ import type { DeviceRegister } from '@/lib/device';
 import { type Exchange, exchangeRequest } from '@/lib/exchange';
 import { localName } from '@/lib/local-name';
 import { formatNpr } from '@/lib/money';
+import { owedHere } from '@/lib/offline/customers';
 import { deviceDb, type OutboxBill } from '@/lib/offline/db';
 import { saveSale } from '@/lib/offline/outbox';
 import { usePreferences } from '@/lib/preferences';
 
-import { type CartLine, itemCount } from './cart-store';
+import { type CartCustomer, type CartLine, itemCount } from './cart-store';
 import { Keypad } from './Keypad';
-import { type PaymentDraft, quickAmounts, settle, settleByExchange, withCredit } from './payment';
+import {
+  type PayMethod,
+  type PaymentDraft,
+  quickAmounts,
+  settle,
+  settleByExchange,
+  withCredit,
+} from './payment';
 import classes from './sell.module.css';
 
 export interface CompletedSale {
@@ -41,6 +50,8 @@ export interface CompletedSale {
   giveBack: { amountNpr: number; method: RefundMethodEnum } | null;
   /** Names, sizes and colours for the printed bill, as they were sold. */
   lines: Pick<CartLine, 'variantId' | 'name' | 'nameNe' | 'code' | 'size' | 'colour'>[];
+  /** Who the bill names, if anyone (2D). */
+  customer: CartCustomer | null;
 }
 
 interface CheckoutPanelProps {
@@ -51,6 +62,11 @@ interface CheckoutPanelProps {
   register: DeviceRegister;
   /** Items brought back that pay part of this bill (1D.4). */
   exchange: Exchange | null;
+  /** Who the bill names (2D); credit needs one. */
+  customer: CartCustomer | null;
+  /** May give credit (sales.credit). */
+  canGiveCredit: boolean;
+  onChooseCustomer: () => void;
   touch: boolean;
   onBack: () => void;
   onCompleted: (sale: CompletedSale) => void;
@@ -67,6 +83,9 @@ export function CheckoutPanel({
   shop,
   register,
   exchange,
+  customer,
+  canGiveCredit,
+  onChooseCustomer,
   touch,
   onBack,
   onCompleted,
@@ -77,7 +96,12 @@ export function CheckoutPanel({
     method: 'cash',
     cashNpr: null,
     qrConfirmed: false,
+    paidNowBy: 'cash',
   });
+  const owed = useLiveQuery(
+    () => (customer ? owedHere(deviceDb, customer.id) : Promise.resolve(0)),
+    [customer?.id],
+  );
   const [showLines, setShowLines] = useState(false);
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -94,8 +118,15 @@ export function CheckoutPanel({
   const settlement =
     exchange && total === 0
       ? settleByExchange(billTotal, giveBackNpr, { method: refundMethod, sent: refundSent })
-      : withCredit(settle(total, draft), credit);
+      : withCredit(settle(total, draft, customer !== null), credit);
+  const onCreditNpr = draft.method === 'credit' ? Math.max(total - (draft.cashNpr ?? 0), 0) : 0;
   const npr = (value: number) => formatNpr(value, { nepaliDigits });
+  const methods: { value: PayMethod; label: string }[] = [
+    { value: 'cash', label: t('checkout.cash') },
+    { value: 'qr', label: t('checkout.qr') },
+    { value: 'split', label: t('checkout.split') },
+    ...(canGiveCredit ? [{ value: 'credit' as const, label: t('checkout.credit') }] : []),
+  ];
   const setCash = (cashNpr: number | null) => {
     setDraft((d) => ({ ...d, cashNpr }));
   };
@@ -118,6 +149,7 @@ export function CheckoutPanel({
         discount: l.discount,
       })),
       payments: settlement.payments,
+      customerId: customer?.id ?? null,
       ...(exchange ? { exchange: exchangeRequest(exchange, refundMethod) } : {}),
     })
       .then((bill) => {
@@ -126,6 +158,7 @@ export function CheckoutPanel({
           changeNpr: settlement.changeNpr,
           giveBack: giveBackNpr > 0 ? { amountNpr: giveBackNpr, method: refundMethod } : null,
           lines,
+          customer,
         });
       })
       .catch(() => {
@@ -323,15 +356,17 @@ export function CheckoutPanel({
                 aria-label={t('checkout.method')}
                 // The default track is the panel's own colour, which would hide it.
                 styles={{ root: { background: hs('border') } }}
-                data={[
-                  { value: 'cash', label: t('checkout.cash') },
-                  { value: 'qr', label: t('checkout.qr') },
-                  { value: 'split', label: t('checkout.split') },
-                ]}
+                data={methods}
                 value={draft.method}
                 onChange={(method) => {
-                  // A tick for one amount must not carry over to another.
-                  setDraft((d) => ({ ...d, method, qrConfirmed: false }));
+                  // A tick for one amount must not carry over to another; nor does cash handed
+                  // over become a part paid now on credit.
+                  setDraft((d) => ({
+                    ...d,
+                    method,
+                    qrConfirmed: false,
+                    cashNpr: method === 'credit' || d.method === 'credit' ? null : d.cashNpr,
+                  }));
                 }}
               />
 
@@ -366,6 +401,59 @@ export function CheckoutPanel({
               )}
 
               {draft.method === 'qr' && qrTick(total)}
+
+              {draft.method === 'credit' &&
+                (customer ? (
+                  <>
+                    {cashInput(t('checkout.paidNow'))}
+                    {(draft.cashNpr ?? 0) > 0 && (draft.cashNpr ?? 0) < total && (
+                      <>
+                        <SegmentedControl
+                          fullWidth
+                          aria-label={t('checkout.paidNowBy')}
+                          styles={{ root: { background: hs('border') } }}
+                          data={[
+                            { value: 'cash', label: t('checkout.cash') },
+                            { value: 'qr', label: t('checkout.qr') },
+                          ]}
+                          value={draft.paidNowBy ?? 'cash'}
+                          onChange={(paidNowBy) => {
+                            setDraft((d) => ({ ...d, paidNowBy, qrConfirmed: false }));
+                          }}
+                        />
+                        {draft.paidNowBy === 'qr' && qrTick(draft.cashNpr ?? 0)}
+                      </>
+                    )}
+                    {onCreditNpr > 0 && (
+                      <div className={classes.creditSum}>
+                        <Group justify="space-between" wrap="nowrap">
+                          <Text c={hs('text2')}>{t('checkout.onCredit')}</Text>
+                          <MoneyText value={onCreditNpr} fw={700} />
+                        </Group>
+                        {owed !== undefined && (
+                          <Text size="sm" c={hs('text2')}>
+                            {t('checkout.willOwe', {
+                              name: customer.name,
+                              amount: npr(owed + onCreditNpr),
+                            })}
+                          </Text>
+                        )}
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <Stack gap="xs" align="flex-start">
+                    <Text c={hs('text')}>{t('checkout.creditNeedsCustomer')}</Text>
+                    <Button
+                      type="button"
+                      variant="default"
+                      leftSection={<IconUserPlus size={18} stroke={1.75} />}
+                      onClick={onChooseCustomer}
+                    >
+                      {t('checkout.chooseCustomer')}
+                    </Button>
+                  </Stack>
+                ))}
 
               {draft.method === 'split' && (
                 <>

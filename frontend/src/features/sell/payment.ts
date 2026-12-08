@@ -1,21 +1,33 @@
-// How the customer pays (plan §3a): cash with change, QR (one tick, A12), or split between them.
-// Decides what is still missing before the sale can complete, and the payments to save.
+// How the customer pays (plan §3a): cash with change, QR (one tick, A12), split between them, or
+// on credit (2D) with perhaps a part paid now. Decides what is still missing before the sale can
+// complete, and the payments to save.
 
 import type { PaymentInRequest, RefundMethodEnum } from '@/api/model';
 
-export type PayMethod = 'cash' | 'qr' | 'split';
+export type PayMethod = 'cash' | 'qr' | 'split' | 'credit';
 
 export interface PaymentDraft {
   method: PayMethod;
-  /** Cash handed over (Cash), or the cash part (Split). Null while empty. */
+  /** Cash handed over (Cash), the cash part (Split), or the part paid now (Credit). Null while empty. */
   cashNpr: number | null;
   /** The cashier has seen the QR payment arrive. */
   qrConfirmed: boolean;
+  /** Credit: how the part paid now is paid. */
+  paidNowBy?: 'cash' | 'qr';
 }
 
 export type Settlement =
   | { ready: true; payments: PaymentInRequest[]; changeNpr: number }
-  | { ready: false; reason: 'cash_missing' | 'qr_unconfirmed' | 'split_invalid' | 'refund_unsent' }
+  | {
+      ready: false;
+      reason:
+        | 'cash_missing'
+        | 'qr_unconfirmed'
+        | 'split_invalid'
+        | 'refund_unsent'
+        | 'credit_needs_customer'
+        | 'credit_invalid';
+    }
   | { ready: false; reason: 'cash_short'; shortNpr: number };
 
 function roundUp(amount: number, step: number): number {
@@ -37,8 +49,33 @@ export function quickAmounts(totalNpr: number): number[] {
   return [...new Set(amounts)].sort((a, b) => a - b);
 }
 
-export function settle(totalNpr: number, draft: PaymentDraft): Settlement {
+/**
+ * `hasCustomer`: the bill names a customer, which credit needs (2D). Credit with a part paid now is
+ * the other split: e.g. NPR 2,000 in cash now, NPR 3,500 on credit.
+ */
+export function settle(totalNpr: number, draft: PaymentDraft, hasCustomer = false): Settlement {
   const cash = draft.cashNpr;
+  if (draft.method === 'credit') {
+    if (!hasCustomer) return { ready: false, reason: 'credit_needs_customer' };
+    const now = cash ?? 0;
+    // Paying it all now is not credit.
+    if (now < 0 || now >= totalNpr) return { ready: false, reason: 'credit_invalid' };
+    const credit: PaymentInRequest = { method: 'CREDIT', amountNpr: totalNpr - now };
+    if (now === 0) return { ready: true, payments: [credit], changeNpr: 0 };
+    if (draft.paidNowBy === 'qr') {
+      if (!draft.qrConfirmed) return { ready: false, reason: 'qr_unconfirmed' };
+      return {
+        ready: true,
+        payments: [{ method: 'QR_STATIC', amountNpr: now }, credit],
+        changeNpr: 0,
+      };
+    }
+    return {
+      ready: true,
+      payments: [{ method: 'CASH', amountNpr: now, tenderedNpr: now }, credit],
+      changeNpr: 0,
+    };
+  }
   if (draft.method === 'qr') {
     return draft.qrConfirmed
       ? { ready: true, payments: [{ method: 'QR_STATIC', amountNpr: totalNpr }], changeNpr: 0 }

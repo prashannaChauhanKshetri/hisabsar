@@ -22,6 +22,9 @@ interface SaleDoneProps {
 export function SaleDone({ sale, onPrint, onNewSale }: SaleDoneProps) {
   const { t } = useTranslation();
   const newSaleRef = useRef<HTMLButtonElement>(null);
+  const creditNpr = sale.bill.sale.payments
+    .filter((p) => p.method === 'CREDIT')
+    .reduce((n, p) => n + p.amountNpr, 0);
   // Shown in place of the checkout inside the same panel, so focus is moved here by hand.
   useEffect(() => {
     newSaleRef.current?.focus();
@@ -52,6 +55,14 @@ export function SaleDone({ sale, onPrint, onNewSale }: SaleDoneProps) {
                 className={classes.change}
                 c={hs('text')}
               />
+            </Stack>
+          )}
+          {creditNpr > 0 && sale.customer && (
+            <Stack gap={0} mt="lg" align="center">
+              <Text size="sm" c={hs('text2')}>
+                {t('checkout.onCreditFor', { name: sale.customer.name })}
+              </Text>
+              <MoneyText value={creditNpr} className={classes.change} c={hs('text')} />
             </Stack>
           )}
           {sale.changeNpr > 0 && (
