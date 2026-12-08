@@ -1,7 +1,7 @@
 import { type ReactNode, useState } from 'react';
 import { flushSync } from 'react-dom';
 
-import { PrintSheet } from './PrintSheet';
+import { type PrintPage, PrintSheet } from './PrintSheet';
 
 /** The logo, loaded: printing at once would leave it out. Offline it may never come (1 s). */
 async function logoReady() {
@@ -11,8 +11,9 @@ async function logoReady() {
   await Promise.race([logo.decode().catch(() => undefined), timeout]);
 }
 
-/** Print one thing on the 80 mm printer. Render `sheet` anywhere: only it goes to the printer. */
-export function usePrint<T>(render: (item: T) => ReactNode) {
+/** Print one thing, on the 80 mm roll unless told A4. Render `sheet` anywhere: only it goes to the
+ * printer. */
+export function usePrint<T>(render: (item: T) => ReactNode, page: PrintPage = 'roll') {
   const [printing, setPrinting] = useState<{ item: T } | null>(null);
 
   const print = async (item: T) => {
@@ -30,6 +31,6 @@ export function usePrint<T>(render: (item: T) => ReactNode) {
     window.print();
   };
 
-  const sheet = printing ? <PrintSheet>{render(printing.item)}</PrintSheet> : null;
+  const sheet = printing ? <PrintSheet page={page}>{render(printing.item)}</PrintSheet> : null;
   return { print, sheet };
 }
