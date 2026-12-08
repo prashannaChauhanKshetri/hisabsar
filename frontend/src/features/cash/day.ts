@@ -44,7 +44,12 @@ export function dayView(
   const dayUuid = base?.clientUuid ?? opening?.clientUuid;
   if (!dayUuid) return null;
 
-  const pending = waiting.filter((s) => s.step.kind !== 'OPEN' && s.step.dayUuid === dayUuid);
+  // A step the server already has can still be listed here for a moment, until the device hears
+  // back: count it once, as the server's.
+  const onServer = new Set(base?.movements.map((m) => m.clientUuid));
+  const pending = waiting.filter(
+    (s) => s.step.kind !== 'OPEN' && s.step.dayUuid === dayUuid && !onServer.has(s.clientUuid),
+  );
   const add = (kind: string) =>
     pending.filter((s) => s.step.kind === kind).reduce((n, s) => n + s.step.amountNpr, 0);
   const floatNpr = base?.summary.floatNpr ?? opening?.step.amountNpr ?? 0;

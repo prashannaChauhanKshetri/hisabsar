@@ -74,6 +74,28 @@ describe('the day on this device', () => {
     expect(day?.pending).toHaveLength(2);
   });
 
+  it('does not count a step twice once the server has it, while the device still lists it', () => {
+    const sent = step('CASH_IN', 500);
+    const server: CashDay = {
+      ...SERVER,
+      summary: { ...SERVER.summary, cashInNpr: 500, expectedCashNpr: 4950 },
+      movements: [
+        {
+          id: 'm1',
+          clientUuid: sent.clientUuid,
+          kind: 'CASH_IN',
+          amountNpr: 500,
+          note: 'x',
+          occurredAt: sent.step.at,
+          by: 'Sunita Thapa',
+        },
+      ],
+    };
+    const day = dayView(server, [sent]);
+    expect(day?.pending).toEqual([]);
+    expect(day?.summary).toMatchObject({ cashInNpr: 500, expectedCashNpr: 4950 });
+  });
+
   it('counts credit paid back here and not sent yet: cash in the drawer, QR in the check', () => {
     const payment = (method: 'CASH' | 'QR', amountNpr: number, status = 'pending') =>
       ({
