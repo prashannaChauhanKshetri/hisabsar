@@ -156,7 +156,7 @@ function Panel({
   children,
 }: {
   title: string;
-  help?: string;
+  help?: string | undefined;
   children: React.ReactNode;
 }) {
   return (
