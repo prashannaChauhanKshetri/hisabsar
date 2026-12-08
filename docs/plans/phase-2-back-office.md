@@ -1,6 +1,6 @@
 # Phase 2 — Back office
 
-Status: **approved** (owner, 2026-12-08). Building 2A first.
+Status: **approved** (owner, 2026-12-08). 2A built; 2B next.
 
 The owner asked to build every screen before testing by hand and before going online (0c waits).
 After Phase 1 these menu items still show "comes in phase 2": **Home, Stock, Purchases, Customers,
@@ -37,3 +37,27 @@ Money in whole NPR; append-only ledgers (fix with reversing entries); services f
 for reads; every endpoint has `HasPerm`, a cross-tenant test and a query-count test; every screen in
 light, dark, touch, phone, `en` + `ne`, BS dates, with loading / empty / error states; diagrams
 (ER, class, DFD, activity, sequence, state) updated per milestone.
+
+## 4. As built
+
+### 2A Home (2026-12-08)
+
+- `GET /reports/dashboard?firstDay&lastDay` (`reports.view`; at most 366 days). A new `reports` app
+  with selectors only. Money is counted as the drawer counts it: bills made in the period, less
+  money given back in the period, so a cancel today lowers today (as in Day close).
+- On top of the plan, at the owner's request ("top selling, and many other insights"): sales by
+  category, the sizes and colours that sell, the busiest hours, designs not selling (in stock, no
+  sale in 30 days, older than 30 days), pieces in stock. Profit (sales without VAT, less cost at
+  the time of sale) and stock value at cost only with `cost_price.view`.
+- The trend always covers at least the 7 days ending on the period's last day.
+- Screen: period tabs (a dropdown on phones; keys T, Y, W, M), the sales hero in gold with the
+  notch and a sparkline, bills, average bill, cash and QR with shares, profit; sales by day
+  (columns, with a table view), latest bills, top selling, what sells, busiest hours, running low,
+  not selling. While another period loads, the last figures stay dimmed and keep their own
+  comparison label.
+- Cash and QR are two written figures with shares, not a two-colour bar: the brand teal and maroon
+  fail the colour-blind separation check as a pair.
+- The menu item is now "Customers" (no udhaaro, Q1).
+- `make sample`: three weeks of bills, the catalogue added 45 days ago, two designs never sold.
+- Tests: 13 API tests (figures, cancels and returns, the period before, checks, cross-shop,
+  permission, cost hidden, query count), 7 unit tests, Playwright on 5 devices with screenshots.

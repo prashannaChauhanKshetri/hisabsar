@@ -32,14 +32,13 @@ flowchart LR
         UC7([Print barcode labels])
         UC8([Record purchases, pay suppliers])
         UC9([Adjust and count stock])
-        UC10([Receive udhaaro payments])
         UC11([Close the day: count cash, check QR])
-        UC12([View reports and ledgers])
+        UC12([View Home and reports — Home built])
         UC13([Manage users, roles, devices])
         UC14([Create or suspend shops])
     end
 
-    Owner --- UC1 & UC2 & UC3 & UC4 & UC5 & UC6 & UC7 & UC8 & UC9 & UC10 & UC11 & UC12 & UC13
+    Owner --- UC1 & UC2 & UC3 & UC4 & UC5 & UC6 & UC7 & UC8 & UC9 & UC11 & UC12 & UC13
     Manager --- UC3 & UC4 & UC5 & UC6 & UC7 & UC8 & UC9 & UC11 & UC12
     Cashier --- UC3 & UC7 & UC11
     Cashier -. "with manager PIN" .- UC4 & UC5
