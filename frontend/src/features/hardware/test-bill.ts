@@ -13,12 +13,12 @@ const LINES = [
     discount: { type: 'percent' as const, value: 10 },
   },
   {
-    name: 'Cotton leggings',
-    code: 'L-04',
-    size: 'Free',
-    colour: '',
-    qty: 3,
-    unitPriceNpr: 450,
+    name: 'Daily wear cotton kurtha',
+    code: 'IK-107',
+    size: 'Free size',
+    colour: 'Black',
+    qty: 2,
+    unitPriceNpr: 1250,
     discount: null,
   },
 ];

@@ -48,7 +48,7 @@ def as_xlsx(*rows: list[Any], header: list[str] = HEADER) -> bytes:
 KURTHA = [
     ["A-12", "Cotton kurtha", "Kurtha", "38", "Rust", "2,450", 1500, 3, ""],
     ["A-12", "", "", "40", "Rust", "NPR 2,450", 1500, 2, ""],
-    ["B-7", "Silk saree", "saree", "", "", 8000, "", "", "8901234567890"],  # the shop's "Saree"
+    ["B-7", "Pathani kurtha", "pathani kurtha", "", "", 8000, "", "", "8901234567890"],  # shop's
 ]
 
 
@@ -125,7 +125,7 @@ def test_importing_saves_products_barcodes_stock_and_a_record(shops: Any) -> Non
             == 3
         )
         assert variants[("A-12", "38")].product.category.name == "Kurtha"
-        assert variants[("B-7", "")].product.category.name == "Saree"
+        assert variants[("B-7", "")].product.category.name == "Pathani Kurtha"
         sizes = OptionValue.objects.for_tenant(femina).filter(kind="size").order_by("sort_order")
         assert list(sizes.values_list("value", flat=True))[-3:] == ["Free size", "38", "40"]
 

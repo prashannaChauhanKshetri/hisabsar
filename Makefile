@@ -10,7 +10,7 @@ OWNER_DB := postgres://hisabsar_owner:hisabsar_owner@localhost:5433/hisabsar
 
 .PHONY: help install dev test lint format typecheck e2e client storybook build check \
 	db-up db-down db-reset backend-install backend-dev migrate backend-test backend-lint \
-	backend-typecheck backend-check seed schema dev-mock phone
+	backend-typecheck backend-check seed sample schema dev-mock phone
 
 help: ## List targets
 	@grep -E '^[a-z0-9-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-18s %s\n", $$1, $$2}'
@@ -88,6 +88,9 @@ migrate: ## Apply migrations as the owner role
 
 seed: ## Create/update the Femina demo shop and owner (owner@femina.test / femina-demo-2083)
 	cd backend && DATABASE_URL=$(OWNER_DB) uv run python manage.py seed_demo
+
+sample: seed ## Fill the demo shop with kurthas, stock and a week of bills and days (local only)
+	cd backend && DATABASE_URL=$(OWNER_DB) uv run python manage.py seed_sample
 
 backend-test: ## pytest (needs make db-up)
 	cd backend && DATABASE_URL=$(OWNER_DB) uv run pytest

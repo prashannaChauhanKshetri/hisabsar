@@ -35,7 +35,7 @@ def test_seed_creates_the_demo_shop_and_can_run_twice() -> None:
         assert list(Category.objects.for_tenant(femina).values_list("name", flat=True)) == [
             "Indian Kurtha",
             "Pakistani Kurtha",
-            "Saree",
+            "Pathani Kurtha",
         ]
 
 

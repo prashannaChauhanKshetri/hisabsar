@@ -1,0 +1,534 @@
+"""`manage.py seed_sample` — fill the demo shop with a week of made-up trade, to try every screen.
+
+Femina sells kurtha only (owner, 2026-12-08). This adds kurtha designs in sizes and colours with
+stock, a week of bills on Counter 1 (cash, QR, split, discounts), a closed day for each past day
+(one short by NPR 50), and today: both counters open, a return, a cancelled bill and an exchange.
+Today's days are left open, so closing them can be tried by hand.
+
+Everything goes through the same services as the app, with the clock set back for past days, so
+the figures agree everywhere. Run `seed_demo` first. Runs once: a shop that already has the sample
+designs is left alone. Local only, never production.
+"""
+
+import os
+import random
+from collections.abc import Iterator
+from contextlib import contextmanager
+from datetime import date, datetime, time, timedelta
+from typing import Any
+from unittest import mock
+from uuid import UUID
+
+from django.core.management.base import BaseCommand, CommandError, CommandParser
+from django.db import transaction
+from django.utils import timezone
+from uuid_utils.compat import uuid7
+
+from apps.accounts.models import Membership, User
+from apps.cashbook.models import NOTES_NPR, CashSession
+from apps.cashbook.selectors import day_summary
+from apps.cashbook.services import CashStepIn, CloseIn, Kind, close_day, push_cash
+from apps.catalog.models import Category, Product, Variant
+from apps.catalog.services import ProductInput, VariantInput, create_product, update_variant
+from apps.core.bsdate import NEPAL, fiscal_year_of
+from apps.inventory.models import StockLevel
+from apps.sales.models import BillSequence, Payment, Sale, SaleLine
+from apps.sales.pricing import Discount, LineInput, compute_bill
+from apps.sales.services import (
+    ExchangeIn,
+    LineIn,
+    PaymentIn,
+    ReturnLineIn,
+    SaleIn,
+    TotalsIn,
+    cancel_sale,
+    push_sales,
+    return_items,
+)
+from apps.sales.shop_settings import shop_settings
+from apps.tenancy.context import tenant_context
+from apps.tenancy.models import Register, Tenant
+
+# (code, name, Nepali name, category, fabric, price, sizes, colours). Sizes and colours are the
+# ones seed_demo creates.
+DESIGNS: list[tuple[str, str, str, str, str, int, list[str], list[str]]] = [
+    (
+        "IK-101",
+        "Chikankari cotton kurtha set",
+        "चिकनकारी सुती कुर्था सेट",
+        "Indian Kurtha",
+        "Cotton",
+        2450,
+        ["S", "M", "L", "XL"],
+        ["White", "Pink"],
+    ),
+    (
+        "IK-102",
+        "Anarkali kurtha with dupatta",
+        "दुपट्टासहित अनारकली कुर्था",
+        "Indian Kurtha",
+        "Georgette",
+        4850,
+        ["M", "L", "XL"],
+        ["Maroon", "Navy"],
+    ),
+    (
+        "IK-103",
+        "Rayon straight kurtha",
+        "रेयन सिधा कुर्था",
+        "Indian Kurtha",
+        "Rayon",
+        1650,
+        ["S", "M", "L", "XL", "XXL"],
+        ["Black", "Green", "Pink"],
+    ),
+    (
+        "IK-104",
+        "Block print cotton kurtha",
+        "ब्लक प्रिन्ट सुती कुर्था",
+        "Indian Kurtha",
+        "Cotton",
+        1850,
+        ["M", "L", "XL"],
+        ["Navy", "White"],
+    ),
+    (
+        "IK-105",
+        "Embroidered georgette kurtha set",
+        "बुट्टेदार जर्जेट कुर्था सेट",
+        "Indian Kurtha",
+        "Georgette",
+        5450,
+        ["M", "L", "XL"],
+        ["Maroon", "Green"],
+    ),
+    (
+        "IK-106",
+        "Silk festive kurtha set",
+        "रेशमी चाडपर्व कुर्था सेट",
+        "Indian Kurtha",
+        "Silk",
+        7850,
+        ["M", "L"],
+        ["Maroon"],
+    ),
+    (
+        "IK-107",
+        "Daily wear cotton kurtha",
+        "दैनिक सुती कुर्था",
+        "Indian Kurtha",
+        "Cotton",
+        1250,
+        ["Free size"],
+        ["Black", "White", "Pink", "Green"],
+    ),
+    (
+        "PK-201",
+        "Lawn three-piece suit",
+        "लन थ्री-पिस सुट",
+        "Pakistani Kurtha",
+        "Lawn",
+        3950,
+        ["M", "L", "XL"],
+        ["White", "Pink"],
+    ),
+    (
+        "PK-202",
+        "Embroidered chiffon suit",
+        "बुट्टेदार सिफन सुट",
+        "Pakistani Kurtha",
+        "Chiffon",
+        6850,
+        ["M", "L", "XL"],
+        ["Black", "Maroon"],
+    ),
+    (
+        "PK-203",
+        "Linen kurtha with trousers",
+        "सुरुवालसहित लिनेन कुर्था",
+        "Pakistani Kurtha",
+        "Linen",
+        3250,
+        ["S", "M", "L"],
+        ["Navy", "Green"],
+    ),
+    (
+        "PK-204",
+        "Party wear sharara set",
+        "पार्टी शरारा सेट",
+        "Pakistani Kurtha",
+        "Net",
+        8950,
+        ["M", "L"],
+        ["Maroon", "Black"],
+    ),
+    (
+        "PK-205",
+        "Printed cotton suit",
+        "छापिएको सुती सुट",
+        "Pakistani Kurtha",
+        "Cotton",
+        2850,
+        ["M", "L", "XL", "XXL"],
+        ["Pink", "Navy"],
+    ),
+    (
+        "PT-301",
+        "Pathani kurtha with salwar",
+        "सलवारसहित पठानी कुर्था",
+        "Pathani Kurtha",
+        "Cotton",
+        2650,
+        ["M", "L", "XL"],
+        ["White", "Black", "Navy"],
+    ),
+    (
+        "PT-302",
+        "Short pathani kurtha",
+        "छोटो पठानी कुर्था",
+        "Pathani Kurtha",
+        "Linen",
+        2250,
+        ["S", "M", "L"],
+        ["Green", "Maroon"],
+    ),
+]
+PAST_DAYS = 6
+FLOAT_NPR = 3000
+SHORT_DAY = 3  # days ago: the count was NPR 50 short
+
+
+class Command(BaseCommand):
+    help = "Add kurtha designs, stock, a week of bills and cash days to the demo shop. Local only."
+
+    def add_arguments(self, parser: CommandParser) -> None:
+        parser.add_argument("--slug", default="femina")
+
+    def handle(self, *args: Any, **options: Any) -> None:
+        if os.environ.get("DJANGO_SETTINGS_MODULE", "").endswith(".prod"):
+            raise CommandError("seed_sample makes up bills: refusing to run in production.")
+        tenant = Tenant.objects.filter(slug=options["slug"]).first()
+        if tenant is None:
+            raise CommandError(f"No shop '{options['slug']}': run make seed first.")
+        with transaction.atomic(), tenant_context(tenant):
+            if Product.objects.for_tenant(tenant).filter(code=DESIGNS[0][0]).exists():
+                self.stdout.write("The sample is already there; nothing added.")
+                return
+            Sample(tenant, self.stdout.write).run()
+        self.stdout.write(self.style.SUCCESS(f"Sample trade added to '{tenant.slug}'."))
+
+
+@contextmanager
+def clock(at: datetime) -> Iterator[None]:
+    """The server's clock reads `at`, so a past day's rows are stamped on that day."""
+    with mock.patch("django.utils.timezone.now", return_value=at):
+        yield
+
+
+class Sample:
+    def __init__(self, tenant: Tenant, say: Any) -> None:
+        self.tenant = tenant
+        self.say = say
+        self.rng = random.Random(2083)  # noqa: S311 - made-up data, the same every time
+        membership = (
+            Membership.objects.for_tenant(tenant)
+            .select_related("user")
+            .filter(role__name="Owner")
+            .first()
+        )
+        if membership is None:
+            raise CommandError("The shop has no owner: run make seed first.")
+        self.user: User = membership.user
+        registers = Register.objects.for_tenant(tenant).order_by("code")
+        self.r1, self.r2 = registers.get(code="R1"), registers.get(code="R2")
+        self.settings = shop_settings(tenant)
+        self.stock: dict[UUID, int] = {}
+        self.variants: list[Variant] = []
+
+    def run(self) -> None:
+        now = timezone.now().astimezone(NEPAL)
+        today = now.date()
+        start = today - timedelta(days=PAST_DAYS)
+        self.catalog(at(start, 9, 0))
+        for days_ago in range(PAST_DAYS, 0, -1):
+            self.past_day(today - timedelta(days=days_ago), days_ago)
+        self.today(now)
+
+    # --- designs and stock ---
+
+    def catalog(self, when: datetime) -> None:
+        categories = {c.name: c for c in Category.objects.for_tenant(self.tenant)}
+        with clock(when):
+            for code, name, name_ne, category, fabric, price, sizes, colours in DESIGNS:
+                cost = round(price * 0.58, -1)
+                product = create_product(
+                    tenant=self.tenant,
+                    user=self.user,
+                    data=ProductInput(
+                        name=name,
+                        name_ne=name_ne,
+                        code=code,
+                        category=categories.get(category),
+                        fabric=fabric,
+                        variants=[
+                            VariantInput(
+                                size=size,
+                                colour=colour,
+                                price_npr=price,
+                                cost_npr=int(cost),
+                                opening_qty=self.rng.randint(3, 7),
+                            )
+                            for size in sizes
+                            for colour in colours
+                        ],
+                    ),
+                )
+                for variant in Variant.objects.for_tenant(self.tenant).filter(product=product):
+                    update_variant(
+                        tenant=self.tenant, user=self.user, variant=variant, low_stock_level=2
+                    )
+                    self.variants.append(variant)
+        self.stock = dict(
+            StockLevel.objects.for_tenant(self.tenant).values_list("variant_id", "on_hand")
+        )
+        # One design gets a new price during the week, so the price history has a line.
+        festive = next(v for v in self.variants if v.product.code == "IK-106")
+        with clock(when + timedelta(minutes=30)):
+            update_variant(
+                tenant=self.tenant,
+                user=self.user,
+                variant=festive,
+                price_npr=7450,
+                price_reason="Festival offer",
+            )
+        festive.refresh_from_db()
+        self.say(f"  {len(DESIGNS)} designs, {len(self.variants)} sizes and colours")
+
+    # --- days ---
+
+    def past_day(self, day: date, days_ago: int) -> None:
+        session = self.open_day(self.r1, at(day, 10, 0))
+        self.cash(session, "EXPENSE", 120, "Tea", at(day, 15, 10))
+        if days_ago == 4:
+            self.cash(session, "CASH_OUT", 1500, "Paid the tailor", at(day, 17, 0))
+        bills = self.rng.randint(5, 8)
+        minutes = sorted(self.rng.sample(range(30, 9 * 60 + 30), bills))
+        for minute in minutes:
+            self.sell(self.r1, at(day, 10, 0) + timedelta(minutes=minute))
+        self.close(session, at(day, 20, 0), short=50 if days_ago == SHORT_DAY else 0)
+        self.say(f"  {day}: {bills} bills, day closed")
+
+    def today(self, now: datetime) -> None:
+        t0 = now - timedelta(hours=3)
+        r1 = self.open_day(self.r1, t0)
+        self.cash(r1, "CASH_IN", 2000, "Change from the bank", t0 + timedelta(minutes=5))
+        for minute in (20, 45, 70, 95, 120):
+            self.sell(self.r1, t0 + timedelta(minutes=minute))
+        self.open_day(self.r2, t0 + timedelta(minutes=60))
+        for minute in (80, 140):
+            self.sell(self.r2, t0 + timedelta(minutes=minute))
+        self.cash(r1, "EXPENSE", 150, "Tea and biscuits", t0 + timedelta(minutes=100))
+
+        two_days_ago = self.bills_on(now.date() - timedelta(days=2))
+        yesterday = self.bills_on(now.date() - timedelta(days=1))
+        three_days_ago = self.bills_on(now.date() - timedelta(days=3))
+        with clock(t0 + timedelta(minutes=130)):
+            line = self.first_line(two_days_ago[0])
+            return_items(
+                tenant=self.tenant,
+                user=self.user,
+                sale_id=two_days_ago[0].pk,
+                client_uuid=UUID(str(uuid7())),
+                lines=[ReturnLineIn(line.pk, 1, damaged=False)],
+                refund_method=Payment.Method.CASH,
+            )
+        with clock(t0 + timedelta(minutes=150)):
+            cancel_sale(
+                tenant=self.tenant,
+                user=self.user,
+                sale_id=yesterday[-1].pk,
+                reason="Customer changed her mind",
+            )
+        self.exchange(three_days_ago[0], t0 + timedelta(minutes=165))
+        self.say(
+            f"  today: {len(self.bills_on(now.date()))} bills, a return, a cancel, an exchange"
+        )
+        self.say("  Counter 1 and Counter 2 are open: close them from Cash & Day close")
+
+    def open_day(self, register: Register, when: datetime) -> CashSession:
+        day = UUID(str(uuid7()))
+        self.push_cash(register, day, "OPEN", FLOAT_NPR, "", when, day)
+        session: CashSession = CashSession.objects.for_tenant(self.tenant).get(client_uuid=day)
+        return session
+
+    def cash(
+        self, session: CashSession, kind: Kind, amount: int, note: str, when: datetime
+    ) -> None:
+        self.push_cash(
+            session.register, UUID(str(uuid7())), kind, amount, note, when, session.client_uuid
+        )
+
+    def push_cash(
+        self,
+        register: Register,
+        step_uuid: UUID,
+        kind: Kind,
+        amount: int,
+        note: str,
+        when: datetime,
+        day: UUID,
+    ) -> None:
+        step = CashStepIn(step_uuid, kind, day, amount, note, when)
+        with clock(when):
+            [result] = push_cash(
+                tenant=self.tenant, user=self.user, register=register, steps=[step]
+            )
+        if result.status != "saved":
+            raise CommandError(f"Cash step {kind} not saved: {result.code}")
+
+    def close(self, session: CashSession, when: datetime, short: int) -> None:
+        with clock(when):
+            summary = day_summary(self.tenant, session)
+            counted = summary.expected_cash_npr - short
+            notes: dict[int, int] = {}
+            left = counted
+            for value in NOTES_NPR:
+                notes[value], left = divmod(left, value)
+            close_day(
+                tenant=self.tenant,
+                user=self.user,
+                day_id=session.pk,
+                close=CloseIn(
+                    notes=notes,
+                    coins_npr=left,
+                    qr_merchant_npr=summary.qr_npr,
+                    expected_cash_npr=summary.expected_cash_npr,
+                    qr_npr=summary.qr_npr,
+                    cash_reason="Gave NPR 50 too much change" if short else "",
+                    qr_reason="",
+                ),
+            )
+
+    # --- bills ---
+
+    def sell(self, register: Register, when: datetime) -> Sale:
+        in_stock = [v for v in self.variants if self.stock.get(v.pk, 0) > 0]
+        picked = self.rng.sample(in_stock, k=self.rng.choice((1, 1, 1, 2, 2, 3)))
+        lines = []
+        for variant in picked:
+            qty = 2 if variant.price_npr < 2000 and self.rng.random() < 0.3 else 1
+            qty = min(qty, self.stock[variant.pk])
+            discount = Discount("percent", 10) if self.rng.random() < 0.2 else None
+            lines.append(LineIn(variant.pk, qty, variant.price_npr, discount))
+            self.stock[variant.pk] -= qty
+        subtotal = sum(line.unit_price_npr * line.qty for line in lines)
+        bill_discount = (
+            Discount("npr", 100) if subtotal > 4000 and self.rng.random() < 0.3 else None
+        )
+        return self.push_sale(register, when, lines, bill_discount, self.payments)
+
+    def payments(self, total: int) -> list[PaymentIn]:
+        roll = self.rng.random()
+        if roll < 0.5:
+            tendered = -(-total // 500) * 500 if self.rng.random() < 0.7 else total
+            return [PaymentIn(Payment.Method.CASH, total, tendered)]
+        if roll < 0.85 or total <= 2500:
+            return [PaymentIn(Payment.Method.QR_STATIC, total)]
+        return [
+            PaymentIn(Payment.Method.QR_STATIC, 2000),
+            PaymentIn(Payment.Method.CASH, total - 2000, -(-(total - 2000) // 100) * 100),
+        ]
+
+    def push_sale(
+        self,
+        register: Register,
+        when: datetime,
+        lines: list[LineIn],
+        bill_discount: Discount | None,
+        pay: Any,
+        exchange: ExchangeIn | None = None,
+    ) -> Sale:
+        amounts = compute_bill(
+            [LineInput(line.unit_price_npr, line.qty, line.discount) for line in lines],
+            bill_discount=bill_discount,
+            vat_mode=self.settings.vat_mode,
+            vat_rate_bp=self.settings.vat_rate_bp,
+        )
+        fiscal_year = fiscal_year_of(when)
+        last = (
+            BillSequence.objects.for_tenant(self.tenant)
+            .filter(register=register, fiscal_year_bs=fiscal_year.code)
+            .values_list("last_seq", flat=True)
+            .first()
+        )
+        seq = (last or 0) + 1
+        data = SaleIn(
+            client_uuid=UUID(str(uuid7())),
+            bill_no=f"{self.settings.bill_prefix}-{register.code}-{fiscal_year.code}-{seq:06d}",
+            seq=seq,
+            billed_at=when,
+            vat_mode=self.settings.vat_mode,
+            vat_rate_bp=self.settings.vat_rate_bp,
+            bill_discount=bill_discount,
+            lines=lines,
+            payments=pay(amounts.total_npr),
+            totals=TotalsIn(
+                amounts.subtotal_npr, amounts.discount_npr, amounts.vat_npr, amounts.total_npr
+            ),
+            exchange=exchange,
+        )
+        with clock(when):
+            [result] = push_sales(
+                tenant=self.tenant, user=self.user, register=register, sales=[data], may_return=True
+            )
+        if result.status != "saved" or result.sale is None:
+            raise CommandError(f"Bill {data.bill_no} not saved: {result.code}")
+        return result.sale
+
+    def exchange(self, old: Sale, when: datetime) -> None:
+        """One item from an old bill brought back for a dearer one; the difference paid in cash."""
+        back = self.first_line(old)
+        dearer = next(
+            v
+            for v in self.variants
+            if v.price_npr > back.total_npr + 500 and self.stock.get(v.pk, 0) > 0
+        )
+        self.stock[dearer.pk] -= 1
+        credit = back.total_npr
+
+        def pay(total: int) -> list[PaymentIn]:
+            return [
+                PaymentIn(Payment.Method.EXCHANGE, credit),
+                PaymentIn(Payment.Method.CASH, total - credit, -(-(total - credit) // 500) * 500),
+            ]
+
+        self.push_sale(
+            self.r1,
+            when,
+            [LineIn(dearer.pk, 1, dearer.price_npr)],
+            None,
+            pay,
+            ExchangeIn(old.pk, [ReturnLineIn(back.pk, 1, damaged=False)], Payment.Method.CASH),
+        )
+
+    def bills_on(self, day: date) -> list[Sale]:
+        return list(
+            Sale.objects.for_tenant(self.tenant)
+            .filter(billed_at__gte=at(day, 0, 0), billed_at__lt=at(day + timedelta(days=1), 0, 0))
+            .order_by("billed_at")
+        )
+
+    def first_line(self, sale: Sale) -> SaleLine:
+        """A line of one item, so taking it back takes back exactly what it cost."""
+        line: SaleLine = (
+            SaleLine.objects.for_tenant(self.tenant)
+            .filter(sale=sale, qty=1)
+            .order_by("position")
+            .first()
+            or SaleLine.objects.for_tenant(self.tenant).filter(sale=sale).order_by("position")[0]
+        )
+        return line
+
+
+def at(day: date, hour: int, minute: int) -> datetime:
+    return datetime.combine(day, time(hour, minute), tzinfo=NEPAL)
