@@ -45,6 +45,9 @@ PROBLEM_CODES = (
     "import_has_problems",
     "supplier_bill_exists",
     "more_than_owed",
+    "phone_invalid",
+    "phone_taken",
+    "counter_needed",
     "error",
 )
 
