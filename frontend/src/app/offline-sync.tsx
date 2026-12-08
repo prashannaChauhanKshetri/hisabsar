@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { useEffect } from 'react';
 
-import { cashDay, cashPush, syncPull, syncPush } from '@/api/hisabsar';
+import { cashDay, cashPush, customersReceive, syncPull, syncPush } from '@/api/hisabsar';
 import { forgetSession, serverAnswered } from '@/features/auth/remembered-session';
 import { hasPermission, useSession } from '@/features/auth/session';
 import { ApiError } from '@/lib/api-client';
@@ -50,6 +50,23 @@ export function OfflineSync() {
       pull: (params) => ask(syncPull(params)),
       push: (body) => ask(syncPush(body)),
       pushCash: (body) => ask(cashPush(body)),
+      // A problem (e.g. more than is owed) is the server's answer; anything else is retried.
+      receive: async (customerId, body) => {
+        try {
+          await ask(customersReceive(customerId, body));
+          return { saved: true };
+        } catch (error) {
+          if (
+            error instanceof ApiError &&
+            error.status !== 401 &&
+            error.status >= 400 &&
+            error.status < 500
+          ) {
+            return { saved: false, code: error.code };
+          }
+          throw error;
+        }
+      },
       refreshDay: async () => {
         const { day } = await ask(cashDay({ registerId }));
         useCashDayCache.getState().remember(registerId, day);

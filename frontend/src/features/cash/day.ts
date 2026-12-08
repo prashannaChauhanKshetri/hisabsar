@@ -1,7 +1,7 @@
 // The day as this device sees it: the server's figures, plus cash steps not sent yet (C2).
 
 import type { CashDay, DaySummary } from '@/api/model';
-import type { OutboxCashStep } from '@/lib/offline/db';
+import type { OutboxCashStep, OutboxPayment } from '@/lib/offline/db';
 
 export interface DayView {
   dayUuid: string;
@@ -10,6 +10,8 @@ export interface DayView {
   summary: DaySummary;
   /** Only on this device so far: the server has not counted them. */
   pending: OutboxCashStep[];
+  /** Credit paid back here and not sent yet (2D): counted in, like the steps. */
+  payments: OutboxPayment[];
   /** The day itself is not on the server yet: no bills are counted in it. */
   openedOffline: boolean;
 }
@@ -31,7 +33,11 @@ const EMPTY: Omit<DaySummary, 'floatNpr' | 'expectedCashNpr'> = {
 };
 
 /** Null when no day is open, neither on the server nor on this device. */
-export function dayView(server: CashDay | null, steps: OutboxCashStep[]): DayView | null {
+export function dayView(
+  server: CashDay | null,
+  steps: OutboxCashStep[],
+  received: OutboxPayment[] = [],
+): DayView | null {
   const waiting = steps.filter((s) => s.status === 'pending');
   const opening = waiting.find((s) => s.step.kind === 'OPEN');
   const base = server ?? null;
@@ -46,6 +52,11 @@ export function dayView(server: CashDay | null, steps: OutboxCashStep[]): DayVie
   const cashIn = add('CASH_IN');
   const cashOut = add('CASH_OUT');
   const expenses = add('EXPENSE');
+  const payments = received.filter((p) => p.status === 'pending');
+  const paid = (method: OutboxPayment['method']) =>
+    payments.filter((p) => p.method === method).reduce((n, p) => n + p.amountNpr, 0);
+  const creditCash = paid('CASH');
+  const creditQr = paid('QR');
   return {
     dayUuid,
     openedAt: base?.openedAt ?? opening?.step.at ?? '',
@@ -55,9 +66,13 @@ export function dayView(server: CashDay | null, steps: OutboxCashStep[]): DayVie
       cashInNpr: known.cashInNpr + cashIn,
       cashOutNpr: known.cashOutNpr + cashOut,
       expensesNpr: known.expensesNpr + expenses,
-      expectedCashNpr: known.expectedCashNpr + cashIn - cashOut - expenses,
+      creditReceivedCashNpr: known.creditReceivedCashNpr + creditCash,
+      creditReceivedQrNpr: known.creditReceivedQrNpr + creditQr,
+      qrNpr: known.qrNpr + creditQr,
+      expectedCashNpr: known.expectedCashNpr + cashIn - cashOut - expenses + creditCash,
     },
     pending,
+    payments,
     openedOffline: base === null,
   };
 }

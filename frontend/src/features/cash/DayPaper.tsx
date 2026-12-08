@@ -33,6 +33,9 @@ export function DayPaper({ day, shop, copy }: DayPaperProps) {
   const cashRows: [string, number, string][] = [
     [t('cash.floatRow'), s.floatNpr, ''],
     [t('cash.cashSales'), s.cashSalesNpr, '+'],
+    ...(s.creditReceivedCashNpr > 0
+      ? [[t('cash.creditReceived'), s.creditReceivedCashNpr, '+'] as [string, number, string]]
+      : []),
     [t('cash.cashRefunds'), s.cashRefundsNpr, '−'],
     [t('cash.CASH_IN'), s.cashInNpr, '+'],
     [t('cash.CASH_OUT'), s.cashOutNpr, '−'],
@@ -101,6 +104,9 @@ export function DayPaper({ day, shop, copy }: DayPaperProps) {
       <table className={bill.pairs}>
         <tbody>
           <Pair label={t('cash.qrInHisabsar')} value={rupees(c.qrNpr)} />
+          {s.creditReceivedQrNpr > 0 && (
+            <Pair label={t('cash.qrCreditPart')} value={rupees(s.creditReceivedQrNpr)} />
+          )}
           <Pair label={t('cash.qrMerchantShort')} value={rupees(c.qrMerchantNpr)} />
           <Pair label={t('cash.difference')} value={signed(c.qrMerchantNpr - c.qrNpr)} />
         </tbody>
@@ -111,6 +117,9 @@ export function DayPaper({ day, shop, copy }: DayPaperProps) {
       <table className={bill.pairs}>
         <tbody>
           <Pair label={t('cash.bills')} value={rupees(s.bills)} />
+          {s.creditSalesNpr > 0 && (
+            <Pair label={t('cash.creditSales')} value={rupees(s.creditSalesNpr)} />
+          )}
         </tbody>
       </table>
       {s.lateBills > 0 && (

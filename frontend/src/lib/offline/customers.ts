@@ -73,7 +73,8 @@ export async function findCustomers(db: DeviceDb, typed: string): Promise<SyncCu
 
 /**
  * What a customer owes as this counter knows it: the server's figure from the last pull, plus the
- * credit on bills made here and not sent yet (as stock is shown, plan §3).
+ * credit on bills made here and not sent yet, less payments received here and not sent yet (as
+ * stock is shown, plan §3).
  */
 export async function owedHere(db: DeviceDb, customerId: string): Promise<number> {
   const customer = await db.customers.get(customerId);
@@ -84,5 +85,11 @@ export async function owedHere(db: DeviceDb, customerId: string): Promise<number
       if (payment.method === 'CREDIT') owed += payment.amountNpr;
     }
   });
+  await db.paymentOutbox
+    .where('status')
+    .equals('pending')
+    .each((payment) => {
+      if (payment.customerId === customerId) owed -= payment.amountNpr;
+    });
   return owed;
 }

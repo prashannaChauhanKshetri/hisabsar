@@ -256,6 +256,7 @@ describe('the sync engine', () => {
       registerId: 'r1',
       isOnline: () => online,
       pull: () => Promise.resolve(page()),
+      receive: () => Promise.resolve({ saved: true }),
       pushCash: (body) => {
         pushed.push(...body.steps.map((s) => s.kind));
         return Promise.resolve(answer(body));

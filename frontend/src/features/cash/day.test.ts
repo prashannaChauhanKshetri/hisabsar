@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { CashDay } from '@/api/model';
-import type { OutboxCashStep } from '@/lib/offline/db';
+import type { OutboxCashStep, OutboxPayment } from '@/lib/offline/db';
 
 import { dayView } from './day';
 
@@ -72,5 +72,33 @@ describe('the day on this device', () => {
     ]);
     expect(day?.summary).toMatchObject({ cashInNpr: 1000, cashOutNpr: 300, expectedCashNpr: 5150 });
     expect(day?.pending).toHaveLength(2);
+  });
+
+  it('counts credit paid back here and not sent yet: cash in the drawer, QR in the check', () => {
+    const payment = (method: 'CASH' | 'QR', amountNpr: number, status = 'pending') =>
+      ({
+        clientUuid: crypto.randomUUID(),
+        customerId: 'c1',
+        registerId: 'r1',
+        amountNpr,
+        method,
+        receivedAt: '2026-12-07T05:00:00Z',
+        note: '',
+        status,
+        refusedCode: null,
+        createdAt: '2026-12-07T05:00:00Z',
+      }) as OutboxPayment;
+    const view = dayView(
+      SERVER,
+      [],
+      [payment('CASH', 1500), payment('QR', 300), payment('CASH', 9000, 'refused')],
+    );
+    expect(view?.summary).toMatchObject({
+      creditReceivedCashNpr: 1500,
+      creditReceivedQrNpr: 300,
+      expectedCashNpr: 4450 + 1500,
+      qrNpr: 300,
+    });
+    expect(view?.payments).toHaveLength(2);
   });
 });

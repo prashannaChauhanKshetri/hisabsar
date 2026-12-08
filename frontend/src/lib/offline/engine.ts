@@ -9,6 +9,7 @@ import { type CashPushFn, pushCash } from './cash';
 import type { DeviceDb } from './db';
 import { onOutboxChange } from './events';
 import { outboxCounts } from './outbox';
+import { pushPayments, type ReceiveFn } from './payments';
 import { pullCatalog, pushOutbox, type PullFn, type PushFn } from './sync';
 
 export const PULL_EVERY_MS = 60_000;
@@ -26,6 +27,8 @@ export interface SyncEngineDeps {
   push: PushFn;
   registerId: string;
   pushCash: CashPushFn;
+  /** Credit paid back at this counter (2D). */
+  receive: ReceiveFn;
   /** After each pull: learn whether the counter's day is open (for Sell's reminder). */
   refreshDay?: () => Promise<void>;
   isOnline?: () => boolean;
@@ -88,8 +91,10 @@ export class SyncEngine {
         // After the bills: a day's cash steps follow the bills taken in it.
         await pushCash(this.deps.db, this.deps.pushCash);
         this.failures = 0;
+        // After the bills that gave the credit: payments of it.
+        const payments = await pushPayments(this.deps.db, this.deps.receive);
         // What a customer owes changed on the server: bring the counter's figure up to date.
-        if (outcome.customersChanged) void this.pullNow();
+        if (outcome.customersChanged || payments > 0) void this.pullNow();
       }
     } catch {
       this.failures++;

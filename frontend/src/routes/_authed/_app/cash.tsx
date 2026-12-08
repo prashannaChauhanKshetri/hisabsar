@@ -13,6 +13,8 @@ function CashRoute() {
     <CashScreen
       canUse={hasPermission(session, 'sales.create')}
       canClose={hasPermission(session, 'cash.close_session')}
+      canReceive={hasPermission(session, 'payments.receive')}
+      canAddCustomers={hasPermission(session, 'customers.manage')}
     />
   );
 }

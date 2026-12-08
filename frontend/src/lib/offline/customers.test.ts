@@ -3,6 +3,7 @@ import type { SyncPushRequest, SyncPushResponse } from '@/api/model';
 import { addCustomer, findCustomers, owedHere, PhoneError } from './customers';
 import { DeviceDb } from './db';
 import { type NewSale, saveSale } from './outbox';
+import { pushPayments, type ReceiveFn, savePayment } from './payments';
 import { pushOutbox } from './sync';
 
 const DEC_2026 = new Date('2026-12-03T10:00:00+05:45');
@@ -129,5 +130,50 @@ describe('sending new customers', () => {
       status: 'refused',
       refusedCode: 'customer_not_allowed',
     });
+  });
+});
+
+describe('credit paid back at the counter', () => {
+  it('comes off what is owed here at once, and leaves once the server has it', async () => {
+    await db.customers.put({
+      id: 'a',
+      name: 'Sita',
+      phone: '9858021234',
+      balanceNpr: 3000,
+      isActive: true,
+    });
+    await savePayment(db, { customerId: 'a', registerId: 'r1', amountNpr: 1000, method: 'CASH' });
+    expect(await owedHere(db, 'a')).toBe(2000);
+
+    const sent: string[] = [];
+    const receive: ReceiveFn = (customerId, body) => {
+      sent.push(`${customerId} ${body.method} ${String(body.amountNpr)} ${body.registerId ?? ''}`);
+      return Promise.resolve({ saved: true });
+    };
+    expect(await pushPayments(db, receive)).toBe(1);
+    expect(sent).toEqual(['a CASH 1000 r1']);
+    expect(await db.paymentOutbox.count()).toBe(0);
+  });
+
+  it('keeps a refused payment with the reason; a network failure leaves it waiting', async () => {
+    const first = await savePayment(db, {
+      customerId: 'a',
+      registerId: 'r1',
+      amountNpr: 9000,
+      method: 'QR',
+    });
+    await pushPayments(db, () => Promise.resolve({ saved: false, code: 'more_than_owed' }));
+    expect(await db.paymentOutbox.get(first.clientUuid)).toMatchObject({
+      status: 'refused',
+      refusedCode: 'more_than_owed',
+    });
+    const second = await savePayment(db, {
+      customerId: 'a',
+      registerId: 'r1',
+      amountNpr: 100,
+      method: 'CASH',
+    });
+    await expect(pushPayments(db, () => Promise.reject(new Error('offline')))).rejects.toThrow();
+    expect(await db.paymentOutbox.get(second.clientUuid)).toMatchObject({ status: 'pending' });
   });
 });

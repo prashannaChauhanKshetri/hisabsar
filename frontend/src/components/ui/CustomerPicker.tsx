@@ -12,20 +12,26 @@ import { addCustomer, findCustomers, PhoneError } from '@/lib/offline/customers'
 import { deviceDb } from '@/lib/offline/db';
 import { formatPhone, phoneDigits } from '@/lib/phone';
 
-import type { CartCustomer } from './cart-store';
-import classes from './sell.module.css';
+import classes from './customer-picker.module.css';
+
+/** The customer chosen: enough to show and to name on a bill or a payment. */
+export interface PickedCustomer {
+  id: string;
+  name: string;
+  phone: string;
+}
 
 interface CustomerPickerProps {
   registerId: string;
   /** May add a customer here (customers.manage); otherwise only find one. */
   canAdd: boolean;
-  onChoose: (customer: CartCustomer) => void;
+  onChoose: (customer: PickedCustomer) => void;
   onClose: () => void;
 }
 
 /**
- * Who the bill is for (2D): found on this device by name or phone, with or without the network,
- * or added on the spot with a name and a phone.
+ * Who a bill or a payment is for (2D): found on this device by name or phone, with or without the
+ * network, or added on the spot with a name and a phone.
  */
 export function CustomerPicker({ registerId, canAdd, onChoose, onClose }: CustomerPickerProps) {
   const { t } = useTranslation();
@@ -42,7 +48,7 @@ export function CustomerPicker({ registerId, canAdd, onChoose, onClose }: Custom
     <Modal
       opened
       onClose={onClose}
-      title={adding ? t('sell.newCustomer') : t('sell.customer')}
+      title={adding ? t('customerPicker.newCustomer') : t('customerPicker.title')}
       closeButtonProps={{ 'aria-label': t('app.close') }}
     >
       {adding ? (
@@ -68,15 +74,15 @@ export function CustomerPicker({ registerId, canAdd, onChoose, onClose }: Custom
               data-autofocus
               type="search"
               leftSection={<IconSearch size={18} stroke={1.75} />}
-              placeholder={t('sell.customerSearch')}
-              aria-label={t('sell.customerSearch')}
+              placeholder={t('customerPicker.search')}
+              aria-label={t('customerPicker.search')}
               value={typed}
               onChange={(e) => {
                 setTyped(e.currentTarget.value);
               }}
               autoComplete="off"
             />
-            <ul className={classes.matches} aria-label={t('sell.customerMatches')}>
+            <ul className={classes.matches} aria-label={t('customerPicker.matches')}>
               {matches.map((customer, i) => (
                 <li key={customer.id}>
                   <UnstyledButton
@@ -98,7 +104,7 @@ export function CustomerPicker({ registerId, canAdd, onChoose, onClose }: Custom
                     {customer.balanceNpr > 0 && (
                       <span className={classes.customerOwes}>
                         <Text span size="xs" c={hs('text2')}>
-                          {t('sell.owes')}
+                          {t('customerPicker.owes')}
                         </Text>
                         <MoneyText value={customer.balanceNpr} size="sm" fw={600} />
                       </span>
@@ -109,7 +115,7 @@ export function CustomerPicker({ registerId, canAdd, onChoose, onClose }: Custom
             </ul>
             {typed.trim() && matches.length === 0 && (
               <Text size="sm" c={hs('text2')}>
-                {t('sell.noCustomerMatch')}
+                {t('customerPicker.noMatch')}
               </Text>
             )}
             {canAdd && (
@@ -120,7 +126,7 @@ export function CustomerPicker({ registerId, canAdd, onChoose, onClose }: Custom
                   setAdding(true);
                 }}
               >
-                {t('sell.newCustomer')}
+                {t('customerPicker.newCustomer')}
               </Button>
             )}
           </Stack>
@@ -196,12 +202,12 @@ function NewCustomer({ registerId, startName, startPhone, onSaved, onBack }: New
             setPhone(e.currentTarget.value);
           }}
         />
-        {failed && <ErrorAlert>{t('sell.customerSaveFailed')}</ErrorAlert>}
+        {failed && <ErrorAlert>{t('customerPicker.saveFailed')}</ErrorAlert>}
         <Group justify="flex-end" gap="sm">
           <Button variant="default" onClick={onBack}>
-            {t('sell.back')}
+            {t('customerPicker.back')}
           </Button>
-          <Button type="submit">{t('sell.addAndChoose')}</Button>
+          <Button type="submit">{t('customerPicker.addAndChoose')}</Button>
         </Group>
       </Stack>
     </form>

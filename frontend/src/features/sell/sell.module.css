@@ -422,41 +422,6 @@
   white-space: nowrap;
 }
 
-.matches {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  max-height: rem(320px);
-  overflow-y: auto;
-  border: 1px solid var(--hs-border);
-  border-radius: var(--mantine-radius-md);
-
-  & > li + li {
-    border-top: 1px solid var(--hs-border);
-  }
-
-  &:empty {
-    display: none;
-  }
-}
-
-.match {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--mantine-spacing-md);
-  width: 100%;
-  min-height: rem(52px);
-  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
-  color: var(--hs-text);
-  text-align: left;
-
-  &:hover,
-  &[data-first] {
-    background: var(--hs-surface);
-  }
-}
-
 /* On credit: the amount and what the customer will owe after this bill. */
 .creditSum {
   display: grid;
