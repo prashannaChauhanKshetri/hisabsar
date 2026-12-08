@@ -221,7 +221,12 @@ function BillRow({ bill, onOpen }: { bill: SaleSummary; onOpen: () => void }) {
         {bill.billNo}
       </Text>
       <Text span size="sm" c={hs('text2')} className={classes.details}>
-        {[formatTime(new Date(bill.billedAt)), t('sell.items', { count: bill.itemCount }), paid]
+        {[
+          formatTime(new Date(bill.billedAt)),
+          bill.customerName,
+          t('sell.items', { count: bill.itemCount }),
+          paid,
+        ]
           .filter(Boolean)
           .join(' · ')}
         {bill.returnedNpr > 0 && (

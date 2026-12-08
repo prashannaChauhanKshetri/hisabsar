@@ -37,6 +37,7 @@ export interface SaleDetail {
   subtotalNpr: number;
   discountNpr: number;
   vatNpr: number;
+  customerPhone?: string;
   lines: SaleLine[];
   /** @nullable */
   cancelledAt: string | null;

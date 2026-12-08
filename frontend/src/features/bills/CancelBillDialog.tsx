@@ -4,9 +4,15 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { getSalesListQueryKey, getSalesRetrieveQueryKey, useSalesCancel } from '@/api/hisabsar';
+import {
+  getCustomersDetailQueryKey,
+  getSalesListQueryKey,
+  getSalesRetrieveQueryKey,
+  useSalesCancel,
+} from '@/api/hisabsar';
 import type { RefundMethodEnum, SaleDetail } from '@/api/model';
 import { ErrorAlert } from '@/components/ui/ErrorAlert';
+import { MoneyText } from '@/components/ui/MoneyText';
 
 import { type RefundChoice, RefundFields } from './RefundFields';
 
@@ -16,10 +22,15 @@ export function CancelBillDialog({ sale, onClose }: { sale: SaleDetail; onClose:
   const queryClient = useQueryClient();
   const cancel = useSalesCancel();
   const [reason, setReason] = useState('');
+  // What was left on credit comes off what the customer owes (2D); only what was paid goes back.
+  const credit = sale.payments
+    .filter((p) => p.method === 'CREDIT')
+    .reduce((sum, p) => sum + p.amountNpr, 0);
+  const paid = sale.payments.filter((p) => p.method !== 'CREDIT');
   // Paid partly with returned items (an exchange): it all goes back as money (R5).
-  const asPaid = sale.payments.length > 1 && !sale.payments.some((p) => p.method === 'EXCHANGE');
+  const asPaid = paid.length > 1 && !paid.some((p) => p.method === 'EXCHANGE');
   const [refund, setRefund] = useState<RefundChoice>(
-    asPaid ? 'paid' : sale.payments[0]?.method === 'QR_STATIC' ? 'QR_STATIC' : 'CASH',
+    asPaid ? 'paid' : paid[0]?.method === 'QR_STATIC' ? 'QR_STATIC' : 'CASH',
   );
   const [qrSent, setQrSent] = useState(false);
 
@@ -27,7 +38,7 @@ export function CancelBillDialog({ sale, onClose }: { sale: SaleDetail; onClose:
     refund === 'paid'
       ? (sale.payments.find((p) => p.method === method)?.amountNpr ?? 0)
       : refund === method
-        ? sale.totalNpr
+        ? sale.totalNpr - credit
         : 0;
   const cash = back('CASH');
   const qr = back('QR_STATIC');
@@ -44,6 +55,11 @@ export function CancelBillDialog({ sale, onClose }: { sale: SaleDetail; onClose:
         onSuccess: (saved) => {
           queryClient.setQueryData(getSalesRetrieveQueryKey(sale.id), saved);
           void queryClient.invalidateQueries({ queryKey: getSalesListQueryKey() });
+          if (sale.customerId) {
+            void queryClient.invalidateQueries({
+              queryKey: getCustomersDetailQueryKey(sale.customerId),
+            });
+          }
           notifications.show({ message: t('bills.cancelDone'), withCloseButton: false });
           onClose();
         },
@@ -77,7 +93,13 @@ export function CancelBillDialog({ sale, onClose }: { sale: SaleDetail; onClose:
               setReason(e.currentTarget.value);
             }}
           />
-          {sale.totalNpr > 0 && (
+          {credit > 0 && (
+            <Text size="sm" fw={600}>
+              {t('bills.offWhatIsOwed', { name: sale.customerName })}{' '}
+              <MoneyText value={credit} inherit />
+            </Text>
+          )}
+          {sale.totalNpr - credit > 0 && (
             <RefundFields
               choices={choices}
               disabled={cancel.isPending}

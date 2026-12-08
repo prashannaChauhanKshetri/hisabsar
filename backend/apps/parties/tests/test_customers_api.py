@@ -94,6 +94,8 @@ def test_a_bill_on_credit_is_owed_and_part_paid_bills_owe_only_the_rest(shops: A
     assert sorted(b["creditNpr"] for b in bills) == [1450, 2450]
     listed = browser.get("/sales").json()["results"]
     assert {b["customerName"] for b in listed} == {"Sita Sharma"}
+    detail = browser.get(f"/sales/{first['saleId']}").json()
+    assert (detail["customerName"], detail["customerPhone"]) == ("Sita Sharma", "9858021234")
 
 
 def test_credit_needs_a_known_customer_and_the_right_to_give_it(shops: Any) -> None:

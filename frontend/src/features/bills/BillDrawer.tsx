@@ -48,10 +48,19 @@ export function BillDrawer({ id, canCancel, canReturn, onClose }: BillDrawerProp
         <ErrorAlert>{t(`errors.${sale.error.code}`)}</ErrorAlert>
       ) : (
         <Stack gap="md">
-          {sale.data.soldBy && (
-            <Text size="sm" c={hs('text2')}>
-              {t('bills.soldBy', { name: sale.data.soldBy })}
-            </Text>
+          {(Boolean(sale.data.soldBy) || Boolean(sale.data.customerName)) && (
+            <div>
+              {sale.data.customerName && (
+                <Text size="sm" fw={600}>
+                  {t('bills.forCustomer', { name: sale.data.customerName })}
+                </Text>
+              )}
+              {sale.data.soldBy && (
+                <Text size="sm" c={hs('text2')}>
+                  {t('bills.soldBy', { name: sale.data.soldBy })}
+                </Text>
+              )}
+            </div>
           )}
           {sale.data.printedBillNo && (
             <Text size="sm">{t('bills.printedAs', { number: sale.data.printedBillNo })}</Text>
@@ -135,7 +144,9 @@ function Cancelled({ sale }: { sale: SaleDetail }) {
       </Text>
       {sale.refunds.map((refund) => (
         <Text key={refund.method} size="sm" c={hs('text2')}>
-          {t('bills.givenBack', { method: t(`bills.${refund.method}`) })}{' '}
+          {refund.method === 'CREDIT'
+            ? t('bills.offWhatIsOwed', { name: sale.customerName })
+            : t('bills.givenBack', { method: t(`bills.${refund.method}`) })}{' '}
           <MoneyText value={refund.amountNpr} inherit />
         </Text>
       ))}

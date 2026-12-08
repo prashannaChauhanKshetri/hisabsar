@@ -782,6 +782,11 @@ export const ne: Messages<typeof en> = {
     returnDone: 'फिर्ता सुरक्षित भयो',
     returned: 'फिर्ता',
     printReturn: 'पर्ची छाप्नुहोस्',
+    forCustomer: 'ग्राहक: {{name}}',
+    offWhatIsOwed: '{{name}}को बाँकीबाट घट्छ:',
+    returnCredit:
+      'यो बिल उधारोमा थियो: फिर्ता सामानको रकम पहिले {{name}}को बाँकीबाट घट्छ, बाँकी मात्र पैसामा फिर्ता हुन्छ।',
+    noExchangeOnCredit: 'उधारोको बिल साटफेर हुँदैन। सामान फिर्ता लिनुहोस्, अनि नयाँ बेच्नुहोस्।',
   },
   bill: {
     exchange: 'साटफेर',

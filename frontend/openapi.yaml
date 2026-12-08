@@ -5252,6 +5252,9 @@ components:
           type: integer
         vatNpr:
           type: integer
+        customerPhone:
+          type: string
+          default: ''
         lines:
           type: array
           items:

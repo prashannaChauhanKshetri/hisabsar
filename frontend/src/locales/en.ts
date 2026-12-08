@@ -788,6 +788,12 @@ export const en = {
     returnDone: 'Return saved',
     returned: 'Returned',
     printReturn: 'Print slip',
+    forCustomer: 'For {{name}}',
+    offWhatIsOwed: 'Off what {{name}} owes:',
+    returnCredit:
+      'This bill was left on credit: items back come off what {{name}} owes first, and only the rest is given back as money.',
+    noExchangeOnCredit:
+      'A bill on credit cannot be exchanged. Take the items back, then sell the new ones.',
   },
   bill: {
     phone: 'Phone {{phone}}',

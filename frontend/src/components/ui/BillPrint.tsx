@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { PaymentMethod, Shop, VatMode } from '@/api/model';
 import { formatBs, formatTime } from '@/lib/calendar';
 import { formatRupees } from '@/lib/money';
+import { formatPhone } from '@/lib/phone';
 
 import classes from './bill.module.css';
 
@@ -117,8 +118,12 @@ export function BillPaper({ bill, shop }: BillProps) {
               <td>{t('bill.customer')}</td>
               <td className={classes.num}>
                 {bill.customer.name}
-                <br />
-                {bill.customer.phone}
+                {bill.customer.phone && (
+                  <>
+                    <br />
+                    {formatPhone(bill.customer.phone)}
+                  </>
+                )}
               </td>
             </tr>
           )}

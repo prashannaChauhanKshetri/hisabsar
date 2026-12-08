@@ -304,6 +304,7 @@ class SaleDetailSerializer(SaleSummarySerializer):
     subtotalNpr = serializers.IntegerField(source="subtotal_npr")
     discountNpr = serializers.IntegerField(source="discount_npr")
     vatNpr = serializers.IntegerField(source="vat_npr")
+    customerPhone = serializers.CharField(source="customer.phone", default="")
     lines = SaleLineSerializer(many=True)
     cancelledAt = serializers.DateTimeField(source="cancelled_at", allow_null=True)
     cancelledBy = serializers.CharField(source="cancelled_by.full_name", default="")
