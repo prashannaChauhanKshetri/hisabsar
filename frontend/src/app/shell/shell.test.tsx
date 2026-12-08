@@ -46,8 +46,8 @@ describe('app shell', () => {
   });
 
   it('shows an honest placeholder naming the phase that builds the module', async () => {
-    await renderAt('/purchases');
-    expect(screen.getByRole('heading', { name: 'Purchases is not built yet' })).toBeInTheDocument();
+    await renderAt('/customers');
+    expect(screen.getByRole('heading', { name: 'Customers is not built yet' })).toBeInTheDocument();
     expect(screen.getByText(/arrives in phase 2/)).toBeInTheDocument();
   });
 
