@@ -760,6 +760,191 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
           description: Problem
+  /purchases:
+    get:
+      operationId: purchasesList
+      parameters:
+      - in: query
+        name: cursor
+        schema:
+          type: string
+      - in: query
+        name: firstDay
+        schema:
+          type: string
+          format: date
+        description: Nepal day (AD), included
+      - in: query
+        name: lastDay
+        schema:
+          type: string
+          format: date
+        description: Nepal day (AD), included
+      - in: query
+        name: limit
+        schema:
+          type: integer
+      - in: query
+        name: search
+        schema:
+          type: string
+          maxLength: 100
+        description: Bill number or supplier
+      - in: query
+        name: supplierId
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - purchasing
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchasePage'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+    post:
+      operationId: purchasesCreate
+      description: 'Save a supplier''s bill: stock goes up, each item''s cost becomes
+        this bill''s, and what is not paid now is owed to the supplier. The server
+        adds it up again. The same supplier bill number twice is refused (supplier_bill_exists).'
+      tags:
+      - purchasing
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PurchaseInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseDetail'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /purchases/{purchase_id}:
+    get:
+      operationId: purchasesDetail
+      parameters:
+      - in: path
+        name: purchase_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - purchasing
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseDetail'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /purchases/{purchase_id}/cancel:
+    post:
+      operationId: purchasesCancel
+      description: 'Cancel a purchase entered wrongly: its pieces go back out and
+        its amount comes off the supplier''s balance. It stays, marked cancelled;
+        enter it again correctly.'
+      parameters:
+      - in: path
+        name: purchase_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - purchasing
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReasonInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseDetail'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
   /registers:
     get:
       operationId: registersList
@@ -1431,6 +1616,331 @@ paths:
                 $ref: '#/components/schemas/StockSummary'
           description: ''
         '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /suppliers:
+    get:
+      operationId: suppliersList
+      parameters:
+      - in: query
+        name: limit
+        schema:
+          type: integer
+      - in: query
+        name: offset
+        schema:
+          type: integer
+      - in: query
+        name: search
+        schema:
+          type: string
+          maxLength: 100
+      - in: query
+        name: show
+        schema:
+          enum:
+          - active
+          - owed
+          - all
+          type: string
+          default: active
+          minLength: 1
+        description: |-
+          owed: a balance either way
+
+          * `active` - active
+          * `owed` - owed
+          * `all` - all
+      tags:
+      - purchasing
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplierPage'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+    post:
+      operationId: suppliersCreate
+      tags:
+      - purchasing
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SupplierInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Supplier'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /suppliers/{supplier_id}:
+    get:
+      operationId: suppliersDetail
+      parameters:
+      - in: path
+        name: supplier_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - purchasing
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Supplier'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+    patch:
+      operationId: suppliersUpdate
+      description: 'Send only what changed. isActive false: no new purchases from
+        it.'
+      parameters:
+      - in: path
+        name: supplier_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - purchasing
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedSupplierInRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Supplier'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /suppliers/{supplier_id}/ledger:
+    get:
+      operationId: suppliersLedger
+      description: The supplier's statement, newest first, with the balance after
+        each line.
+      parameters:
+      - in: query
+        name: cursor
+        schema:
+          type: string
+      - in: query
+        name: limit
+        schema:
+          type: integer
+      - in: path
+        name: supplier_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - purchasing
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LedgerPage'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /suppliers/{supplier_id}/payments:
+    post:
+      operationId: suppliersPay
+      description: Pay what the shop owes, in part or in full (more_than_owed otherwise).
+        Never from the counter's drawer. Answers with the supplier as it is now.
+      parameters:
+      - in: path
+        name: supplier_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - purchasing
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SupplierPaymentInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Supplier'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /suppliers/{supplier_id}/payments/{payment_id}/reverse:
+    post:
+      operationId: suppliersPaymentReverse
+      description: 'A payment entered wrongly: kept, marked reversed, and owed again.'
+      parameters:
+      - in: path
+        name: payment_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: supplier_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - purchasing
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReasonInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Supplier'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '404':
           content:
             application/problem+json:
               schema:
@@ -2678,6 +3188,86 @@ components:
       required:
       - clientUuid
       - file
+    LedgerEntry:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          $ref: '#/components/schemas/SupplierLedgerKind'
+        amountNpr:
+          type: integer
+          description: 'Positive: owed more; negative: less'
+        balanceAfterNpr:
+          type: integer
+        at:
+          type: string
+          format: date-time
+        by:
+          type: string
+          default: ''
+        purchaseId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        refNo:
+          type: string
+          default: ''
+        billedOn:
+          type: string
+          format: date
+        paymentId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        method:
+          oneOf:
+          - $ref: '#/components/schemas/SupplierPaymentMethod'
+          - $ref: '#/components/schemas/NullEnum'
+        paidOn:
+          type: string
+          format: date
+        note:
+          type: string
+          readOnly: true
+        reversed:
+          type: boolean
+          readOnly: true
+          description: A payment reversed later
+      required:
+      - amountNpr
+      - at
+      - balanceAfterNpr
+      - id
+      - kind
+      - note
+      - paymentId
+      - purchaseId
+      - reversed
+    LedgerPage:
+      type: object
+      properties:
+        next:
+          type:
+          - string
+          - 'null'
+          format: uri
+        previous:
+          type:
+          - string
+          - 'null'
+          format: uri
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/LedgerEntry'
+      required:
+      - next
+      - previous
+      - results
     LoginRequest:
       type: object
       properties:
@@ -2971,6 +3561,30 @@ components:
         billFooter:
           type: string
           maxLength: 200
+        purchaseVatInCost:
+          type: boolean
+    PatchedSupplierInRequest:
+      type: object
+      description: New supplier, or (PATCH) only what changed.
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        phone:
+          type: string
+          maxLength: 20
+        address:
+          type: string
+          maxLength: 250
+        panNo:
+          oneOf:
+          - type: string
+            pattern: ^[0-9]{9}$
+          - type: string
+            maxLength: 0
+        isActive:
+          type: boolean
     PatchedVariantUpdateRequest:
       type: object
       properties:
@@ -3153,6 +3767,8 @@ components:
       - import_unreadable
       - import_too_large
       - import_has_problems
+      - supplier_bill_exists
+      - more_than_owed
       - error
       type: string
       description: |-
@@ -3183,6 +3799,8 @@ components:
         * `import_unreadable` - import_unreadable
         * `import_too_large` - import_too_large
         * `import_has_problems` - import_has_problems
+        * `supplier_bill_exists` - supplier_bill_exists
+        * `more_than_owed` - more_than_owed
         * `error` - error
     ProblemErrorItem:
       type: object
@@ -3316,6 +3934,312 @@ components:
       - marginPercent
       - profitNpr
       - unknownCostItems
+    PurchaseDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        supplierId:
+          type: string
+          format: uuid
+        supplierName:
+          type: string
+        refNo:
+          type: string
+        billedOn:
+          type: string
+          format: date
+        totalNpr:
+          type: integer
+        paidNpr:
+          type: integer
+          description: Paid when it was entered
+        items:
+          type: integer
+          description: Sizes and colours
+        pieces:
+          type: integer
+        status:
+          $ref: '#/components/schemas/PurchaseStatus'
+        enteredAt:
+          type: string
+          format: date-time
+        enteredBy:
+          type: string
+          default: ''
+        withVat:
+          type: boolean
+        vatRateBp:
+          type: integer
+        vatInCost:
+          type: boolean
+        subtotalNpr:
+          type: integer
+        vatNpr:
+          type: integer
+        note:
+          type: string
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/PurchaseLine'
+        payments:
+          type: array
+          items:
+            $ref: '#/components/schemas/PurchasePayment'
+          description: Paid while entering it
+        cancelledAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        cancelledBy:
+          type: string
+          default: ''
+        cancelReason:
+          type: string
+      required:
+      - billedOn
+      - cancelReason
+      - cancelledAt
+      - enteredAt
+      - id
+      - items
+      - lines
+      - note
+      - paidNpr
+      - payments
+      - pieces
+      - refNo
+      - status
+      - subtotalNpr
+      - supplierId
+      - supplierName
+      - totalNpr
+      - vatInCost
+      - vatNpr
+      - vatRateBp
+      - withVat
+    PurchaseInRequest:
+      type: object
+      properties:
+        clientUuid:
+          type: string
+          format: uuid
+          description: Made by the device; sending it again is safe
+        supplierId:
+          type: string
+          format: uuid
+        refNo:
+          type: string
+          minLength: 1
+          description: The supplier's bill number
+          maxLength: 40
+        billedOn:
+          type: string
+          format: date
+          description: The date on the supplier's bill (AD)
+        withVat:
+          type: boolean
+          description: The supplier's bill shows VAT
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/PurchaseLineInRequest'
+          maxItems: 500
+          minItems: 1
+        paidNpr:
+          type: integer
+          maximum: 1000000000
+          minimum: 0
+        paidBy:
+          description: |-
+            When paidNpr > 0
+
+            * `CASH` - Cash
+            * `BANK` - Bank
+            * `QR` - Qr
+          oneOf:
+          - $ref: '#/components/schemas/SupplierPaymentMethod'
+          - $ref: '#/components/schemas/NullEnum'
+        note:
+          type: string
+          default: ''
+          maxLength: 200
+      required:
+      - billedOn
+      - clientUuid
+      - lines
+      - paidNpr
+      - refNo
+      - supplierId
+      - withVat
+    PurchaseLine:
+      type: object
+      properties:
+        variantId:
+          type: string
+          format: uuid
+        productId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        nameNe:
+          type: string
+        code:
+          type: string
+        size:
+          type: string
+        colour:
+          type: string
+        barcode:
+          type: string
+        qty:
+          type: integer
+        unitCostNpr:
+          type: integer
+          description: Before VAT
+        lineTotalNpr:
+          type: integer
+        vatNpr:
+          type: integer
+        costSetNpr:
+          type: integer
+          description: The item's new cost
+      required:
+      - barcode
+      - code
+      - colour
+      - costSetNpr
+      - lineTotalNpr
+      - name
+      - nameNe
+      - productId
+      - qty
+      - size
+      - unitCostNpr
+      - variantId
+      - vatNpr
+    PurchaseLineInRequest:
+      type: object
+      properties:
+        variantId:
+          type: string
+          format: uuid
+        qty:
+          type: integer
+          maximum: 10000
+          minimum: 1
+        unitCostNpr:
+          type: integer
+          maximum: 10000000
+          minimum: 0
+          description: As on the supplier's bill, before VAT
+      required:
+      - qty
+      - unitCostNpr
+      - variantId
+    PurchasePage:
+      type: object
+      properties:
+        next:
+          type:
+          - string
+          - 'null'
+          format: uri
+        previous:
+          type:
+          - string
+          - 'null'
+          format: uri
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PurchaseSummary'
+      required:
+      - next
+      - previous
+      - results
+    PurchasePayment:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        amountNpr:
+          type: integer
+        method:
+          $ref: '#/components/schemas/SupplierPaymentMethod'
+        paidOn:
+          type: string
+          format: date
+        reversedAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+      required:
+      - amountNpr
+      - id
+      - method
+      - paidOn
+      - reversedAt
+    PurchaseStatus:
+      enum:
+      - POSTED
+      - CANCELLED
+      type: string
+      description: |-
+        * `POSTED` - Posted
+        * `CANCELLED` - Cancelled
+    PurchaseSummary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        supplierId:
+          type: string
+          format: uuid
+        supplierName:
+          type: string
+        refNo:
+          type: string
+        billedOn:
+          type: string
+          format: date
+        totalNpr:
+          type: integer
+        paidNpr:
+          type: integer
+          description: Paid when it was entered
+        items:
+          type: integer
+          description: Sizes and colours
+        pieces:
+          type: integer
+        status:
+          $ref: '#/components/schemas/PurchaseStatus'
+        enteredAt:
+          type: string
+          format: date-time
+        enteredBy:
+          type: string
+          default: ''
+      required:
+      - billedOn
+      - enteredAt
+      - id
+      - items
+      - paidNpr
+      - pieces
+      - refNo
+      - status
+      - supplierId
+      - supplierName
+      - totalNpr
     PushRefusalCode:
       enum:
       - bill_number_invalid
@@ -3382,6 +4306,15 @@ components:
         * `saved` - saved
         * `duplicate` - duplicate
         * `refused` - refused
+    ReasonInRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 200
+      required:
+      - reason
     RecentBill:
       type: object
       properties:
@@ -3897,6 +4830,9 @@ components:
           description: 'True once a bill exists: the prefix is fixed'
         billFooter:
           type: string
+        purchaseVatInCost:
+          type: boolean
+          description: Supplier VAT is counted in cost prices
         logoUrl:
           type:
           - string
@@ -3911,6 +4847,7 @@ components:
       - name
       - panVatNo
       - phone
+      - purchaseVatInCost
       - vatMode
       - vatRateBp
     ShopBrand:
@@ -4055,6 +4992,138 @@ components:
       - out
       - units
       - valueNpr
+    Supplier:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        phone:
+          type: string
+        address:
+          type: string
+        panNo:
+          type: string
+        isActive:
+          type: boolean
+        balanceNpr:
+          type: integer
+          description: What the shop owes; below 0 when the supplier owes
+        lastPurchaseOn:
+          type:
+          - string
+          - 'null'
+          format: date
+        purchaseCount:
+          type: integer
+      required:
+      - address
+      - balanceNpr
+      - id
+      - isActive
+      - lastPurchaseOn
+      - name
+      - panNo
+      - phone
+      - purchaseCount
+    SupplierInRequest:
+      type: object
+      description: New supplier, or (PATCH) only what changed.
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        phone:
+          type: string
+          maxLength: 20
+        address:
+          type: string
+          maxLength: 250
+        panNo:
+          oneOf:
+          - type: string
+            pattern: ^[0-9]{9}$
+          - type: string
+            maxLength: 0
+        isActive:
+          type: boolean
+      required:
+      - name
+    SupplierLedgerKind:
+      enum:
+      - PURCHASE
+      - PAYMENT
+      - PURCHASE_CANCELLED
+      - PAYMENT_REVERSED
+      type: string
+      description: |-
+        * `PURCHASE` - Purchase
+        * `PAYMENT` - Payment
+        * `PURCHASE_CANCELLED` - Purchase Cancelled
+        * `PAYMENT_REVERSED` - Payment Reversed
+    SupplierPage:
+      type: object
+      properties:
+        count:
+          type: integer
+        next:
+          type:
+          - string
+          - 'null'
+          format: uri
+        previous:
+          type:
+          - string
+          - 'null'
+          format: uri
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Supplier'
+      required:
+      - count
+      - next
+      - previous
+      - results
+    SupplierPaymentInRequest:
+      type: object
+      properties:
+        clientUuid:
+          type: string
+          format: uuid
+          description: Made by the device; sending it again is safe
+        amountNpr:
+          type: integer
+          maximum: 1000000000
+          minimum: 1
+        method:
+          $ref: '#/components/schemas/SupplierPaymentMethod'
+        paidOn:
+          type: string
+          format: date
+          description: Nepal day (AD)
+        note:
+          type: string
+          default: ''
+          maxLength: 200
+      required:
+      - amountNpr
+      - clientUuid
+      - method
+      - paidOn
+    SupplierPaymentMethod:
+      enum:
+      - CASH
+      - BANK
+      - QR
+      type: string
+      description: |-
+        * `CASH` - Cash
+        * `BANK` - Bank
+        * `QR` - Qr
     SyncBillSequence:
       type: object
       properties:

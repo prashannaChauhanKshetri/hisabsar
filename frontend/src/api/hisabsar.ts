@@ -47,6 +47,7 @@ import type {
   ImportFileRequest,
   ImportPreview,
   ImportRequest,
+  LedgerPage,
   LoginRequest,
   LogoUploadRequest,
   MovementPage,
@@ -55,6 +56,7 @@ import type {
   OptionsListParams,
   PatchedProductUpdateRequest,
   PatchedShopUpdateRequest,
+  PatchedSupplierInRequest,
   PatchedVariantUpdateRequest,
   Photo,
   PhotoUploadRequest,
@@ -64,6 +66,11 @@ import type {
   ProductCreateRequest,
   ProductPage,
   ProductsListParams,
+  PurchaseDetail,
+  PurchaseInRequest,
+  PurchasePage,
+  PurchasesListParams,
+  ReasonInRequest,
   Register,
   ReportsDashboardParams,
   SaleCancelRequest,
@@ -79,6 +86,12 @@ import type {
   StockListParams,
   StockPage,
   StockSummary,
+  Supplier,
+  SupplierInRequest,
+  SupplierPage,
+  SupplierPaymentInRequest,
+  SuppliersLedgerParams,
+  SuppliersListParams,
   SyncPull,
   SyncPullParams,
   SyncPushRequest,
@@ -1970,6 +1983,346 @@ export function useCatalogImportTemplate<TData = Awaited<ReturnType<typeof catal
 
 
 
+export const getPurchasesListUrl = (params?: PurchasesListParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/purchases?${stringifiedParams}` : `/purchases`
+}
+
+export const purchasesList = async (params?: PurchasesListParams, options?: Parameters<typeof apiFetch>[1]): Promise<PurchasePage> => {
+
+  return apiFetch<PurchasePage>(getPurchasesListUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getPurchasesListQueryKey = (params?: PurchasesListParams,) => {
+    return [
+    `/purchases`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getPurchasesListQueryOptions = <TData = Awaited<ReturnType<typeof purchasesList>>, TError = ErrorType<Problem>>(params?: PurchasesListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof purchasesList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getPurchasesListQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof purchasesList>>> = ({ signal }) => purchasesList(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof purchasesList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type PurchasesListQueryResult = NonNullable<Awaited<ReturnType<typeof purchasesList>>>
+export type PurchasesListQueryError = ErrorType<Problem>
+
+
+export function usePurchasesList<TData = Awaited<ReturnType<typeof purchasesList>>, TError = ErrorType<Problem>>(
+ params: undefined |  PurchasesListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof purchasesList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof purchasesList>>,
+          TError,
+          Awaited<ReturnType<typeof purchasesList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePurchasesList<TData = Awaited<ReturnType<typeof purchasesList>>, TError = ErrorType<Problem>>(
+ params?: PurchasesListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof purchasesList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof purchasesList>>,
+          TError,
+          Awaited<ReturnType<typeof purchasesList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePurchasesList<TData = Awaited<ReturnType<typeof purchasesList>>, TError = ErrorType<Problem>>(
+ params?: PurchasesListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof purchasesList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePurchasesList<TData = Awaited<ReturnType<typeof purchasesList>>, TError = ErrorType<Problem>>(
+ params?: PurchasesListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof purchasesList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getPurchasesListQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getPurchasesCreateUrl = () => {
+
+
+
+
+  return `/purchases`
+}
+
+/**
+ * Save a supplier's bill: stock goes up, each item's cost becomes this bill's, and what is not paid now is owed to the supplier. The server adds it up again. The same supplier bill number twice is refused (supplier_bill_exists).
+ */
+export const purchasesCreate = async (purchaseInRequest: PurchaseInRequest, options?: Parameters<typeof apiFetch>[1]): Promise<PurchaseDetail> => {
+
+  return apiFetch<PurchaseDetail>(getPurchasesCreateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(purchaseInRequest)
+  }
+);}
+
+
+
+
+
+export const getPurchasesCreateMutationKey = () => ['purchasesCreate'] as const;
+
+export const getPurchasesCreateMutationOptions = <TError = ErrorType<Problem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof purchasesCreate>>, TError,PurchasesCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof purchasesCreate>>, TError,PurchasesCreateMutationVariables, TContext> => {
+
+const mutationKey = getPurchasesCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof purchasesCreate>>, PurchasesCreateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  purchasesCreate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PurchasesCreateMutationResult = NonNullable<Awaited<ReturnType<typeof purchasesCreate>>>
+    export type PurchasesCreateMutationBody = PurchaseInRequest
+    export type PurchasesCreateMutationError = ErrorType<Problem>
+    export type PurchasesCreateMutationVariables = {data: PurchaseInRequest}
+
+    /** Save a supplier's bill: stock goes up, each item's cost becomes this bill's, and what is not paid now is owed to the supplier. The server adds it up again. The same supplier bill number twice is refused (supplier_bill_exists). */
+export const usePurchasesCreate = <TError = ErrorType<Problem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof purchasesCreate>>, TError,PurchasesCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof purchasesCreate>>,
+        TError,
+        PurchasesCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPurchasesCreateMutationOptions(options), queryClient);
+    }
+
+export const getPurchasesDetailUrl = (purchaseId: string,) => {
+
+
+
+
+  return `/purchases/${purchaseId}`
+}
+
+export const purchasesDetail = async (purchaseId: string, options?: Parameters<typeof apiFetch>[1]): Promise<PurchaseDetail> => {
+
+  return apiFetch<PurchaseDetail>(getPurchasesDetailUrl(purchaseId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getPurchasesDetailQueryKey = (purchaseId: string,) => {
+    return [
+    `/purchases/${purchaseId}`
+    ] as const;
+    }
+
+
+export const getPurchasesDetailQueryOptions = <TData = Awaited<ReturnType<typeof purchasesDetail>>, TError = ErrorType<Problem>>(purchaseId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof purchasesDetail>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getPurchasesDetailQueryKey(purchaseId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof purchasesDetail>>> = ({ signal }) => purchasesDetail(purchaseId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: purchaseId !== null && purchaseId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof purchasesDetail>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type PurchasesDetailQueryResult = NonNullable<Awaited<ReturnType<typeof purchasesDetail>>>
+export type PurchasesDetailQueryError = ErrorType<Problem>
+
+
+export function usePurchasesDetail<TData = Awaited<ReturnType<typeof purchasesDetail>>, TError = ErrorType<Problem>>(
+ purchaseId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof purchasesDetail>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof purchasesDetail>>,
+          TError,
+          Awaited<ReturnType<typeof purchasesDetail>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePurchasesDetail<TData = Awaited<ReturnType<typeof purchasesDetail>>, TError = ErrorType<Problem>>(
+ purchaseId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof purchasesDetail>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof purchasesDetail>>,
+          TError,
+          Awaited<ReturnType<typeof purchasesDetail>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePurchasesDetail<TData = Awaited<ReturnType<typeof purchasesDetail>>, TError = ErrorType<Problem>>(
+ purchaseId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof purchasesDetail>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePurchasesDetail<TData = Awaited<ReturnType<typeof purchasesDetail>>, TError = ErrorType<Problem>>(
+ purchaseId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof purchasesDetail>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getPurchasesDetailQueryOptions(purchaseId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getPurchasesCancelUrl = (purchaseId: string,) => {
+
+
+
+
+  return `/purchases/${purchaseId}/cancel`
+}
+
+/**
+ * Cancel a purchase entered wrongly: its pieces go back out and its amount comes off the supplier's balance. It stays, marked cancelled; enter it again correctly.
+ */
+export const purchasesCancel = async (purchaseId: string,
+    reasonInRequest: ReasonInRequest, options?: Parameters<typeof apiFetch>[1]): Promise<PurchaseDetail> => {
+
+  return apiFetch<PurchaseDetail>(getPurchasesCancelUrl(purchaseId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(reasonInRequest)
+  }
+);}
+
+
+
+
+
+export const getPurchasesCancelMutationKey = () => ['purchasesCancel'] as const;
+
+export const getPurchasesCancelMutationOptions = <TError = ErrorType<Problem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof purchasesCancel>>, TError,PurchasesCancelMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof purchasesCancel>>, TError,PurchasesCancelMutationVariables, TContext> => {
+
+const mutationKey = getPurchasesCancelMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof purchasesCancel>>, PurchasesCancelMutationVariables> = (props) => {
+          const {purchaseId,data} = props ?? {};
+
+          return  purchasesCancel(purchaseId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PurchasesCancelMutationResult = NonNullable<Awaited<ReturnType<typeof purchasesCancel>>>
+    export type PurchasesCancelMutationBody = ReasonInRequest
+    export type PurchasesCancelMutationError = ErrorType<Problem>
+    export type PurchasesCancelMutationVariables = {purchaseId: string;data: ReasonInRequest}
+
+    /** Cancel a purchase entered wrongly: its pieces go back out and its amount comes off the supplier's balance. It stays, marked cancelled; enter it again correctly. */
+export const usePurchasesCancel = <TError = ErrorType<Problem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof purchasesCancel>>, TError,PurchasesCancelMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof purchasesCancel>>,
+        TError,
+        PurchasesCancelMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPurchasesCancelMutationOptions(options), queryClient);
+    }
+
 export const getRegistersListUrl = () => {
 
 
@@ -3590,6 +3943,606 @@ export function useStockSummary<TData = Awaited<ReturnType<typeof stockSummary>>
 
 
 
+
+export const getSuppliersListUrl = (params?: SuppliersListParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/suppliers?${stringifiedParams}` : `/suppliers`
+}
+
+export const suppliersList = async (params?: SuppliersListParams, options?: Parameters<typeof apiFetch>[1]): Promise<SupplierPage> => {
+
+  return apiFetch<SupplierPage>(getSuppliersListUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getSuppliersListQueryKey = (params?: SuppliersListParams,) => {
+    return [
+    `/suppliers`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getSuppliersListQueryOptions = <TData = Awaited<ReturnType<typeof suppliersList>>, TError = ErrorType<Problem>>(params?: SuppliersListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof suppliersList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getSuppliersListQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof suppliersList>>> = ({ signal }) => suppliersList(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof suppliersList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type SuppliersListQueryResult = NonNullable<Awaited<ReturnType<typeof suppliersList>>>
+export type SuppliersListQueryError = ErrorType<Problem>
+
+
+export function useSuppliersList<TData = Awaited<ReturnType<typeof suppliersList>>, TError = ErrorType<Problem>>(
+ params: undefined |  SuppliersListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof suppliersList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof suppliersList>>,
+          TError,
+          Awaited<ReturnType<typeof suppliersList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useSuppliersList<TData = Awaited<ReturnType<typeof suppliersList>>, TError = ErrorType<Problem>>(
+ params?: SuppliersListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof suppliersList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof suppliersList>>,
+          TError,
+          Awaited<ReturnType<typeof suppliersList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useSuppliersList<TData = Awaited<ReturnType<typeof suppliersList>>, TError = ErrorType<Problem>>(
+ params?: SuppliersListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof suppliersList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useSuppliersList<TData = Awaited<ReturnType<typeof suppliersList>>, TError = ErrorType<Problem>>(
+ params?: SuppliersListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof suppliersList>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getSuppliersListQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSuppliersCreateUrl = () => {
+
+
+
+
+  return `/suppliers`
+}
+
+export const suppliersCreate = async (supplierInRequest: SupplierInRequest, options?: Parameters<typeof apiFetch>[1]): Promise<Supplier> => {
+
+  return apiFetch<Supplier>(getSuppliersCreateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(supplierInRequest)
+  }
+);}
+
+
+
+
+
+export const getSuppliersCreateMutationKey = () => ['suppliersCreate'] as const;
+
+export const getSuppliersCreateMutationOptions = <TError = ErrorType<Problem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof suppliersCreate>>, TError,SuppliersCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof suppliersCreate>>, TError,SuppliersCreateMutationVariables, TContext> => {
+
+const mutationKey = getSuppliersCreateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof suppliersCreate>>, SuppliersCreateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  suppliersCreate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SuppliersCreateMutationResult = NonNullable<Awaited<ReturnType<typeof suppliersCreate>>>
+    export type SuppliersCreateMutationBody = SupplierInRequest
+    export type SuppliersCreateMutationError = ErrorType<Problem>
+    export type SuppliersCreateMutationVariables = {data: SupplierInRequest}
+
+    export const useSuppliersCreate = <TError = ErrorType<Problem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof suppliersCreate>>, TError,SuppliersCreateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof suppliersCreate>>,
+        TError,
+        SuppliersCreateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSuppliersCreateMutationOptions(options), queryClient);
+    }
+
+export const getSuppliersDetailUrl = (supplierId: string,) => {
+
+
+
+
+  return `/suppliers/${supplierId}`
+}
+
+export const suppliersDetail = async (supplierId: string, options?: Parameters<typeof apiFetch>[1]): Promise<Supplier> => {
+
+  return apiFetch<Supplier>(getSuppliersDetailUrl(supplierId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getSuppliersDetailQueryKey = (supplierId: string,) => {
+    return [
+    `/suppliers/${supplierId}`
+    ] as const;
+    }
+
+
+export const getSuppliersDetailQueryOptions = <TData = Awaited<ReturnType<typeof suppliersDetail>>, TError = ErrorType<Problem>>(supplierId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof suppliersDetail>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getSuppliersDetailQueryKey(supplierId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof suppliersDetail>>> = ({ signal }) => suppliersDetail(supplierId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: supplierId !== null && supplierId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof suppliersDetail>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type SuppliersDetailQueryResult = NonNullable<Awaited<ReturnType<typeof suppliersDetail>>>
+export type SuppliersDetailQueryError = ErrorType<Problem>
+
+
+export function useSuppliersDetail<TData = Awaited<ReturnType<typeof suppliersDetail>>, TError = ErrorType<Problem>>(
+ supplierId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof suppliersDetail>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof suppliersDetail>>,
+          TError,
+          Awaited<ReturnType<typeof suppliersDetail>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useSuppliersDetail<TData = Awaited<ReturnType<typeof suppliersDetail>>, TError = ErrorType<Problem>>(
+ supplierId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof suppliersDetail>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof suppliersDetail>>,
+          TError,
+          Awaited<ReturnType<typeof suppliersDetail>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useSuppliersDetail<TData = Awaited<ReturnType<typeof suppliersDetail>>, TError = ErrorType<Problem>>(
+ supplierId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof suppliersDetail>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useSuppliersDetail<TData = Awaited<ReturnType<typeof suppliersDetail>>, TError = ErrorType<Problem>>(
+ supplierId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof suppliersDetail>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getSuppliersDetailQueryOptions(supplierId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSuppliersUpdateUrl = (supplierId: string,) => {
+
+
+
+
+  return `/suppliers/${supplierId}`
+}
+
+/**
+ * Send only what changed. isActive false: no new purchases from it.
+ */
+export const suppliersUpdate = async (supplierId: string,
+    patchedSupplierInRequest?: PatchedSupplierInRequest, options?: Parameters<typeof apiFetch>[1]): Promise<Supplier> => {
+
+  return apiFetch<Supplier>(getSuppliersUpdateUrl(supplierId),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(patchedSupplierInRequest)
+  }
+);}
+
+
+
+
+
+export const getSuppliersUpdateMutationKey = () => ['suppliersUpdate'] as const;
+
+export const getSuppliersUpdateMutationOptions = <TError = ErrorType<Problem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof suppliersUpdate>>, TError,SuppliersUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof suppliersUpdate>>, TError,SuppliersUpdateMutationVariables, TContext> => {
+
+const mutationKey = getSuppliersUpdateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof suppliersUpdate>>, SuppliersUpdateMutationVariables> = (props) => {
+          const {supplierId,data} = props ?? {};
+
+          return  suppliersUpdate(supplierId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SuppliersUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof suppliersUpdate>>>
+    export type SuppliersUpdateMutationBody = PatchedSupplierInRequest | undefined
+    export type SuppliersUpdateMutationError = ErrorType<Problem>
+    export type SuppliersUpdateMutationVariables = {supplierId: string;data?: PatchedSupplierInRequest}
+
+    /** Send only what changed. isActive false: no new purchases from it. */
+export const useSuppliersUpdate = <TError = ErrorType<Problem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof suppliersUpdate>>, TError,SuppliersUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof suppliersUpdate>>,
+        TError,
+        SuppliersUpdateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSuppliersUpdateMutationOptions(options), queryClient);
+    }
+
+export const getSuppliersLedgerUrl = (supplierId: string,
+    params?: SuppliersLedgerParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/suppliers/${supplierId}/ledger?${stringifiedParams}` : `/suppliers/${supplierId}/ledger`
+}
+
+/**
+ * The supplier's statement, newest first, with the balance after each line.
+ */
+export const suppliersLedger = async (supplierId: string,
+    params?: SuppliersLedgerParams, options?: Parameters<typeof apiFetch>[1]): Promise<LedgerPage> => {
+
+  return apiFetch<LedgerPage>(getSuppliersLedgerUrl(supplierId,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getSuppliersLedgerQueryKey = (supplierId: string,
+    params?: SuppliersLedgerParams,) => {
+    return [
+    `/suppliers/${supplierId}/ledger`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getSuppliersLedgerQueryOptions = <TData = Awaited<ReturnType<typeof suppliersLedger>>, TError = ErrorType<Problem>>(supplierId: string,
+    params?: SuppliersLedgerParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof suppliersLedger>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getSuppliersLedgerQueryKey(supplierId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof suppliersLedger>>> = ({ signal }) => suppliersLedger(supplierId,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: supplierId !== null && supplierId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof suppliersLedger>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type SuppliersLedgerQueryResult = NonNullable<Awaited<ReturnType<typeof suppliersLedger>>>
+export type SuppliersLedgerQueryError = ErrorType<Problem>
+
+
+/** The supplier's statement, newest first, with the balance after each line. */
+export function useSuppliersLedger<TData = Awaited<ReturnType<typeof suppliersLedger>>, TError = ErrorType<Problem>>(
+ supplierId: string,
+    params: undefined |  SuppliersLedgerParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof suppliersLedger>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof suppliersLedger>>,
+          TError,
+          Awaited<ReturnType<typeof suppliersLedger>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** The supplier's statement, newest first, with the balance after each line. */
+export function useSuppliersLedger<TData = Awaited<ReturnType<typeof suppliersLedger>>, TError = ErrorType<Problem>>(
+ supplierId: string,
+    params?: SuppliersLedgerParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof suppliersLedger>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof suppliersLedger>>,
+          TError,
+          Awaited<ReturnType<typeof suppliersLedger>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** The supplier's statement, newest first, with the balance after each line. */
+export function useSuppliersLedger<TData = Awaited<ReturnType<typeof suppliersLedger>>, TError = ErrorType<Problem>>(
+ supplierId: string,
+    params?: SuppliersLedgerParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof suppliersLedger>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** The supplier's statement, newest first, with the balance after each line. */
+export function useSuppliersLedger<TData = Awaited<ReturnType<typeof suppliersLedger>>, TError = ErrorType<Problem>>(
+ supplierId: string,
+    params?: SuppliersLedgerParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof suppliersLedger>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getSuppliersLedgerQueryOptions(supplierId,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSuppliersPayUrl = (supplierId: string,) => {
+
+
+
+
+  return `/suppliers/${supplierId}/payments`
+}
+
+/**
+ * Pay what the shop owes, in part or in full (more_than_owed otherwise). Never from the counter's drawer. Answers with the supplier as it is now.
+ */
+export const suppliersPay = async (supplierId: string,
+    supplierPaymentInRequest: SupplierPaymentInRequest, options?: Parameters<typeof apiFetch>[1]): Promise<Supplier> => {
+
+  return apiFetch<Supplier>(getSuppliersPayUrl(supplierId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(supplierPaymentInRequest)
+  }
+);}
+
+
+
+
+
+export const getSuppliersPayMutationKey = () => ['suppliersPay'] as const;
+
+export const getSuppliersPayMutationOptions = <TError = ErrorType<Problem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof suppliersPay>>, TError,SuppliersPayMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof suppliersPay>>, TError,SuppliersPayMutationVariables, TContext> => {
+
+const mutationKey = getSuppliersPayMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof suppliersPay>>, SuppliersPayMutationVariables> = (props) => {
+          const {supplierId,data} = props ?? {};
+
+          return  suppliersPay(supplierId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SuppliersPayMutationResult = NonNullable<Awaited<ReturnType<typeof suppliersPay>>>
+    export type SuppliersPayMutationBody = SupplierPaymentInRequest
+    export type SuppliersPayMutationError = ErrorType<Problem>
+    export type SuppliersPayMutationVariables = {supplierId: string;data: SupplierPaymentInRequest}
+
+    /** Pay what the shop owes, in part or in full (more_than_owed otherwise). Never from the counter's drawer. Answers with the supplier as it is now. */
+export const useSuppliersPay = <TError = ErrorType<Problem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof suppliersPay>>, TError,SuppliersPayMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof suppliersPay>>,
+        TError,
+        SuppliersPayMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSuppliersPayMutationOptions(options), queryClient);
+    }
+
+export const getSuppliersPaymentReverseUrl = (supplierId: string,
+    paymentId: string,) => {
+
+
+
+
+  return `/suppliers/${supplierId}/payments/${paymentId}/reverse`
+}
+
+/**
+ * A payment entered wrongly: kept, marked reversed, and owed again.
+ */
+export const suppliersPaymentReverse = async (supplierId: string,
+    paymentId: string,
+    reasonInRequest: ReasonInRequest, options?: Parameters<typeof apiFetch>[1]): Promise<Supplier> => {
+
+  return apiFetch<Supplier>(getSuppliersPaymentReverseUrl(supplierId,paymentId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(reasonInRequest)
+  }
+);}
+
+
+
+
+
+export const getSuppliersPaymentReverseMutationKey = () => ['suppliersPaymentReverse'] as const;
+
+export const getSuppliersPaymentReverseMutationOptions = <TError = ErrorType<Problem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof suppliersPaymentReverse>>, TError,SuppliersPaymentReverseMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof suppliersPaymentReverse>>, TError,SuppliersPaymentReverseMutationVariables, TContext> => {
+
+const mutationKey = getSuppliersPaymentReverseMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof suppliersPaymentReverse>>, SuppliersPaymentReverseMutationVariables> = (props) => {
+          const {supplierId,paymentId,data} = props ?? {};
+
+          return  suppliersPaymentReverse(supplierId,paymentId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SuppliersPaymentReverseMutationResult = NonNullable<Awaited<ReturnType<typeof suppliersPaymentReverse>>>
+    export type SuppliersPaymentReverseMutationBody = ReasonInRequest
+    export type SuppliersPaymentReverseMutationError = ErrorType<Problem>
+    export type SuppliersPaymentReverseMutationVariables = {supplierId: string;paymentId: string;data: ReasonInRequest}
+
+    /** A payment entered wrongly: kept, marked reversed, and owed again. */
+export const useSuppliersPaymentReverse = <TError = ErrorType<Problem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof suppliersPaymentReverse>>, TError,SuppliersPaymentReverseMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof suppliersPaymentReverse>>,
+        TError,
+        SuppliersPaymentReverseMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSuppliersPaymentReverseMutationOptions(options), queryClient);
+    }
 
 export const getSyncPullUrl = (params: SyncPullParams,) => {
   const normalizedParams = new URLSearchParams();

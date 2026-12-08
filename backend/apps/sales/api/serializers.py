@@ -241,6 +241,9 @@ class ShopSerializer(serializers.Serializer[Any]):
         source="bill_prefix_locked", help_text="True once a bill exists: the prefix is fixed"
     )
     billFooter = serializers.CharField(source="bill_footer")
+    purchaseVatInCost = serializers.BooleanField(
+        source="purchase_vat_in_cost", help_text="Supplier VAT is counted in cost prices"
+    )
     logoUrl = serializers.CharField(source="logo_url", allow_null=True)
 
 
@@ -282,6 +285,7 @@ class ShopUpdateSerializer(serializers.Serializer[Any]):
     vatRateBp = serializers.IntegerField(min_value=0, max_value=MAX_VAT_RATE_BP, required=False)
     billPrefix = serializers.CharField(max_length=6, required=False)
     billFooter = serializers.CharField(max_length=BILL_FOOTER_MAX, required=False, allow_blank=True)
+    purchaseVatInCost = serializers.BooleanField(required=False)
 
     def validate_billPrefix(self, value: str) -> str:  # camelCase: DRF names it after the field
         prefix = value.upper()

@@ -1,6 +1,7 @@
 """The shop's sales settings, kept in `Tenant.settings` (plan §7.2), edited in Settings → Shop.
 
 Defaults are what Femina starts with (A7, A13): no VAT, and a bill prefix from the shop's address.
+Supplier VAT is left out of cost prices unless the owner turns it on (2C, Q5).
 """
 
 import re
@@ -21,6 +22,7 @@ class ShopSettings:
     vat_rate_bp: int
     bill_prefix: str  # "FEM" in FEM-R1-8384-000001; fixed once the first bill exists (S2)
     bill_footer: str  # printed under the totals, e.g. a thank-you line
+    purchase_vat_in_cost: bool  # count supplier VAT in an item's cost price (Q5)
 
 
 def default_bill_prefix(slug: str) -> str:
@@ -34,9 +36,11 @@ def shop_settings(tenant: Tenant) -> ShopSettings:
     rate = raw.get("vat_rate_bp", DEFAULT_VAT_RATE_BP)
     prefix = raw.get("bill_prefix", "")
     footer = raw.get("bill_footer", "")
+    vat_in_cost = raw.get("purchase_vat_in_cost", False)
     return ShopSettings(
         vat_mode=mode if mode in VAT_MODES else "none",
         vat_rate_bp=rate if isinstance(rate, int) and 0 <= rate <= MAX_VAT_RATE_BP else 0,
         bill_prefix=prefix if BILL_PREFIX.match(prefix) else default_bill_prefix(tenant.slug),
         bill_footer=footer[:BILL_FOOTER_MAX] if isinstance(footer, str) else "",
+        purchase_vat_in_cost=vat_in_cost is True,
     )

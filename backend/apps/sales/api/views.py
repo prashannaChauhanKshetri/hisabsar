@@ -50,6 +50,7 @@ SHOP_WIRE_NAMES = {
     "vatRateBp": "vat_rate_bp",
     "billPrefix": "bill_prefix",
     "billFooter": "bill_footer",
+    "purchaseVatInCost": "purchase_vat_in_cost",
 }
 
 
@@ -161,6 +162,7 @@ def _shop(tenant: Tenant) -> dict[str, Any]:
         "bill_prefix": settings.bill_prefix,
         "bill_prefix_locked": selectors.bill_prefix_locked(tenant),
         "bill_footer": settings.bill_footer,
+        "purchase_vat_in_cost": settings.purchase_vat_in_cost,
         "logo_url": logo_url(tenant.logo),
     }
 

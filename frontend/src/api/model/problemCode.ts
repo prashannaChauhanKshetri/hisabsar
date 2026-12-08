@@ -34,6 +34,8 @@
  * * `import_unreadable` - import_unreadable
  * * `import_too_large` - import_too_large
  * * `import_has_problems` - import_has_problems
+ * * `supplier_bill_exists` - supplier_bill_exists
+ * * `more_than_owed` - more_than_owed
  * * `error` - error
  */
 export type ProblemCode = typeof ProblemCode[keyof typeof ProblemCode];
@@ -67,5 +69,7 @@ export const ProblemCode = {
   import_unreadable: 'import_unreadable',
   import_too_large: 'import_too_large',
   import_has_problems: 'import_has_problems',
+  supplier_bill_exists: 'supplier_bill_exists',
+  more_than_owed: 'more_than_owed',
   error: 'error',
 } as const;

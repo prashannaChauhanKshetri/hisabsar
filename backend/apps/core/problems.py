@@ -43,6 +43,8 @@ PROBLEM_CODES = (
     "import_unreadable",
     "import_too_large",
     "import_has_problems",
+    "supplier_bill_exists",
+    "more_than_owed",
     "error",
 )
 

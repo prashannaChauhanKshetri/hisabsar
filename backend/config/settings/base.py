@@ -30,6 +30,7 @@ INSTALLED_APPS = [
     "apps.sales",
     "apps.cashbook",
     "apps.reports",
+    "apps.purchasing",
 ]
 
 AUTH_USER_MODEL = "accounts.User"
@@ -144,6 +145,10 @@ SPECTACULAR_SETTINGS = {
         "CashStepKind": "apps.cashbook.services.CASH_STEP_KINDS",
         "ImportColumn": "apps.catalog.api.imports.COLUMNS",
         "ImportProblemCode": "apps.catalog.services.IMPORT_PROBLEM_CODES",
+        "SupplierShow": "apps.purchasing.selectors.SUPPLIER_FILTERS",
+        "SupplierPaymentMethod": "apps.purchasing.models.PaymentMethod",
+        "SupplierLedgerKind": "apps.purchasing.models.SupplierLedgerEntry.Kind",
+        "PurchaseStatus": "apps.purchasing.models.Purchase.Status",
         "CashRefusalCode": "apps.cashbook.services.CASH_REFUSALS",
     },
 }

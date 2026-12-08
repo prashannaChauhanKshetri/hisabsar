@@ -10,6 +10,7 @@ urlpatterns: list[URLPattern | URLResolver] = [
     path("api/v1/", include("apps.cashbook.api.urls")),
     path("api/v1/", include("apps.inventory.api.urls")),
     path("api/v1/", include("apps.reports.api.urls")),
+    path("api/v1/", include("apps.purchasing.api.urls")),
 ]
 
 # Development only: Django serves uploaded photos. In production Caddy or Cloudflare R2 serves

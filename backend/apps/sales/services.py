@@ -629,7 +629,9 @@ def _exchange(
 # Tenant columns and `Tenant.settings` keys the owner may change. Everything else (slug, status)
 # belongs to the platform.
 SHOP_FIELDS = frozenset({"name", "legal_name", "pan_vat_no", "phone", "address"})
-BILL_SETTINGS = frozenset({"vat_mode", "vat_rate_bp", "bill_prefix", "bill_footer"})
+BILL_SETTINGS = frozenset(
+    {"vat_mode", "vat_rate_bp", "bill_prefix", "bill_footer", "purchase_vat_in_cost"}
+)
 
 
 @transaction.atomic

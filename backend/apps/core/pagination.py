@@ -35,3 +35,9 @@ class OffsetPagination(LimitOffsetPagination):
 
     default_limit = 50
     max_limit = 200
+
+
+class PurchaseCursorPagination(HisabsarCursorPagination):
+    """By the date on the supplier's bill: one entered late takes its place among that day's."""
+
+    ordering = ("-billed_on", "-id")  # type: ignore[assignment]  # DRF accepts a tuple
