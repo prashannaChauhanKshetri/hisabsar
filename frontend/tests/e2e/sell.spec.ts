@@ -273,7 +273,6 @@ const showTag = (page: Page, barcode: string | null) =>
   );
 
 test('scan price tags with the camera, also with no network', async ({ page, context }) => {
-  test.skip(!isTouch(), 'The Scan button is for phones and tablets');
   test.slow();
   await fakeCamera(page);
   await logIn(page);
@@ -301,7 +300,7 @@ test('scan price tags with the camera, also with no network', async ({ page, con
   await expect(scanner.getByText(`Added ${name}, M, Black`)).toBeVisible();
   await screenshot(page, 'sell-scan');
   await expectNoSeriousA11yIssues(page);
-  expect(await controlsBelowTouchSize(page, '[role=dialog]')).toEqual([]);
+  if (isTouch()) expect(await controlsBelowTouchSize(page, '[role=dialog]')).toEqual([]);
 
   // Still in view: counted once. Gone and shown again: counted again.
   await page.waitForTimeout(1_500);

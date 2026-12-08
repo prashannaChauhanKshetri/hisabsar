@@ -223,17 +223,16 @@ function Counting({ onReview }: { onReview: () => void }) {
           enterKeyHint="search"
           autoComplete="off"
         />
-        {touch && (
-          <Button
-            variant="default"
-            leftSection={<IconBarcode size={20} stroke={1.75} />}
-            onClick={() => {
-              setScanning(true);
-            }}
-          >
-            {t('stock.scan')}
-          </Button>
-        )}
+        {/* The camera: a phone's or tablet's, or a laptop's webcam. A USB scanner types into the box. */}
+        <Button
+          variant="default"
+          leftSection={<IconBarcode size={20} stroke={1.75} />}
+          onClick={() => {
+            setScanning(true);
+          }}
+        >
+          {t('stock.scan')}
+        </Button>
       </div>
 
       {results.length > 0 && (
@@ -351,6 +350,7 @@ function Counting({ onReview }: { onReview: () => void }) {
         opened={scanning}
         onClose={() => {
           setScanning(false);
+          if (!touch) scanRef.current?.focus();
         }}
         onScan={byBarcode}
       />
