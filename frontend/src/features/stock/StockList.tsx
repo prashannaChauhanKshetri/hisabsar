@@ -14,9 +14,10 @@ import { hs } from '@/app/tokens';
 import { MoneyText } from '@/components/ui/MoneyText';
 import { VariantHistoryDrawer } from '@/components/ui/VariantHistoryDrawer';
 import { localName } from '@/lib/local-name';
+import { sizeAndColour } from '@/lib/shop-items';
 
 import { AdjustDialog } from './AdjustDialog';
-import { groupByDesign, sizeAndColour, type StockStatus, stockStatus } from './stock';
+import { groupByDesign, type StockStatus, stockStatus } from './stock';
 import classes from './stock.module.css';
 
 interface StockListProps {

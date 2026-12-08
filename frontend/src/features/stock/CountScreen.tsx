@@ -35,12 +35,11 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { RouterActionIcon } from '@/components/ui/RouterLinks';
 import { ScanDialog, type ScanResult } from '@/components/ui/scan/ScanDialog';
 import { localName } from '@/lib/local-name';
+import { findItems, sizeAndColour, useShopItems } from '@/lib/shop-items';
 
-import { useCountCatalog } from './api';
-import { type CountedItem, findItems, MAX_COUNT_LINES, MAX_PIECES, useCountDraft } from './count';
+import { type CountedItem, MAX_COUNT_LINES, MAX_PIECES, useCountDraft } from './count';
 import { CountReview } from './CountReview';
 import { PastCounts } from './PastCounts';
-import { sizeAndColour } from './stock';
 import classes from './stock.module.css';
 
 /** Count stock (2B): scan a shelf, see what differs from the books, post the corrections. */
@@ -96,7 +95,7 @@ type Said = { ok: boolean; message: string } | null;
 function Counting({ onReview }: { onReview: () => void }) {
   const { t, i18n } = useTranslation();
   const touch = useTouchMode();
-  const catalog = useCountCatalog();
+  const catalog = useShopItems();
   const draft = useCountDraft();
   const scanRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState('');

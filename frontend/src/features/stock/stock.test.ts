@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 
 import type { StockItem } from '@/api/model';
 
-import { countOne, differences, findItems, setCounted } from './count';
-import { groupByDesign, sizeAndColour, stockStatus } from './stock';
+import { findItems, sizeAndColour } from '@/lib/shop-items';
+
+import { countOne, differences, setCounted } from './count';
+import { groupByDesign, stockStatus } from './stock';
 
 function item(over: Partial<StockItem> = {}): StockItem {
   return {
@@ -19,6 +21,7 @@ function item(over: Partial<StockItem> = {}): StockItem {
     priceNpr: 1650,
     onHand: 3,
     lowStockLevel: 2,
+    costNpr: null,
     ...over,
   };
 }

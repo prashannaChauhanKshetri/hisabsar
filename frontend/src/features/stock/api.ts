@@ -1,14 +1,9 @@
 // Stock data hooks on top of the generated client (src/api, never edited).
 
-import {
-  keepPreviousData,
-  type QueryClient,
-  useInfiniteQuery,
-  useQuery,
-} from '@tanstack/react-query';
+import { keepPreviousData, type QueryClient, useInfiniteQuery } from '@tanstack/react-query';
 
 import { getStockCountsListQueryKey, stockCountsList, stockList } from '@/api/hisabsar';
-import type { StockItem, StockListParams } from '@/api/model';
+import type { StockListParams } from '@/api/model';
 import { cursorOf } from '@/lib/cursor';
 
 export const PAGE_SIZE = 50;
@@ -26,25 +21,6 @@ export function useStockPages(params: Omit<StockListParams, 'offset' | 'limit'>)
     },
     // Typing a search keeps the last list on screen (dimmed) instead of a flash of skeletons.
     placeholderData: keepPreviousData,
-  });
-}
-
-/**
- * Every item of the shop, for counting: a scanned tag is found on the device at once (the camera
- * needs an answer straight away), and a dropped connection does not stop the count.
- */
-export function useCountCatalog() {
-  return useQuery({
-    queryKey: ['/stock', 'for-counting'],
-    queryFn: async ({ signal }) => {
-      const items: StockItem[] = [];
-      for (;;) {
-        const page = await stockList({ offset: items.length, limit: 200 }, { signal });
-        items.push(...page.results);
-        if (!page.next || page.results.length === 0) return items;
-      }
-    },
-    staleTime: 5 * 60_000,
   });
 }
 

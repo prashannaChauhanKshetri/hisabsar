@@ -8,10 +8,10 @@ import { useStockCountsPost, useStockCountsPreview } from '@/api/hisabsar';
 import { hs } from '@/app/tokens';
 import { ErrorAlert } from '@/components/ui/ErrorAlert';
 import { localName } from '@/lib/local-name';
+import { sizeAndColour } from '@/lib/shop-items';
 
 import { stockChanged } from './api';
 import { differences, useCountDraft } from './count';
-import { sizeAndColour } from './stock';
 import { Off } from './Off';
 
 interface CountReviewProps {

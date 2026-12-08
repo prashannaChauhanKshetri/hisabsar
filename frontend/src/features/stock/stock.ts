@@ -44,8 +44,3 @@ export function stockStatus(item: Pick<StockItem, 'onHand' | 'lowStockLevel'>): 
   if (item.onHand <= item.lowStockLevel) return 'low';
   return null;
 }
-
-/** "Maroon · M"; empty for a design sold as a single item. */
-export function sizeAndColour(item: Pick<StockItem, 'colour' | 'size'>): string {
-  return [item.colour, item.size].filter(Boolean).join(' · ');
-}

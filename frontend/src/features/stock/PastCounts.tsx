@@ -18,10 +18,10 @@ import { hs } from '@/app/tokens';
 import { DateText } from '@/components/ui/DateText';
 import { ErrorAlert } from '@/components/ui/ErrorAlert';
 import { localName } from '@/lib/local-name';
+import { sizeAndColour } from '@/lib/shop-items';
 
 import { useCountPages } from './api';
 import { Off } from './Off';
-import { sizeAndColour } from './stock';
 import classes from './stock.module.css';
 
 interface PastCountsProps {

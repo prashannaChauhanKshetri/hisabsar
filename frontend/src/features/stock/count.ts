@@ -96,18 +96,3 @@ export const useCountDraft = create<CountDraft>()(
     { name: 'hs-stock-count', version: 1 },
   ),
 );
-
-/** Typed search while counting: name (either language) or design code, a few at a time. */
-export function findItems(items: readonly StockItem[], query: string, max = 20): StockItem[] {
-  const q = query.trim().toLowerCase();
-  if (!q) return [];
-  return items
-    .filter(
-      (i) =>
-        i.barcode === q ||
-        i.code.toLowerCase().includes(q) ||
-        i.name.toLowerCase().includes(q) ||
-        i.nameNe.includes(q),
-    )
-    .slice(0, max);
-}
