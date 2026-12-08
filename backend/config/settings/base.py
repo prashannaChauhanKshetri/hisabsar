@@ -31,6 +31,7 @@ INSTALLED_APPS = [
     "apps.cashbook",
     "apps.reports",
     "apps.purchasing",
+    "apps.parties",
 ]
 
 AUTH_USER_MODEL = "accounts.User"
@@ -146,9 +147,12 @@ SPECTACULAR_SETTINGS = {
         "ImportColumn": "apps.catalog.api.imports.COLUMNS",
         "ImportProblemCode": "apps.catalog.services.IMPORT_PROBLEM_CODES",
         "SupplierShow": "apps.purchasing.selectors.SUPPLIER_FILTERS",
-        "SupplierPaymentMethod": "apps.purchasing.models.PaymentMethod",
+        # Cash, QR or bank: paying a supplier or receiving credit back (the same three).
+        "MoneyMethod": "apps.purchasing.models.PaymentMethod",
         "SupplierLedgerKind": "apps.purchasing.models.SupplierLedgerEntry.Kind",
         "PurchaseStatus": "apps.purchasing.models.Purchase.Status",
+        "CustomerShow": "apps.parties.selectors.CUSTOMER_FILTERS",
+        "CustomerLedgerKind": "apps.parties.models.CustomerLedgerEntry.Kind",
         "CashRefusalCode": "apps.cashbook.services.CASH_REFUSALS",
     },
 }
