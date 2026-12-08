@@ -47,8 +47,10 @@ test.describe('app shell', () => {
     await screenshot(page, 'home');
     await expectNoSeriousA11yIssues(page);
 
-    await page.goto('/customers');
-    await expect(page.getByRole('heading', { name: 'Customers is not built yet' })).toBeVisible();
+    await page.goto('/catalog');
+    await expect(
+      page.getByRole('heading', { name: 'Online catalog is not built yet' }),
+    ).toBeVisible();
     await screenshot(page, 'placeholder');
   });
 

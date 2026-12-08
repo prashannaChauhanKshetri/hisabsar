@@ -1,0 +1,230 @@
+/* Customers: the list, a customer's page and statement, and the A4 statement to hand over. */
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-sm);
+  margin-bottom: var(--mantine-spacing-md);
+}
+
+.search {
+  flex: 1 1 18rem;
+}
+
+/* The last list, while the next search or filter loads. */
+.stale {
+  opacity: 0.55;
+  transition: opacity 150ms;
+}
+
+.figure {
+  font-size: 1.25rem;
+  line-height: 1.2;
+  white-space: nowrap;
+
+  @mixin larger-than $mantine-breakpoint-sm {
+    font-size: 1.5rem;
+  }
+}
+
+/* --- The list: one row per customer, what they owe on the right --- */
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+
+  & > li + li {
+    border-top: 1px solid var(--hs-border);
+  }
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-md);
+  width: 100%;
+  min-height: rem(56px);
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  color: inherit;
+  text-align: left;
+
+  &:hover {
+    background: var(--hs-surface);
+  }
+}
+
+.rowMain {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.details {
+  overflow-wrap: anywhere;
+}
+
+.owed {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+/* --- A customer --- */
+
+.head {
+  display: grid;
+  gap: var(--mantine-spacing-lg);
+  grid-template-columns: minmax(0, 1fr);
+
+  & .owed {
+    align-items: flex-start;
+  }
+
+  @mixin larger-than $mantine-breakpoint-sm {
+    grid-template-columns: minmax(10rem, auto) minmax(0, 1fr);
+  }
+}
+
+/* Label above value, a few side by side. */
+.facts {
+  display: grid;
+  gap: var(--mantine-spacing-sm) var(--mantine-spacing-lg);
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  margin: 0;
+
+  & dt {
+    font-size: var(--mantine-font-size-xs);
+    color: var(--hs-text-2);
+  }
+
+  & dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+.tabsHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-sm);
+  margin-bottom: var(--mantine-spacing-xs);
+}
+
+.lines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.entry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-md);
+  padding: var(--mantine-spacing-sm) 0;
+  border-bottom: 1px solid var(--hs-border);
+
+  &:last-child {
+    border-bottom: 0;
+  }
+}
+
+.entryMain {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+.entryAmounts {
+  margin-left: auto;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.entryAction {
+  flex-shrink: 0;
+}
+
+/* --- The statement on A4, black on white --- */
+
+.paper {
+  color: black;
+  font-family: var(--mantine-font-family);
+  font-size: 10pt;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+
+  & h1 {
+    margin: 0;
+    font-size: 16pt;
+  }
+
+  & h2 {
+    margin: 0 0 2mm;
+    font-size: 12pt;
+  }
+}
+
+.paperHead {
+  display: flex;
+  justify-content: space-between;
+  gap: 8mm;
+  padding-bottom: 4mm;
+  margin-bottom: 4mm;
+  border-bottom: 0.4mm solid black;
+}
+
+.paperTotals {
+  display: flex;
+  gap: 10mm;
+  margin: 4mm 0;
+
+  & strong {
+    display: block;
+    font-size: 13pt;
+  }
+}
+
+.paperTable {
+  width: 100%;
+  border-collapse: collapse;
+
+  & th,
+  & td {
+    padding: 1.5mm 2mm;
+    border-bottom: 0.2mm solid rgb(0 0 0 / 35%);
+    text-align: left;
+    vertical-align: top;
+  }
+
+  & th {
+    font-weight: 600;
+  }
+
+  & .what {
+    width: 60%;
+  }
+
+  & .num {
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  & thead {
+    display: table-header-group;
+  }
+
+  & tr {
+    break-inside: avoid;
+  }
+}
+
+.paperFoot {
+  margin-top: 4mm;
+  font-size: 9pt;
+}
