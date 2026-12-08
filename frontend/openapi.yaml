@@ -1840,6 +1840,235 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
           description: Problem
+  /reports/slow-movers:
+    get:
+      operationId: reportsSlowMovers
+      description: 'R4: designs in stock that sold nothing for 30, 60 or 90 days,
+        the longest unsold first.'
+      parameters:
+      - in: query
+        name: days
+        schema:
+          enum:
+          - 30
+          - 60
+          - 90
+          type: integer
+          default: 30
+        description: |-
+          Nothing sold for at least this many days
+
+          * `30` - 30
+          * `60` - 60
+          * `90` - 90
+      tags:
+      - reports
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SlowMovers'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /reports/slow-movers:export:
+    get:
+      operationId: reportsSlowMoversExport
+      parameters:
+      - in: query
+        name: calendar
+        schema:
+          enum:
+          - bs
+          - ad
+          type: string
+          default: bs
+          minLength: 1
+        description: |-
+          * `bs` - bs
+          * `ad` - ad
+      - in: query
+        name: days
+        schema:
+          enum:
+          - 30
+          - 60
+          - 90
+          type: integer
+          default: 30
+        description: |-
+          Nothing sold for at least this many days
+
+          * `30` - 30
+          * `60` - 60
+          * `90` - 90
+      - in: query
+        name: language
+        schema:
+          enum:
+          - en
+          - ne
+          type: string
+          default: en
+          minLength: 1
+        description: |-
+          * `en` - en
+          * `ne` - ne
+      tags:
+      - reports
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /reports/stock-value:
+    get:
+      operationId: reportsStockValue
+      description: |-
+        R5: today's stock at cost and at selling price, per design, size, colour or category.
+        Only for those who may see cost prices.
+      parameters:
+      - in: query
+        name: group
+        schema:
+          enum:
+          - product
+          - size
+          - colour
+          - category
+          type: string
+          default: product
+          minLength: 1
+        description: |-
+          One row per design, size, colour or category
+
+          * `product` - product
+          * `size` - size
+          * `colour` - colour
+          * `category` - category
+      tags:
+      - reports
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockValue'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /reports/stock-value:export:
+    get:
+      operationId: reportsStockValueExport
+      parameters:
+      - in: query
+        name: calendar
+        schema:
+          enum:
+          - bs
+          - ad
+          type: string
+          default: bs
+          minLength: 1
+        description: |-
+          * `bs` - bs
+          * `ad` - ad
+      - in: query
+        name: group
+        schema:
+          enum:
+          - product
+          - size
+          - colour
+          - category
+          type: string
+          default: product
+          minLength: 1
+        description: |-
+          One row per design, size, colour or category
+
+          * `product` - product
+          * `size` - size
+          * `colour` - colour
+          * `category` - category
+      - in: query
+        name: language
+        schema:
+          enum:
+          - en
+          - ne
+          type: string
+          default: en
+          minLength: 1
+        description: |-
+          * `en` - en
+          * `ne` - ne
+      tags:
+      - reports
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
   /sales:
     get:
       operationId: salesList
@@ -6384,6 +6613,83 @@ components:
       - nameNe
       - onHand
       - productId
+    SlowMovers:
+      type: object
+      properties:
+        days:
+          type: integer
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/SlowRow'
+          description: The longest unsold first
+        total:
+          $ref: '#/components/schemas/SlowRow'
+      required:
+      - days
+      - rows
+      - total
+    SlowRow:
+      type: object
+      properties:
+        key:
+          type: string
+          description: The design's id; empty for the total
+        name:
+          type: string
+        nameNe:
+          type: string
+        code:
+          type: string
+        category:
+          type: string
+        categoryNe:
+          type: string
+        onHand:
+          type: integer
+          description: Pieces in stock now
+        lastSold:
+          type:
+          - string
+          - 'null'
+          format: date
+          description: Nepal day of the last bill; null if never
+        added:
+          type:
+          - string
+          - 'null'
+          format: date
+          description: Nepal day the design was added
+        days:
+          type: integer
+          description: Since it last sold, or since added if never sold
+        valueNpr:
+          type:
+          - integer
+          - 'null'
+          description: At cost; null without cost_price.view
+        noCostQty:
+          type: integer
+          description: 'Pieces with no cost recorded: left out of the value'
+        parts:
+          type: array
+          items:
+            $ref: '#/components/schemas/StockPart'
+          description: Sizes and colours, most pieces first
+      required:
+      - added
+      - category
+      - categoryNe
+      - code
+      - days
+      - key
+      - lastSold
+      - name
+      - nameNe
+      - noCostQty
+      - onHand
+      - parts
+      - valueNpr
     StockFigures:
       type: object
       properties:
@@ -6473,6 +6779,67 @@ components:
       - next
       - previous
       - results
+    StockPart:
+      type: object
+      properties:
+        size:
+          type: string
+        colour:
+          type: string
+        onHand:
+          type: integer
+      required:
+      - colour
+      - onHand
+      - size
+    StockRow:
+      type: object
+      properties:
+        key:
+          type: string
+          description: Design id, size, colour or category; empty for none
+        name:
+          type: string
+        nameNe:
+          type: string
+        code:
+          type: string
+          description: A design's code; empty for other groups
+        category:
+          type: string
+          description: A design's category
+        onHand:
+          type: integer
+          description: Pieces in stock now
+        costNpr:
+          type: integer
+          description: Value at cost, of the pieces whose cost is known
+        priceNpr:
+          type: integer
+          description: Value at selling price
+        sharePercent:
+          type: integer
+          description: Of the stock's value at cost
+        noCostQty:
+          type: integer
+          description: 'Pieces with no cost recorded: left out of the cost'
+        parts:
+          type: array
+          items:
+            $ref: '#/components/schemas/StockPart'
+          description: A design's sizes and colours
+      required:
+      - category
+      - code
+      - costNpr
+      - key
+      - name
+      - nameNe
+      - noCostQty
+      - onHand
+      - parts
+      - priceNpr
+      - sharePercent
     StockSummary:
       type: object
       properties:
@@ -6501,6 +6868,19 @@ components:
       - out
       - units
       - valueNpr
+    StockValue:
+      type: object
+      properties:
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/StockRow'
+          description: Most value at cost first
+        total:
+          $ref: '#/components/schemas/StockRow'
+      required:
+      - rows
+      - total
     Supplier:
       type: object
       properties:
