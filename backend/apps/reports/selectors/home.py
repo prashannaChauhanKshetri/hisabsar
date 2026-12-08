@@ -19,8 +19,10 @@ from django.utils import timezone
 from apps.core.bsdate import NEPAL, nepal_midnight
 from apps.inventory.models import StockLevel
 from apps.parties.selectors import CreditTotals, credit_totals
-from apps.sales.models import Payment, Refund, Sale, SaleLine, SaleReturnLine
+from apps.sales.models import Payment, Refund, Sale, SaleLine
 from apps.tenancy.models import Tenant
+
+from .flows import Flow, item_flows
 
 BEST_SELLERS = 5
 LOW_STOCK = 6
@@ -148,13 +150,14 @@ def dashboard(
     days = (last_day - first_day).days + 1
     before_last = first_day - timedelta(days=1)
     low = _low_stock(tenant)
+    flows = item_flows(tenant, *_window(first_day, last_day))
     return Dashboard(
         first_day=first_day,
         last_day=last_day,
         totals=totals(tenant, first_day, last_day),
         previous=totals(tenant, before_last - timedelta(days=days - 1), before_last),
         trend=_trend(tenant, min(first_day, last_day - timedelta(days=TREND_DAYS - 1)), last_day),
-        best_sellers=_best_sellers(tenant, first_day, last_day),
+        best_sellers=_best_sellers(flows),
         low_stock=_low_stock_rows(list(low[:LOW_STOCK])),
         low_stock_count=low.count(),
         recent_bills=list(
@@ -162,13 +165,13 @@ def dashboard(
             .prefetch_related(Prefetch("payments", Payment.objects.for_tenant(tenant)))
             .order_by("-billed_at", "-id")[:RECENT_BILLS]
         ),
-        categories=_groups(tenant, first_day, last_day, "variant__product__category"),
-        sizes=_groups(tenant, first_day, last_day, "size")[:TOP_OPTIONS],
-        colours=_groups(tenant, first_day, last_day, "colour")[:TOP_OPTIONS],
+        categories=_groups(flows, "category"),
+        sizes=_groups(flows, "size")[:TOP_OPTIONS],
+        colours=_groups(flows, "colour")[:TOP_OPTIONS],
         hours=_hours(tenant, first_day, last_day),
         **_slow_movers(tenant),
         stock=_stock(tenant, show_cost=show_cost),
-        profit=_profit(tenant, first_day, last_day) if show_cost else None,
+        profit=_profit(flows) if show_cost else None,
         credit=credit_totals(tenant, *_window(first_day, last_day)) if show_credit else None,
     )
 
@@ -248,49 +251,23 @@ def _trend(tenant: Tenant, first_day: date, last_day: date) -> list[DayPoint]:
     return points
 
 
-def _best_sellers(tenant: Tenant, first_day: date, last_day: date) -> list[BestSeller]:
-    """By items sold in the period's bills, less those brought back from them (at any time)."""
-    bills = _bills(tenant, first_day, last_day).exclude(status=Sale.Status.CANCELLED)
-    sold = (
-        SaleLine.objects.for_tenant(tenant)
-        .filter(sale__in=bills)
-        .values(
-            "variant_id",
-            "variant__product_id",
-            "variant__product__name",
-            "variant__product__name_ne",
-            "variant__product__code",
-            "variant__size",
-            "variant__colour",
+def _best_sellers(flows: dict[tuple[Any, ...], Flow]) -> list[BestSeller]:
+    """Pieces sold in the period, less those brought back in it (Q14)."""
+    sellers = [
+        BestSeller(
+            variant_id=key[0],
+            product_id=key[1],
+            name=key[2],
+            name_ne=key[3],
+            code=key[4],
+            size=key[7],
+            colour=key[8],
+            qty=flow.qty,
+            sales_npr=flow.sales_npr,
         )
-        .annotate(qty=Sum("qty"), total=Sum("total_npr"))
-    )
-    returned: dict[UUID, tuple[int, int]] = defaultdict(lambda: (0, 0))
-    for row in (
-        SaleReturnLine.objects.for_tenant(tenant)
-        .filter(sale_line__sale__in=bills)
-        .values("sale_line__variant_id")
-        .annotate(qty=Sum("qty"), total=Sum("total_npr"))
-    ):
-        returned[row["sale_line__variant_id"]] = (row["qty"] or 0, row["total"] or 0)
-    sellers = []
-    for row in sold:
-        back_qty, back_npr = returned[row["variant_id"]]
-        if row["qty"] - back_qty <= 0:
-            continue
-        sellers.append(
-            BestSeller(
-                variant_id=row["variant_id"],
-                product_id=row["variant__product_id"],
-                name=row["variant__product__name"],
-                name_ne=row["variant__product__name_ne"],
-                code=row["variant__product__code"],
-                size=row["variant__size"],
-                colour=row["variant__colour"],
-                qty=row["qty"] - back_qty,
-                sales_npr=row["total"] - back_npr,
-            )
-        )
+        for key, flow in flows.items()
+        if flow.qty > 0
+    ]
     sellers.sort(key=lambda s: (-s.qty, -s.sales_npr, s.name, s.size, s.colour))
     return sellers[:BEST_SELLERS]
 
@@ -334,46 +311,17 @@ def _round_half_up(total: int, count: int) -> int:
     return (2 * total + count) // (2 * count) if count else 0
 
 
-def _kept_lines(tenant: Tenant, first_day: date, last_day: date) -> QuerySet[SaleLine]:
-    bills = _bills(tenant, first_day, last_day).exclude(status=Sale.Status.CANCELLED)
-    return SaleLine.objects.for_tenant(tenant).filter(sale__in=bills)
-
-
-def _returned_lines(tenant: Tenant, first_day: date, last_day: date) -> QuerySet[SaleReturnLine]:
-    """Brought back (at any time) from the period's bills."""
-    bills = _bills(tenant, first_day, last_day).exclude(status=Sale.Status.CANCELLED)
-    return SaleReturnLine.objects.for_tenant(tenant).filter(sale_line__sale__in=bills)
-
-
-def _groups(tenant: Tenant, first_day: date, last_day: date, by: str) -> list[Group]:
-    """Sold less brought back, per category (`variant__product__category`), `size` or `colour`."""
-    is_category = by.endswith("category")
-    fields = (f"{by}__name", f"{by}__name_ne") if is_category else (by,)
-    back = {
-        tuple(row[f"sale_line__{f}"] for f in fields): (row["qty"] or 0, row["total"] or 0)
-        for row in _returned_lines(tenant, first_day, last_day)
-        .values(*(f"sale_line__{f}" for f in fields))
-        .annotate(qty=Sum("qty"), total=Sum("total_npr"))
-    }
-    groups = []
-    for row in (
-        _kept_lines(tenant, first_day, last_day)
-        .values(*fields)
-        .annotate(qty=Sum("qty"), total=Sum("total_npr"))
-    ):
-        key = tuple(row[f] for f in fields)
-        back_qty, back_npr = back.get(key, (0, 0))
-        qty = row["qty"] - back_qty
-        if qty <= 0 or (not is_category and not key[0]):  # items with no size or colour
-            continue
-        groups.append(
-            Group(
-                name=key[0] or "",  # "": no category
-                name_ne=(key[1] if len(key) > 1 else "") or "",
-                qty=qty,
-                sales_npr=row["total"] - back_npr,
-            )
-        )
+def _groups(flows: dict[tuple[Any, ...], Flow], by: str) -> list[Group]:
+    """Sold less brought back, per `category`, `size` or `colour`."""
+    summed: dict[tuple[str, str], Flow] = defaultdict(Flow)
+    for key, flow in flows.items():
+        name = {"category": (key[5], key[6]), "size": (key[7], ""), "colour": (key[8], "")}[by]
+        summed[(name[0] or "", name[1] or "")].add(flow)  # "": no category
+    groups = [
+        Group(name=name, name_ne=name_ne, qty=flow.qty, sales_npr=flow.sales_npr)
+        for (name, name_ne), flow in summed.items()
+        if flow.qty > 0 and (by == "category" or name)  # items with no size or colour: left out
+    ]
     groups.sort(key=lambda g: (-g.qty, -g.sales_npr, g.name))
     return groups
 
@@ -443,23 +391,14 @@ def _stock(tenant: Tenant, *, show_cost: bool) -> StockFigures:
     )
 
 
-def _profit(tenant: Tenant, first_day: date, last_day: date) -> Profit:
-    """On the period's bills, less items brought back from them. VAT is not the shop's money."""
-    known = Q(unit_cost_npr__isnull=False)
-    sold = _kept_lines(tenant, first_day, last_day).aggregate(
-        net=Sum(F("total_npr") - F("vat_npr"), filter=known),
-        cost=Sum(F("unit_cost_npr") * F("qty"), filter=known),
-        unknown=Sum("qty", filter=~known),
-    )
-    back_known = Q(sale_line__unit_cost_npr__isnull=False)
-    back = _returned_lines(tenant, first_day, last_day).aggregate(
-        net=Sum(F("total_npr") - F("vat_npr"), filter=back_known),
-        cost=Sum(F("sale_line__unit_cost_npr") * F("qty"), filter=back_known),
-    )
-    net = (sold["net"] or 0) - (back["net"] or 0)
-    profit = net - ((sold["cost"] or 0) - (back["cost"] or 0))
+def _profit(flows: dict[tuple[Any, ...], Flow]) -> Profit:
+    """Sales without VAT, less what the items cost when sold. VAT is not the shop's money."""
+    total = Flow()
+    for flow in flows.values():
+        total.add(flow)
+    net = total.net_known_npr
     return Profit(
-        profit_npr=profit,
-        margin_percent=_round_half_up(100 * profit, net) if net > 0 else 0,
-        unknown_cost_items=sold["unknown"] or 0,
+        profit_npr=total.profit_npr,
+        margin_percent=_round_half_up(100 * total.profit_npr, net) if net > 0 else 0,
+        unknown_cost_items=max(total.no_cost_qty, 0),
     )
