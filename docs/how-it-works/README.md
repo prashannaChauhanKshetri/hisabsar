@@ -17,6 +17,7 @@ Read them in this order the first time. Each page stands on its own after that.
 | 7 | [Day close](day-close.md) | What the drawer should hold, counted note by note, with a reason for any difference. |
 | 8 | [Home: the owner's figures](home.md) | Sales, profit, what sells and what does not, counted the way the drawer counts. |
 | 9 | [Stock: corrections and counts](stock.md) | What is on hand, why it changed, and how a shelf count sets the books right. |
+| 10 | [Scanning barcodes](scanning.md) | A scanner is a keyboard that presses Enter; the camera reads tags on the device, offline. |
 
 ## The shape of the system in one picture
 
