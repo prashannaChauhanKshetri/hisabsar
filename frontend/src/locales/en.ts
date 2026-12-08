@@ -178,6 +178,11 @@ export const en = {
     allSettings: 'All settings',
   },
   shop: {
+    customers: 'Customers',
+    overdueDays: 'Credit is overdue after',
+    overdueDaysHelp: 'Credit not paid back in this many days shows as overdue.',
+    overdueDaysInvalid: 'Enter a number of days from 1 to {{max}}.',
+    days: 'days',
     logo: 'Logo',
     logoHelp: 'Shown in the top bar, on the sign-in page and on bills.',
     logoNone: 'Until you add a logo, its initials are shown. A square JPG, PNG or WebP works best.',

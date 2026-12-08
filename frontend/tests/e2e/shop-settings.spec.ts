@@ -23,6 +23,10 @@ test.describe('Settings: shop and this device', () => {
     await page.getByRole('heading', { name: 'Bills' }).scrollIntoViewIfNeeded();
     await screenshot(page, 'settings-shop-bills');
     await expectNoSeriousA11yIssues(page);
+    const overdue = page.getByRole('textbox', { name: 'Credit is overdue after' });
+    await overdue.scrollIntoViewIfNeeded();
+    await expect(overdue).toHaveValue(/^\d+ days$/);
+    await screenshot(page, 'settings-shop-customers');
   });
 
   // The shop's settings are shared by every test run, so only one device project changes them.

@@ -178,6 +178,11 @@ export const ne: Messages<typeof en> = {
     allSettings: 'सबै सेटिङ',
   },
   shop: {
+    customers: 'ग्राहक',
+    overdueDays: 'उधारोको म्याद',
+    overdueDaysHelp: 'यति दिनभित्र नतिरेको उधारो म्याद नाघेको देखिन्छ।',
+    overdueDaysInvalid: '1 देखि {{max}} सम्म दिन लेख्नुहोस्।',
+    days: 'दिन',
     logo: 'लोगो',
     logoHelp: 'माथिको पट्टी, साइन इन पेज र बिलमा देखिन्छ।',
     logoNone: 'लोगो नथपेसम्म पसलको नामका अक्षर देखिन्छन्। वर्गाकार JPG, PNG वा WebP राम्रो हुन्छ।',

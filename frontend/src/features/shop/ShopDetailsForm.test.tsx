@@ -100,4 +100,20 @@ describe('ShopDetailsForm', () => {
     expect(await screen.findByText('A PAN/VAT number has 9 digits')).toBeVisible();
     expect(sent).toEqual([]);
   });
+  it('sends when credit is overdue, as whole days from 1 to 365', async () => {
+    const sent = acceptUpdates();
+    renderForm();
+    const days = screen.getByLabelText('Credit is overdue after');
+    await userEvent.clear(days);
+    await save();
+    expect(await screen.findByText('Enter a number of days from 1 to 365.')).toBeInTheDocument();
+    expect(sent).toEqual([]);
+
+    await userEvent.clear(days);
+    await userEvent.type(days, '45');
+    await save();
+    await waitFor(() => {
+      expect(sent).toEqual([{ creditOverdueDays: 45 }]);
+    });
+  });
 });

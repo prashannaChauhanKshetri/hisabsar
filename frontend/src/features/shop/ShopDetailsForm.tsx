@@ -33,6 +33,7 @@ const PAN = /^[0-9]{9}$/;
 const PREFIX = /^[A-Z0-9]{2,6}$/;
 const MAX_VAT_PERCENT = 50;
 const FOOTER_MAX = 200;
+const MAX_OVERDUE_DAYS = 365; // the server's limit
 
 /** The form's values from the server's shop. */
 function valuesOf(shop: Shop) {
@@ -48,6 +49,7 @@ function valuesOf(shop: Shop) {
     billPrefix: shop.billPrefix,
     billFooter: shop.billFooter,
     purchaseVatInCost: shop.purchaseVatInCost,
+    creditOverdueDays: shop.creditOverdueDays,
   };
 }
 
@@ -65,6 +67,7 @@ export function ShopDetailsForm({ shop, registerCode }: ShopDetailsFormProps) {
   const detailsId = useId();
   const billsId = useId();
   const purchasesId = useId();
+  const customersId = useId();
   const touch = useTouchMode();
   const phone = useMediaQuery('(max-width: 36em)');
 
@@ -92,6 +95,10 @@ export function ShopDetailsForm({ shop, registerCode }: ShopDetailsFormProps) {
           ? null
           : t('shop.vatRateInvalid'),
       billPrefix: (v) => (PREFIX.test(v.trim().toUpperCase()) ? null : t('shop.prefixInvalid')),
+      creditOverdueDays: (v) =>
+        Number.isInteger(v) && v >= 1 && v <= MAX_OVERDUE_DAYS
+          ? null
+          : t('shop.overdueDaysInvalid', { max: MAX_OVERDUE_DAYS }),
     },
   });
 
@@ -108,6 +115,7 @@ export function ShopDetailsForm({ shop, registerCode }: ShopDetailsFormProps) {
     if (form.isDirty('billPrefix')) data.billPrefix = values.billPrefix;
     if (form.isDirty('billFooter')) data.billFooter = values.billFooter;
     if (form.isDirty('purchaseVatInCost')) data.purchaseVatInCost = values.purchaseVatInCost;
+    if (form.isDirty('creditOverdueDays')) data.creditOverdueDays = values.creditOverdueDays;
     update.mutate(
       { data },
       {
@@ -271,6 +279,25 @@ export function ShopDetailsForm({ shop, registerCode }: ShopDetailsFormProps) {
             label={t('shop.vatInCost')}
             description={t('shop.vatInCostHelp')}
             {...form.getInputProps('purchaseVatInCost', { type: 'checkbox' })}
+          />
+        </Card>
+
+        <Card component="section" aria-labelledby={customersId}>
+          <Title order={4} id={customersId} mb="md">
+            {t('shop.customers')}
+          </Title>
+          <NumberInput
+            maw="20rem"
+            label={t('shop.overdueDays')}
+            description={t('shop.overdueDaysHelp')}
+            suffix={` ${t('shop.days')}`}
+            min={1}
+            max={MAX_OVERDUE_DAYS}
+            allowDecimal={false}
+            allowNegative={false}
+            hideControls
+            className="hs-num"
+            {...form.getInputProps('creditOverdueDays')}
           />
         </Card>
 
