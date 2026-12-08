@@ -5,9 +5,9 @@
  * Generated from the Django code (make schema). Do not edit by hand.
  * OpenAPI spec version: 0.1.0
  */
+import type { MoneyMethod } from './moneyMethod';
 import type { NullEnum } from './nullEnum';
 import type { SupplierLedgerKind } from './supplierLedgerKind';
-import type { SupplierPaymentMethod } from './supplierPaymentMethod';
 
 export interface LedgerEntry {
   id: string;
@@ -23,7 +23,7 @@ export interface LedgerEntry {
   billedOn?: string;
   /** @nullable */
   paymentId: string | null;
-  method?: SupplierPaymentMethod | NullEnum;
+  method?: MoneyMethod | NullEnum;
   paidOn?: string;
   readonly note: string;
   /** A payment reversed later */

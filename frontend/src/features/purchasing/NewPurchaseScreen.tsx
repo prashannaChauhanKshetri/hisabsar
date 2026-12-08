@@ -30,7 +30,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useShopRetrieve, useSuppliersList } from '@/api/hisabsar';
-import { type StockItem, type Supplier, SupplierPaymentMethod } from '@/api/model';
+import { type StockItem, type Supplier, MoneyMethod } from '@/api/model';
 import { hs } from '@/app/tokens';
 import { useTouchMode } from '@/app/touch-mode';
 import { DayInput } from '@/components/ui/DayInput';
@@ -59,7 +59,7 @@ import classes from './purchasing.module.css';
 import { SavePurchaseDialog } from './SavePurchaseDialog';
 import { SupplierDialog } from './SupplierDialog';
 
-const METHODS = Object.values(SupplierPaymentMethod);
+const METHODS = Object.values(MoneyMethod);
 
 interface NewPurchaseScreenProps {
   canBuy: boolean;

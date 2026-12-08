@@ -37,4 +37,9 @@ export interface PatchedShopUpdateRequest {
   /** @maxLength 200 */
   billFooter?: string;
   purchaseVatInCost?: boolean;
+  /**
+     * @minimum 1
+     * @maximum 365
+     */
+  creditOverdueDays?: number;
 }

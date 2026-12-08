@@ -343,6 +343,378 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
           description: Problem
+  /customers:
+    get:
+      operationId: customersList
+      description: Customers, those who owe most first, with what is overdue.
+      parameters:
+      - in: query
+        name: limit
+        schema:
+          type: integer
+      - in: query
+        name: offset
+        schema:
+          type: integer
+      - in: query
+        name: search
+        schema:
+          type: string
+          maxLength: 100
+        description: Name or phone
+      - in: query
+        name: show
+        schema:
+          enum:
+          - all
+          - owes
+          - overdue
+          type: string
+          default: all
+          minLength: 1
+        description: |-
+          owes: owes something; overdue: part of it is older than the shop's limit
+
+          * `all` - all
+          * `owes` - owes
+          * `overdue` - overdue
+      tags:
+      - customers
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerPage'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+    post:
+      operationId: customersCreate
+      description: A phone number belongs to one customer (phone_taken otherwise).
+      tags:
+      - customers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomerInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Customer'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /customers/{customer_id}:
+    get:
+      operationId: customersDetail
+      parameters:
+      - in: path
+        name: customer_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - customers
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Customer'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+    patch:
+      operationId: customersUpdate
+      description: 'Send only what changed. isActive false: hidden from the counter.'
+      parameters:
+      - in: path
+        name: customer_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - customers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedCustomerInRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Customer'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /customers/{customer_id}/bills:
+    get:
+      operationId: customersBills
+      description: The bills that named this customer, newest first.
+      parameters:
+      - in: query
+        name: cursor
+        schema:
+          type: string
+      - in: path
+        name: customer_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: limit
+        schema:
+          type: integer
+      tags:
+      - customers
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerBillPage'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /customers/{customer_id}/ledger:
+    get:
+      operationId: customersLedger
+      description: The customer's statement, newest first, with the balance after
+        each line.
+      parameters:
+      - in: query
+        name: cursor
+        schema:
+          type: string
+      - in: path
+        name: customer_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: limit
+        schema:
+          type: integer
+      tags:
+      - customers
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerLedgerPage'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /customers/{customer_id}/payments:
+    post:
+      operationId: customersReceive
+      description: Receive what the customer owes, in part or in full (more_than_owed
+        otherwise). Cash goes into the drawer of registerId and counts at its Day
+        close; QR in its QR check. Answers with the customer as they are now.
+      parameters:
+      - in: path
+        name: customer_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - customers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomerPaymentInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Customer'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /customers/{customer_id}/payments/{payment_id}/reverse:
+    post:
+      operationId: customersPaymentReverse
+      description: 'A payment entered wrongly: kept, marked reversed, and owed again.
+        Cash leaves the expected cash of its counter''s day only while that day is
+        open.'
+      parameters:
+      - in: path
+        name: customer_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: payment_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - customers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomerReasonInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Customer'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
   /options:
     get:
       operationId: optionsList
@@ -1045,6 +1417,7 @@ paths:
           - CASH
           - QR_STATIC
           - EXCHANGE
+          - CREDIT
           type: string
           minLength: 1
         description: |-
@@ -1053,6 +1426,7 @@ paths:
           * `CASH` - Cash
           * `QR_STATIC` - Qr Static
           * `EXCHANGE` - Exchange
+          * `CREDIT` - Credit
       - in: query
         name: search
         schema:
@@ -2746,6 +3120,349 @@ components:
       required:
       - countedQty
       - variantId
+    Customer:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        phone:
+          type: string
+          description: Digits only
+        address:
+          type: string
+        note:
+          type: string
+        isActive:
+          type: boolean
+        balanceNpr:
+          type: integer
+          description: What the customer owes; below 0 when paid ahead
+        overdueNpr:
+          type: integer
+          description: The part of what they owe older than the shop's limit
+        lastBillAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        billCount:
+          type: integer
+      required:
+      - address
+      - balanceNpr
+      - billCount
+      - id
+      - isActive
+      - lastBillAt
+      - name
+      - note
+      - overdueNpr
+      - phone
+    CustomerBill:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        billNo:
+          type: string
+        billedAt:
+          type: string
+          format: date-time
+        totalNpr:
+          type: integer
+        creditNpr:
+          type: integer
+          readOnly: true
+          description: The part left on credit
+        pieces:
+          type: integer
+        status:
+          $ref: '#/components/schemas/SaleStatus'
+      required:
+      - billNo
+      - billedAt
+      - creditNpr
+      - id
+      - pieces
+      - status
+      - totalNpr
+    CustomerBillPage:
+      type: object
+      properties:
+        next:
+          type:
+          - string
+          - 'null'
+          format: uri
+        previous:
+          type:
+          - string
+          - 'null'
+          format: uri
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/CustomerBill'
+      required:
+      - next
+      - previous
+      - results
+    CustomerInRequest:
+      type: object
+      description: New customer, or (PATCH) only what changed.
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        phone:
+          type: string
+          minLength: 1
+          description: 7 to 10 digits; +977 is dropped
+          maxLength: 20
+        address:
+          type: string
+          maxLength: 250
+        note:
+          type: string
+          maxLength: 250
+        isActive:
+          type: boolean
+      required:
+      - name
+      - phone
+    CustomerLedgerEntry:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          $ref: '#/components/schemas/CustomerLedgerKind'
+        amountNpr:
+          type: integer
+          description: 'Positive: owes more; negative: less'
+        balanceAfterNpr:
+          type: integer
+        at:
+          type: string
+          format: date-time
+        by:
+          type: string
+          default: ''
+        saleId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        billNo:
+          type: string
+          default: ''
+        returnNo:
+          type: string
+          default: ''
+        paymentId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        method:
+          oneOf:
+          - $ref: '#/components/schemas/MoneyMethod'
+          - $ref: '#/components/schemas/NullEnum'
+        note:
+          type: string
+          readOnly: true
+        reversed:
+          type: boolean
+          readOnly: true
+          description: A payment reversed later
+      required:
+      - amountNpr
+      - at
+      - balanceAfterNpr
+      - id
+      - kind
+      - note
+      - paymentId
+      - reversed
+      - saleId
+    CustomerLedgerKind:
+      enum:
+      - CREDIT
+      - RETURN
+      - BILL_CANCELLED
+      - PAYMENT
+      - PAYMENT_REVERSED
+      type: string
+      description: |-
+        * `CREDIT` - Credit
+        * `RETURN` - Return
+        * `BILL_CANCELLED` - Bill Cancelled
+        * `PAYMENT` - Payment
+        * `PAYMENT_REVERSED` - Payment Reversed
+    CustomerLedgerPage:
+      type: object
+      properties:
+        next:
+          type:
+          - string
+          - 'null'
+          format: uri
+        previous:
+          type:
+          - string
+          - 'null'
+          format: uri
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/CustomerLedgerEntry'
+      required:
+      - next
+      - previous
+      - results
+    CustomerPage:
+      type: object
+      properties:
+        count:
+          type: integer
+        next:
+          type:
+          - string
+          - 'null'
+          format: uri
+        previous:
+          type:
+          - string
+          - 'null'
+          format: uri
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Customer'
+      required:
+      - count
+      - next
+      - previous
+      - results
+    CustomerPaymentInRequest:
+      type: object
+      properties:
+        clientUuid:
+          type: string
+          format: uuid
+          description: Made by the device; sending it again is safe
+        amountNpr:
+          type: integer
+          maximum: 100000000
+          minimum: 1
+        method:
+          $ref: '#/components/schemas/MoneyMethod'
+        registerId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+          description: The counter it was received at; cash needs one
+        receivedAt:
+          type: string
+          format: date-time
+          description: On the device's clock
+        note:
+          type: string
+          default: ''
+          maxLength: 200
+      required:
+      - amountNpr
+      - clientUuid
+      - method
+      - receivedAt
+    CustomerPushInRequest:
+      type: object
+      description: 'A customer added at the counter, perhaps offline: the counter
+        chose the id.'
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        phone:
+          type: string
+          minLength: 1
+          maxLength: 20
+        address:
+          type: string
+          default: ''
+          maxLength: 250
+        note:
+          type: string
+          default: ''
+          maxLength: 250
+      required:
+      - id
+      - name
+      - phone
+    CustomerPushResult:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: As the counter sent it
+        status:
+          $ref: '#/components/schemas/PushResultStatusEnum'
+        customerId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+          description: 'Who it is now: another customer when the phone was already
+            known'
+        balanceNpr:
+          type:
+          - integer
+          - 'null'
+        code:
+          description: |-
+            Why a customer was refused
+
+            * `customer_not_allowed` - customer_not_allowed
+            * `phone_invalid` - phone_invalid
+            * `validation_error` - validation_error
+          oneOf:
+          - $ref: '#/components/schemas/CustomerPushResultCodeEnum'
+          - $ref: '#/components/schemas/NullEnum'
+      required:
+      - code
+      - id
+      - status
+    CustomerPushResultCodeEnum:
+      enum:
+      - customer_not_allowed
+      - phone_invalid
+      - validation_error
+      type: string
+      description: |-
+        * `customer_not_allowed` - customer_not_allowed
+        * `phone_invalid` - phone_invalid
+        * `validation_error` - validation_error
+    CustomerReasonInRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 200
+      required:
+      - reason
     Dashboard:
       type: object
       properties:
@@ -2868,11 +3585,20 @@ components:
           type: integer
         expensesNpr:
           type: integer
+        creditSalesNpr:
+          type: integer
+          description: 'Left on credit (less taken off): not in the drawer'
+        creditReceivedCashNpr:
+          type: integer
+          description: 'Credit paid back in cash: in the drawer'
+        creditReceivedQrNpr:
+          type: integer
+          description: Credit paid back by QR
         expectedCashNpr:
           type: integer
         qrNpr:
           type: integer
-          description: QR taken less QR given back
+          description: QR taken less QR given back, with credit paid back by QR
         bills:
           type: integer
         lateBills:
@@ -2884,6 +3610,9 @@ components:
       - cashOutNpr
       - cashRefundsNpr
       - cashSalesNpr
+      - creditReceivedCashNpr
+      - creditReceivedQrNpr
+      - creditSalesNpr
       - expectedCashNpr
       - expensesNpr
       - floatNpr
@@ -3225,7 +3954,7 @@ components:
           format: uuid
         method:
           oneOf:
-          - $ref: '#/components/schemas/SupplierPaymentMethod'
+          - $ref: '#/components/schemas/MoneyMethod'
           - $ref: '#/components/schemas/NullEnum'
         paidOn:
           type: string
@@ -3324,6 +4053,16 @@ components:
       - productId
       - size
       - variantId
+    MoneyMethod:
+      enum:
+      - CASH
+      - QR
+      - BANK
+      type: string
+      description: |-
+        * `CASH` - Cash
+        * `QR` - Qr
+        * `BANK` - Bank
     Movement:
       type: object
       properties:
@@ -3501,6 +4240,27 @@ components:
       required:
       - kind
       - value
+    PatchedCustomerInRequest:
+      type: object
+      description: New customer, or (PATCH) only what changed.
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        phone:
+          type: string
+          minLength: 1
+          description: 7 to 10 digits; +977 is dropped
+          maxLength: 20
+        address:
+          type: string
+          maxLength: 250
+        note:
+          type: string
+          maxLength: 250
+        isActive:
+          type: boolean
     PatchedProductUpdateRequest:
       type: object
       properties:
@@ -3563,6 +4323,10 @@ components:
           maxLength: 200
         purchaseVatInCost:
           type: boolean
+        creditOverdueDays:
+          type: integer
+          maximum: 365
+          minimum: 1
     PatchedSupplierInRequest:
       type: object
       description: New supplier, or (PATCH) only what changed.
@@ -3626,11 +4390,13 @@ components:
       - CASH
       - QR_STATIC
       - EXCHANGE
+      - CREDIT
       type: string
       description: |-
         * `CASH` - Cash
         * `QR_STATIC` - Qr Static
         * `EXCHANGE` - Exchange
+        * `CREDIT` - Credit
     Photo:
       type: object
       description: 'URLs come from the storage: /media/... on the local disk, the
@@ -3769,6 +4535,9 @@ components:
       - import_has_problems
       - supplier_bill_exists
       - more_than_owed
+      - phone_invalid
+      - phone_taken
+      - counter_needed
       - error
       type: string
       description: |-
@@ -3801,6 +4570,9 @@ components:
         * `import_has_problems` - import_has_problems
         * `supplier_bill_exists` - supplier_bill_exists
         * `more_than_owed` - more_than_owed
+        * `phone_invalid` - phone_invalid
+        * `phone_taken` - phone_taken
+        * `counter_needed` - counter_needed
         * `error` - error
     ProblemErrorItem:
       type: object
@@ -4061,7 +4833,7 @@ components:
             * `BANK` - Bank
             * `QR` - Qr
           oneOf:
-          - $ref: '#/components/schemas/SupplierPaymentMethod'
+          - $ref: '#/components/schemas/MoneyMethod'
           - $ref: '#/components/schemas/NullEnum'
         note:
           type: string
@@ -4175,7 +4947,7 @@ components:
         amountNpr:
           type: integer
         method:
-          $ref: '#/components/schemas/SupplierPaymentMethod'
+          $ref: '#/components/schemas/MoneyMethod'
         paidOn:
           type: string
           format: date
@@ -4254,6 +5026,10 @@ components:
       - payments_mismatch
       - exchange_invalid
       - exchange_bill_changed
+      - unknown_customer
+      - credit_needs_customer
+      - credit_not_allowed
+      - exchange_credit_bill
       type: string
       description: |-
         * `bill_number_invalid` - bill_number_invalid
@@ -4264,6 +5040,10 @@ components:
         * `payments_mismatch` - payments_mismatch
         * `exchange_invalid` - exchange_invalid
         * `exchange_bill_changed` - exchange_bill_changed
+        * `unknown_customer` - unknown_customer
+        * `credit_needs_customer` - credit_needs_customer
+        * `credit_not_allowed` - credit_not_allowed
+        * `exchange_credit_bill` - exchange_credit_bill
     PushResult:
       type: object
       properties:
@@ -4293,6 +5073,10 @@ components:
             * `payments_mismatch` - payments_mismatch
             * `exchange_invalid` - exchange_invalid
             * `exchange_bill_changed` - exchange_bill_changed
+            * `unknown_customer` - unknown_customer
+            * `credit_needs_customer` - credit_needs_customer
+            * `credit_not_allowed` - credit_not_allowed
+            * `exchange_credit_bill` - exchange_credit_bill
           oneOf:
           - $ref: '#/components/schemas/PushRefusalCode'
           - $ref: '#/components/schemas/NullEnum'
@@ -4446,6 +5230,14 @@ components:
         soldBy:
           type: string
           default: ''
+        customerId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        customerName:
+          type: string
+          default: ''
         returnedNpr:
           type: integer
           readOnly: true
@@ -4499,6 +5291,7 @@ components:
       - billedAt
       - cancelReason
       - cancelledAt
+      - customerId
       - discountNpr
       - givenBack
       - id
@@ -4554,7 +5347,7 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/PaymentInRequest'
-          maxItems: 3
+          maxItems: 4
         totals:
           $ref: '#/components/schemas/TotalsRequest'
         exchange:
@@ -4563,6 +5356,12 @@ components:
           - type: 'null'
           description: Set when items brought back from another bill pay for this
             one
+        customerId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+          description: The bill's customer; required for a CREDIT payment
       required:
       - billNo
       - billedAt
@@ -4776,6 +5575,14 @@ components:
         soldBy:
           type: string
           default: ''
+        customerId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        customerName:
+          type: string
+          default: ''
         returnedNpr:
           type: integer
           readOnly: true
@@ -4783,6 +5590,7 @@ components:
       required:
       - billNo
       - billedAt
+      - customerId
       - id
       - itemCount
       - payments
@@ -4837,6 +5645,9 @@ components:
         purchaseVatInCost:
           type: boolean
           description: Supplier VAT is counted in cost prices
+        creditOverdueDays:
+          type: integer
+          description: Credit older than this many days is overdue
         logoUrl:
           type:
           - string
@@ -4846,6 +5657,7 @@ components:
       - billFooter
       - billPrefix
       - billPrefixLocked
+      - creditOverdueDays
       - legalName
       - logoUrl
       - name
@@ -5112,7 +5924,7 @@ components:
           maximum: 1000000000
           minimum: 1
         method:
-          $ref: '#/components/schemas/SupplierPaymentMethod'
+          $ref: '#/components/schemas/MoneyMethod'
         paidOn:
           type: string
           format: date
@@ -5126,16 +5938,6 @@ components:
       - clientUuid
       - method
       - paidOn
-    SupplierPaymentMethod:
-      enum:
-      - CASH
-      - BANK
-      - QR
-      type: string
-      description: |-
-        * `CASH` - Cash
-        * `BANK` - Bank
-        * `QR` - Qr
     SyncBillSequence:
       type: object
       properties:
@@ -5165,6 +5967,29 @@ components:
       - name
       - nameNe
       - sortOrder
+    SyncCustomer:
+      type: object
+      description: For finding a customer at the counter, and what they owe as the
+        server last knew it.
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        phone:
+          type: string
+        balanceNpr:
+          type: integer
+        isActive:
+          type: boolean
+          description: 'False: not offered'
+      required:
+      - balanceNpr
+      - id
+      - isActive
+      - name
+      - phone
     SyncOption:
       type: object
       properties:
@@ -5254,6 +6079,10 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/SyncStock'
+        customers:
+          type: array
+          items:
+            $ref: '#/components/schemas/SyncCustomer'
         billSequences:
           type: array
           items:
@@ -5263,6 +6092,7 @@ components:
       - billSequences
       - categories
       - cursor
+      - customers
       - hasMore
       - options
       - products
@@ -5275,23 +6105,34 @@ components:
         registerId:
           type: string
           format: uuid
+        customers:
+          type: array
+          items:
+            $ref: '#/components/schemas/CustomerPushInRequest'
+          description: Saved before the bills, so a bill can name a customer made
+            with it
+          maxItems: 50
         sales:
           type: array
           items:
             $ref: '#/components/schemas/SaleInRequest'
           maxItems: 50
-          minItems: 1
       required:
       - registerId
       - sales
     SyncPushResponse:
       type: object
       properties:
+        customers:
+          type: array
+          items:
+            $ref: '#/components/schemas/CustomerPushResult'
         results:
           type: array
           items:
             $ref: '#/components/schemas/PushResult'
       required:
+      - customers
       - results
     SyncStock:
       type: object

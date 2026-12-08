@@ -25,6 +25,8 @@ export interface Shop {
   billFooter: string;
   /** Supplier VAT is counted in cost prices */
   purchaseVatInCost: boolean;
+  /** Credit older than this many days is overdue */
+  creditOverdueDays: number;
   /** @nullable */
   logoUrl: string | null;
 }

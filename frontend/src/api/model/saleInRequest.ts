@@ -38,9 +38,14 @@ export interface SaleInRequest {
      * @maxItems 200
      */
   lines: SaleLineInRequest[];
-  /** @maxItems 3 */
+  /** @maxItems 4 */
   payments: PaymentInRequest[];
   totals: TotalsRequest;
   /** Set when items brought back from another bill pay for this one */
   exchange?: ExchangeInRequest | null;
+  /**
+     * The bill's customer; required for a CREDIT payment
+     * @nullable
+     */
+  customerId?: string | null;
 }

@@ -8,6 +8,7 @@
 import type { Shop } from './shop';
 import type { SyncBillSequence } from './syncBillSequence';
 import type { SyncCategory } from './syncCategory';
+import type { SyncCustomer } from './syncCustomer';
 import type { SyncOption } from './syncOption';
 import type { SyncProduct } from './syncProduct';
 import type { SyncStock } from './syncStock';
@@ -26,6 +27,7 @@ export interface SyncPull {
   products: SyncProduct[];
   variants: SyncVariant[];
   stock: SyncStock[];
+  customers: SyncCustomer[];
   /** This register's highest bill numbers */
   billSequences: SyncBillSequence[];
 }

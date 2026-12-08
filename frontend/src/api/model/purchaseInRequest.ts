@@ -5,9 +5,9 @@
  * Generated from the Django code (make schema). Do not edit by hand.
  * OpenAPI spec version: 0.1.0
  */
+import type { MoneyMethod } from './moneyMethod';
 import type { NullEnum } from './nullEnum';
 import type { PurchaseLineInRequest } from './purchaseLineInRequest';
-import type { SupplierPaymentMethod } from './supplierPaymentMethod';
 
 export interface PurchaseInRequest {
   /** Made by the device; sending it again is safe */
@@ -40,7 +40,7 @@ export interface PurchaseInRequest {
      * * `BANK` - Bank
      * * `QR` - Qr
      */
-  paidBy?: SupplierPaymentMethod | NullEnum;
+  paidBy?: MoneyMethod | NullEnum;
   /** @maxLength 200 */
   note?: string;
 }

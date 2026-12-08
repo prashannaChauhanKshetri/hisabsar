@@ -5,13 +5,16 @@
  * Generated from the Django code (make schema). Do not edit by hand.
  * OpenAPI spec version: 0.1.0
  */
+import type { CustomerPushInRequest } from './customerPushInRequest';
 import type { SaleInRequest } from './saleInRequest';
 
 export interface SyncPushRequest {
   registerId: string;
   /**
-     * @minItems 1
+     * Saved before the bills, so a bill can name a customer made with it
      * @maxItems 50
      */
+  customers?: CustomerPushInRequest[];
+  /** @maxItems 50 */
   sales: SaleInRequest[];
 }

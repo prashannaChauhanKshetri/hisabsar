@@ -5,7 +5,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
-import type { StockItem, SupplierPaymentMethod } from '@/api/model';
+import type { StockItem, MoneyMethod } from '@/api/model';
 import { halfUp } from '@/lib/bill-maths';
 
 /** Most pieces of one item on one bill, and most items on one bill (as the server allows). */
@@ -41,7 +41,7 @@ export interface PurchaseDraft {
   paid: Paid;
   /** Only for a part payment. */
   partNpr: number | null;
-  paidBy: SupplierPaymentMethod;
+  paidBy: MoneyMethod;
   note: string;
 }
 

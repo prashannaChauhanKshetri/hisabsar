@@ -8,14 +8,14 @@
 
 /**
  * * `CASH` - Cash
- * * `BANK` - Bank
  * * `QR` - Qr
+ * * `BANK` - Bank
  */
-export type SupplierPaymentMethod = typeof SupplierPaymentMethod[keyof typeof SupplierPaymentMethod];
+export type MoneyMethod = typeof MoneyMethod[keyof typeof MoneyMethod];
 
 
-export const SupplierPaymentMethod = {
+export const MoneyMethod = {
   CASH: 'CASH',
-  BANK: 'BANK',
   QR: 'QR',
+  BANK: 'BANK',
 } as const;

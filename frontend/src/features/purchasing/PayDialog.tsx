@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useSuppliersPay } from '@/api/hisabsar';
-import { type Supplier, SupplierPaymentMethod } from '@/api/model';
+import { type Supplier, MoneyMethod } from '@/api/model';
 import { hs } from '@/app/tokens';
 import { useTouchMode } from '@/app/touch-mode';
 import { DayInput } from '@/components/ui/DayInput';
@@ -16,7 +16,7 @@ import { isoDay, nepalDateOf } from '@/lib/calendar';
 
 import { purchasingChanged } from './api';
 
-const METHODS = Object.values(SupplierPaymentMethod);
+const METHODS = Object.values(MoneyMethod);
 
 /** Pay a supplier what is owed, in part or in full. Never from the counter's drawer (Q9). */
 export function PayDialog({ supplier, onClose }: { supplier: Supplier; onClose: () => void }) {
@@ -27,7 +27,7 @@ export function PayDialog({ supplier, onClose }: { supplier: Supplier; onClose: 
   // Made once per dialog: pressing Pay twice, or a retry after a lost answer, pays once.
   const [clientUuid] = useState(() => crypto.randomUUID());
   const [amount, setAmount] = useState<number | null>(supplier.balanceNpr);
-  const [method, setMethod] = useState<SupplierPaymentMethod>('CASH');
+  const [method, setMethod] = useState<MoneyMethod>('CASH');
   const [paidOn, setPaidOn] = useState(() => isoDay(nepalDateOf(new Date())));
   const [note, setNote] = useState('');
   const tooMuch = (amount ?? 0) > supplier.balanceNpr;

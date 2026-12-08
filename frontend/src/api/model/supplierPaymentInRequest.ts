@@ -5,7 +5,7 @@
  * Generated from the Django code (make schema). Do not edit by hand.
  * OpenAPI spec version: 0.1.0
  */
-import type { SupplierPaymentMethod } from './supplierPaymentMethod';
+import type { MoneyMethod } from './moneyMethod';
 
 export interface SupplierPaymentInRequest {
   /** Made by the device; sending it again is safe */
@@ -15,7 +15,7 @@ export interface SupplierPaymentInRequest {
      * @maximum 1000000000
      */
   amountNpr: number;
-  method: SupplierPaymentMethod;
+  method: MoneyMethod;
   /** Nepal day (AD) */
   paidOn: string;
   /** @maxLength 200 */

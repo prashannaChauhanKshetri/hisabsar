@@ -33,6 +33,7 @@ const SHOP: Shop = {
   billPrefixLocked: false,
   billFooter: '',
   purchaseVatInCost: false,
+  creditOverdueDays: 30,
   logoUrl: null,
 };
 
@@ -64,6 +65,7 @@ function page(overrides: Partial<SyncPull> = {}): SyncPull {
     products: [],
     variants: [],
     stock: [],
+    customers: [],
     billSequences: [],
     ...overrides,
   };
@@ -171,6 +173,7 @@ describe('pushing bills', () => {
     const push = (body: SyncPushRequest): Promise<SyncPushResponse> => {
       sent.push(body);
       return Promise.resolve({
+        customers: [],
         results: body.sales.map((s) => {
           const status = statuses[s.billNo] ?? 'saved';
           return {
@@ -217,6 +220,7 @@ describe('a bill that got a new number', () => {
     const bill = await saveSale(db, sale());
     await pushOutbox(db, ({ sales }) =>
       Promise.resolve({
+        customers: [],
         results: sales.map((s) => ({
           clientUuid: s.clientUuid,
           status: 'saved',
@@ -259,6 +263,7 @@ describe('the sync engine', () => {
       push: (body) => {
         pushed.push(...body.sales.map((s) => s.billNo));
         return Promise.resolve({
+          customers: [],
           results: body.sales.map((s) => ({
             clientUuid: s.clientUuid,
             status: 'saved',

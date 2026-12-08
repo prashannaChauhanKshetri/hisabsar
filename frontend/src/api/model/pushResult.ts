@@ -27,6 +27,10 @@ export interface PushResult {
      * * `payments_mismatch` - payments_mismatch
      * * `exchange_invalid` - exchange_invalid
      * * `exchange_bill_changed` - exchange_bill_changed
+     * * `unknown_customer` - unknown_customer
+     * * `credit_needs_customer` - credit_needs_customer
+     * * `credit_not_allowed` - credit_not_allowed
+     * * `exchange_credit_bill` - exchange_credit_bill
      */
   code: PushRefusalCode | NullEnum;
 }

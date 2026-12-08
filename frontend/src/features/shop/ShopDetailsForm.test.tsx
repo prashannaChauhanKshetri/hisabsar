@@ -22,6 +22,7 @@ const SHOP: Shop = {
   billPrefixLocked: false,
   billFooter: '',
   purchaseVatInCost: false,
+  creditOverdueDays: 30,
   logoUrl: null,
 };
 
