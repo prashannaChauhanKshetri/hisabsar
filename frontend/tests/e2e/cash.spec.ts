@@ -99,6 +99,9 @@ const OPEN_DAY = {
     qrNpr: 2450,
     bills: 2,
     lateBills: 0,
+    creditSalesNpr: 0,
+    creditReceivedCashNpr: 0,
+    creditReceivedQrNpr: 0,
   },
   movements: [
     {

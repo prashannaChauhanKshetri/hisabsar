@@ -122,6 +122,7 @@ test('a refused bill says why, blocks nothing, and can be tried again', async ({
     const { sales } = route.request().postDataJSON() as { sales: { clientUuid: string }[] };
     await route.fulfill({
       json: {
+        customers: [],
         results: sales.map((s) => ({
           clientUuid: s.clientUuid,
           status: 'refused',

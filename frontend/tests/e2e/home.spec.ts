@@ -22,14 +22,20 @@ const item = {
   code: 'IK-101',
 };
 
-/** Fixed figures, so what Home writes can be checked exactly. */
+/** A Nepal day (UTC+5:45) `ago` days before today, as the API writes it: YYYY-MM-DD. */
+function nepalDay(ago: number): string {
+  const NEPAL_MS = (5 * 60 + 45) * 60_000;
+  return new Date(Date.now() + NEPAL_MS - ago * 86_400_000).toISOString().slice(0, 10);
+}
+
+/** Fixed figures for today, so what Home writes can be checked exactly, on any day. */
 const FIXED = {
-  firstDay: '2026-12-08',
-  lastDay: '2026-12-08',
+  firstDay: nepalDay(0),
+  lastDay: nepalDay(0),
   totals: { ...totals(3450, 2, 2450, 1000), givenBackNpr: 500 },
   previous: { ...totals(2300, 2, 2300, 0), averageBillNpr: 1500 },
   trend: [0, 1, 2, 3, 4, 5, 6].map((i) => ({
-    day: `2026-12-0${String(i + 2)}`,
+    day: nepalDay(6 - i),
     salesNpr: [4900, 0, 7350, 2450, 9800, 2300, 3450][i] ?? 0,
     bills: [2, 0, 3, 1, 4, 2, 2][i] ?? 0,
   })),
