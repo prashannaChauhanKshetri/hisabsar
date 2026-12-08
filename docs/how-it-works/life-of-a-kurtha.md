@@ -35,21 +35,21 @@ what has a barcode, a price, a cost and a stock number. "IK-103 in M, maroon" is
 | --- | --- | --- | --- |
 | A new product, or a new size or colour | Products → Add product: the grid of sizes × colours has an *opening stock* column | `OPENING` | Only when the item is created. |
 | Many products at once | Products → Import (Excel / CSV) | `OPENING` | Shows the problems first, then saves all or nothing. |
-| **Bought from a supplier** | Purchases → New purchase (**2C, being built**) | `PURCHASE` | Pieces in, and the item's cost becomes this purchase's cost. |
+| **Bought from a supplier** | Purchases → New purchase | `PURCHASE` | Pieces in, and the item's cost becomes this purchase's cost. See [purchases](purchases.md). |
 | A customer brings it back | Bills → a bill → Return | `RETURN` | Goes back on the shelf. |
 | A bill is cancelled | Bills → a bill → Cancel | `CANCEL_REVERSAL` | Every piece on that bill comes back; the bill keeps its number. |
 | A missing piece turns up | Stock → Correct → *Found* | `ADJUSTMENT` | Reason required. |
 | A shelf count finds more | Stock → Count stock → Post | `COUNT_CORRECTION` | Only the difference is added. |
 
-Today, **an item that already exists gets more pieces only by Found or a count**. That is the gap
-purchases fill: buying 10 more of IK-103 should say "bought from Surat Textiles, bill 4471, at
-NPR 1,150 each", not "found".
+Before purchases (2C), **an item that already existed got more pieces only by Found or a count**.
+Now buying 10 more of IK-103 says "bought from Surat Kapada Bhandar, bill SK-2290", not "found", and
+the supplier's account shows what is owed for it.
 
 ## 3. The tag
 
 Every variant gets an **8-digit barcode** when it is created (from `BarcodeSequence`, unique in the
-shop, never reused). Labels → print tags. From 2C, *Print labels* on a purchase prints exactly the
-pieces that arrived. See [scanning](scanning.md).
+shop, never reused). Labels → print tags. *Print labels* on a purchase prints exactly the
+pieces that arrived, one label each. See [scanning](scanning.md).
 
 ## 4. Ways pieces go **out**
 
@@ -58,7 +58,7 @@ pieces that arrived. See [scanning](scanning.md).
 | **Sold** | Sell: scan the tag, take payment | `SALE` |
 | Damaged, lost, given away | Stock → Correct → *Damaged / Lost / Other* | `ADJUSTMENT` |
 | A shelf count finds fewer | Stock → Count stock | `COUNT_CORRECTION` |
-| A purchase entered wrongly is cancelled | Purchases → Cancel (2C) | `CANCEL_REVERSAL` |
+| A purchase entered wrongly is cancelled | Purchases → a purchase → Cancel | `CANCEL_REVERSAL` |
 
 **Selling with no internet:** the counter saves the bill on the device first (see
 [offline selling](offline-selling.md)). The `SALE` movement is written when the bill reaches the
