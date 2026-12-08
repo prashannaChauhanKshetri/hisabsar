@@ -1,9 +1,10 @@
-"""`manage.py seed_sample` — fill the demo shop with a week of made-up trade, to try every screen.
+"""`manage.py seed_sample` — fill the demo shop with three weeks of made-up trade, to try it all.
 
 Femina sells kurtha only (owner, 2026-12-08). This adds kurtha designs in sizes and colours with
-stock, a week of bills on Counter 1 (cash, QR, split, discounts), a closed day for each past day
-(one short by NPR 50), and today: both counters open, a return, a cancelled bill and an exchange.
-Today's days are left open, so closing them can be tried by hand.
+stock, three weeks of bills on Counter 1 (cash, QR, split, discounts), a closed day for each past
+day (one short by NPR 50), and today: both counters open, a return, a cancelled bill and an
+exchange. Today's days are left open, so closing them can be tried by hand. Two designs never sell,
+so Home has slow movers to show.
 
 Everything goes through the same services as the app, with the clock set back for past days, so
 the figures agree everywhere. Run `seed_demo` first. Runs once: a shop that already has the sample
@@ -193,13 +194,16 @@ DESIGNS: list[tuple[str, str, str, str, str, int, list[str], list[str]]] = [
         ["Green", "Maroon"],
     ),
 ]
-PAST_DAYS = 6
+PAST_DAYS = 21  # a whole BS month on Home
+CATALOG_DAYS = 45  # designs older than 30 days can be slow movers
+# Never sold, so Home lists them as slow movers.
+UNSOLD = {"PK-204", "PT-302"}
 FLOAT_NPR = 3000
 SHORT_DAY = 3  # days ago: the count was NPR 50 short
 
 
 class Command(BaseCommand):
-    help = "Add kurtha designs, stock, a week of bills and cash days to the demo shop. Local only."
+    help = "Add kurtha designs, stock, three weeks of bills and days to the demo shop. Local only."
 
     def add_arguments(self, parser: CommandParser) -> None:
         parser.add_argument("--slug", default="femina")
@@ -248,8 +252,7 @@ class Sample:
     def run(self) -> None:
         now = timezone.now().astimezone(NEPAL)
         today = now.date()
-        start = today - timedelta(days=PAST_DAYS)
-        self.catalog(at(start, 9, 0))
+        self.catalog(at(today - timedelta(days=CATALOG_DAYS), 9, 0))
         for days_ago in range(PAST_DAYS, 0, -1):
             self.past_day(today - timedelta(days=days_ago), days_ago)
         self.today(now)
@@ -276,7 +279,7 @@ class Sample:
                                 colour=colour,
                                 price_npr=price,
                                 cost_npr=int(cost),
-                                opening_qty=self.rng.randint(3, 7),
+                                opening_qty=self.rng.randint(5, 10),
                             )
                             for size in sizes
                             for colour in colours
@@ -312,7 +315,8 @@ class Sample:
         if days_ago == 4:
             self.cash(session, "CASH_OUT", 1500, "Paid the tailor", at(day, 17, 0))
         bills = self.rng.randint(5, 8)
-        minutes = sorted(self.rng.sample(range(30, 9 * 60 + 30), bills))
+        # Busiest in the late afternoon, as in most clothing shops: more bills around 17:00.
+        minutes = sorted(int(self.rng.triangular(30, 9 * 60 + 30, 7 * 60)) for _ in range(bills))
         for minute in minutes:
             self.sell(self.r1, at(day, 10, 0) + timedelta(minutes=minute))
         self.close(session, at(day, 20, 0), short=50 if days_ago == SHORT_DAY else 0)
@@ -412,7 +416,9 @@ class Sample:
     # --- bills ---
 
     def sell(self, register: Register, when: datetime) -> Sale:
-        in_stock = [v for v in self.variants if self.stock.get(v.pk, 0) > 0]
+        in_stock = [
+            v for v in self.variants if self.stock.get(v.pk, 0) > 0 and v.product.code not in UNSOLD
+        ]
         picked = self.rng.sample(in_stock, k=self.rng.choice((1, 1, 1, 2, 2, 3)))
         lines = []
         for variant in picked:
@@ -491,7 +497,9 @@ class Sample:
         dearer = next(
             v
             for v in self.variants
-            if v.price_npr > back.total_npr + 500 and self.stock.get(v.pk, 0) > 0
+            if v.price_npr > back.total_npr + 500
+            and self.stock.get(v.pk, 0) > 0
+            and v.product.code not in UNSOLD
         )
         self.stock[dearer.pk] -= 1
         credit = back.total_npr
