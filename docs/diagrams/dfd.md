@@ -103,12 +103,60 @@ flowchart TB
     D6 -- "on hand, the books when counting" --> P8
     P8 -- "ADJUSTMENT and COUNT_CORRECTION movements, the count and its lines" --> D6
     P8 -- "stock list, history with balance, past counts" --> Staff
-    Staff -- "customer name and phone; credit at checkout; payment back" --> P10
-    D10 -- "customers with balances, pulled to the counter" --> D4
-    D4 -- "new customers ahead of bills; payments received offline" --> P10
-    P10 -- "customers, aliases, payments, reversals" --> D10
-    P10 -- "CREDIT, RETURN, BILL_CANCELLED, PAYMENT, PAYMENT_REVERSED; balance after" --> D7
-    P5 -- "a bill's CREDIT part, returns and cancels of credit bills" --> P10
+    Staff -- "customers, payments" --> P10
+    P5 -- "credit on bills" --> P10
+    P10 --> D10
+    P10 -- "ledger entries" --> D7
+    D10 -- "customers" --> D4
     D10 --> P7
-    P10 -- "what is owed, overdue, statement, bills" --> Staff
 ```
+
+## Level 2 — 10. Customers and credit (built, 2D)
+
+```mermaid
+flowchart TB
+    Staff[Owner / staff]
+    Counter[Counter device]
+
+    P101(10.1 Add or find a customer<br/>on the device or the server)
+    P102(10.2 Credit on a bill<br/>with the sale, 5)
+    P103(10.3 Return or cancel<br/>of a credit bill)
+    P104(10.4 Receive or reverse<br/>a payment)
+    P105(10.5 Statement, overdue,<br/>Home figure)
+
+    D4[(D4 Device: customers, outboxes)]
+    D5[(D5 Sales, payments)]
+    D7[(D7 Customer ledger, append-only)]
+    D10[(D10 Customers, aliases, payments)]
+    D11[(D11 Cash days)]
+
+    Staff -- "name and phone" --> P101
+    Counter --- D4
+    P101 -- "new customer, id made on the device" --> D4
+    D4 -- "sent ahead of the bills that name them" --> P101
+    P101 -- "customer, or an alias if the phone is known" --> D10
+    D10 -- "customers with balances, pulled" --> D4
+
+    D4 -- "bill with customerId and a CREDIT payment" --> P102
+    P102 -- "sale and its CREDIT payment" --> D5
+    P102 -- "CREDIT +, balance after" --> D7
+
+    Staff -- "pieces back, or a reason to cancel" --> P103
+    D5 -- "the bill's credit not yet taken off" --> P103
+    P103 -- "RETURN or BILL_CANCELLED −" --> D7
+    P103 -- "the rest, given back in cash or QR" --> D5
+
+    Staff -- "amount, cash / QR / bank" --> P104
+    D4 -- "payments received offline, sent once" --> P104
+    P104 -- "payment; reversal with a reason" --> D10
+    P104 -- "PAYMENT −, PAYMENT_REVERSED +" --> D7
+    P104 -- "cash into this counter's day" --> D11
+
+    D7 --> P105
+    D10 --> P105
+    P105 -- "owed, overdue, statement, Credit on Home" --> Staff
+```
+
+What it shows in one line: every rupee of credit goes through the customer's ledger (D7), whichever
+process moves it, and the counter only ever adds to its own outboxes, never to the ledger directly.
+

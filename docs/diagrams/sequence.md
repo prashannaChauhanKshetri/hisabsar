@@ -179,13 +179,13 @@ sequenceDiagram
     C->>P: Customer (F6): new, name and phone
     P->>I: customer with an id made on the device, and in the customer outbox
     C->>P: Credit, NPR 500 paid now
-    P->>I: bill with customerId; payments CASH 500 + CREDIT 1,500
+    P->>I: bill with customerId, payments CASH 500 + CREDIT 1,500
     P->>C: print: customer, Credit 1,500
     Note over P,I: back online
-    P->>API: POST /sync/push {customers: [new one], sales: [bill]}
+    P->>API: POST /sync/push with customers [the new one] and sales [the bill]
     API->>DB: create the customer (or alias if the phone is known)
-    API->>DB: save the bill; ledger CREDIT +1,500, balance after 1,500
-    API-->>P: customers: saved; results: saved
+    API->>DB: save the bill, ledger CREDIT +1,500, balance after 1,500
+    API-->>P: customers saved, bills saved
     P->>API: GET /sync/pull (customers changed)
     API-->>P: customers with their balances (the last few seconds wait for the next pull)
 
@@ -195,8 +195,8 @@ sequenceDiagram
     C->>P: NPR 500 in cash
     P->>I: payment with clientUuid, in the payment outbox
     P->>API: POST /customers/{id}/payments
-    API->>DB: lock the drawer and the customer; not more than owed
-    API->>DB: payment, ledger PAYMENT −500; counts in this counter's day
+    API->>DB: lock the drawer and the customer, not more than owed
+    API->>DB: payment and ledger PAYMENT −500, counted in this counter's day
     API-->>P: saved (the same answer if sent again)
-    P->>I: payment sent; Day close shows Credit received
+    P->>I: payment sent, Day close shows Credit received
 ```
