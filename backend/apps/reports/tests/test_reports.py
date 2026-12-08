@@ -183,6 +183,86 @@ def test_payment_methods_and_money_in(shops: Any) -> None:
     assert day["moneyInNpr"] == net - day["creditNpr"] + 800
 
 
+def test_items_sold_by_design_size_colour_and_category_add_up_to_net_sales(shops: Any) -> None:
+    femina, _ = shops
+    browser = owner()
+    ids = variants(browser)  # A-12: M NPR 2,450 (cost 1,500), L NPR 1,000 (cost 600), Maroon
+    [old, _, cancelled, _] = push(
+        browser,
+        femina,
+        sold(ids["M"], 1, days_ago=3),
+        sold(ids["M"], 2),
+        sold(ids["L"], 3, **_l_bill(ids["L"])),
+        sold(ids["L"], 4, **_l_bill(ids["L"])),
+    )
+    take_back(browser, old["saleId"])  # from a bill before the period: comes off this period
+    assert browser.post(f"/sales/{cancelled['saleId']}/cancel", {"reason": "x"}).status_code == 200
+
+    found = report(browser, "items", today(), group="product")
+    [design] = found["rows"]
+    assert (design["code"], design["soldQty"], design["backQty"], design["qty"]) == (
+        "A-12",
+        3,
+        2,
+        1,
+    )
+    assert (design["salesNpr"], design["sharePercent"]) == (2450 + 1000 - 2450 - 1000 + 1000, 100)
+    assert [(p["size"], p["qty"], p["salesNpr"]) for p in design["parts"]] == [
+        ("L", 1, 1000),
+        ("M", 0, 0),
+    ]
+    # Profit: an L kept (1,000 - 600); the M sold today and the M back cancel out.
+    assert (design["profitNpr"], found["total"]["profitNpr"]) == (400, 400)
+    net = report(browser, "sales-summary", today())["total"]["netSalesNpr"]
+    assert found["total"]["salesNpr"] == net == 1000
+
+    sizes = report(browser, "items", today(), group="size")["rows"]
+    assert [(r["name"], r["qty"], r["salesNpr"], r["sharePercent"]) for r in sizes] == [
+        ("L", 1, 1000, 100),
+        ("M", 0, 0, 0),
+    ]
+    [colour] = report(browser, "items", today(), group="colour")["rows"]
+    assert (colour["name"], colour["qty"]) == ("Maroon", 1)
+    [category] = report(browser, "items", today(), group="category")["rows"]
+    assert (category["name"], category["salesNpr"]) == ("", 1000)  # no category
+
+
+def test_items_profit_only_for_those_who_may_see_costs(shops: Any) -> None:
+    femina, _ = shops
+    browser = owner()
+    push(browser, femina, sold(variants(browser)["M"], 1))
+    with tenant_context(femina):
+        role = Role.objects.create(tenant=femina, name="Clerk", permissions=["reports.view"])
+        user = User.objects.create_user("c@femina.test", "a-long-password", full_name="C")
+        Membership.objects.create(tenant=femina, user=user, role=role)
+    clerk = Browser()
+    assert clerk.log_in(email="c@femina.test", password="a-long-password").status_code == 200
+    seen = report(clerk, "items", today())
+    assert (seen["rows"][0]["profitNpr"], seen["total"]["profitNpr"]) == (None, None)
+    period = f"firstDay={today()}&lastDay={today()}"
+    sheet = load_workbook(BytesIO(clerk.get(f"/reports/items:export?{period}").content)).active
+    assert sheet is not None
+    headings = [c.value for c in next(r for r in sheet.iter_rows() if r[0].value == "Design")]
+    assert headings == [
+        "Design",
+        "Code",
+        "Category",
+        "Pieces sold",
+        "Pieces back",
+        "Net pieces",
+        "Net sales",
+        "Share of sales",
+        "Sizes and colours",
+    ]
+    owners = load_workbook(BytesIO(browser.get(f"/reports/items:export?{period}").content)).active
+    assert owners is not None
+    values = [[c.value for c in r] for r in owners.iter_rows()]
+    heading = next(i for i, r in enumerate(values) if r[0] == "Design")
+    assert values[heading][8:10] == ["Profit", "Pieces with no cost"]
+    assert values[heading + 1][:3] == ["Cotton Kurta Set", "A-12", None]
+    assert values[heading + 1][10] == "M Maroon 1"
+
+
 def test_the_excel_file_has_the_same_rows_headings_in_nepali_and_sums(shops: Any) -> None:
     femina, _ = shops
     browser = owner()
@@ -226,25 +306,28 @@ def test_text_that_looks_like_a_formula_stays_text() -> None:
     assert (cell.value, cell.data_type) == ("=HYPERLINK(1)", "s")
 
 
-@pytest.mark.parametrize("name", ["sales-summary", "payments"])
+@pytest.mark.parametrize("name", ["sales-summary", "payments", "items"])
 @pytest.mark.parametrize(
     "query",
     ["firstDay=2026-12-08&lastDay=2026-12-07", "firstDay=2025-12-01&lastDay=2026-12-08", "by=week"],
 )
 def test_the_query_is_checked(shops: Any, name: str, query: str) -> None:
-    if query == "by=week":
-        query = f"firstDay={today()}&lastDay={today()}&by=week"
+    if query == "by=week":  # rows by week, or items by week: neither exists
+        query = f"firstDay={today()}&lastDay={today()}&{'group' if name == 'items' else 'by'}=week"
     assert owner().get(f"/reports/{name}?{query}").status_code == 400
     assert owner().get(f"/reports/{name}:export?{query}").status_code == 400
 
 
-@pytest.mark.parametrize("name", ["sales-summary", "payments"])
+@pytest.mark.parametrize("name", ["sales-summary", "payments", "items"])
 def test_each_shop_sees_its_own_and_staff_need_reports_view(shops: Any, name: str) -> None:
     femina, _ = shops
     browser = owner()
     push(browser, femina, sold(variants(browser)["M"], 1))
     other = report(owner("other", "x@other.test"), name, today())
-    assert all(v == 0 for k, v in other["total"].items() if k not in ("firstDay", "lastDay"))
+    assert other["rows"] == [] or name != "items"
+    assert all(
+        v in (0, "", []) for k, v in other["total"].items() if k not in ("firstDay", "lastDay")
+    )
 
     with tenant_context(femina):
         role = Role.objects.create(tenant=femina, name="Seller", permissions=["sales.create"])
@@ -257,7 +340,7 @@ def test_each_shop_sees_its_own_and_staff_need_reports_view(shops: Any, name: st
     assert seller.get(f"/reports/{name}:export?{period}").status_code == 403
 
 
-@pytest.mark.parametrize("name", ["sales-summary", "payments"])
+@pytest.mark.parametrize("name", ["sales-summary", "payments", "items"])
 def test_queries_do_not_grow_with_bills_or_days(shops: Any, name: str) -> None:
     femina, _ = shops
     browser = owner()

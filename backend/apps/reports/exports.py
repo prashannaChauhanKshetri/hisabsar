@@ -15,13 +15,27 @@ from apps.core.bsdate import NEPAL, day_label, month_label, to_bs
 from apps.tenancy.models import Tenant
 
 from .excel import Column, Kind, Sheet, xlsx
-from .selectors.tables import By, Calendar, PaymentsRow, SalesRow
+from .selectors.tables import By, Calendar, Group, ItemsRow, PaymentsRow, SalesRow
 
 Language = Literal["en", "ne"]
 
 WORDS: dict[str, tuple[str, str]] = {
     "sales-summary": ("Sales summary", "बिक्री सारांश"),
     "payments": ("Payment methods", "भुक्तानी विधि"),
+    "items": ("Items sold", "बिकेका सामान"),
+    "design": ("Design", "डिजाइन"),
+    "code": ("Code", "कोड"),
+    "category": ("Category", "वर्ग"),
+    "size": ("Size", "साइज"),
+    "colour": ("Colour", "रङ"),
+    "parts": ("Sizes and colours", "साइज र रङ"),
+    "sold_qty": ("Pieces sold", "बिकेका थान"),
+    "back_qty": ("Pieces back", "फिर्ता थान"),
+    "qty": ("Net pieces", "खुद थान"),
+    "share": ("Share of sales", "बिक्रीमा हिस्सा"),
+    "profit": ("Profit", "नाफा"),
+    "no_cost": ("Pieces with no cost", "लागत नभएका थान"),
+    "none": ("None", "छैन"),
     "day": ("Day", "दिन"),
     "month": ("Month", "महिना"),
     "date_ad": ("Date (AD)", "मिति (AD)"),
@@ -167,3 +181,48 @@ def payments(export: Export, rows: Sequence[PaymentsRow]) -> bytes:
             for r in rows
         ],
     )
+
+
+def items(export: Export, rows: Sequence[ItemsRow], group: Group, show_cost: bool) -> bytes:
+    e = export
+    ne = e.language == "ne"
+
+    def name(r: ItemsRow) -> str:
+        return (r.name_ne if ne and r.name_ne else r.name) or e.word("none")
+
+    heading = {"product": "design", "size": "size", "colour": "colour", "category": "category"}
+    first = [Column(e.word(heading[group]), "text", width=32 if group == "product" else 20)]
+    if group == "product":
+        first += [
+            Column(e.word("code"), "text", width=10),
+            Column(e.word("category"), "text", width=14),
+        ]
+    figures = [
+        e.column("sold_qty", "count"),
+        e.column("back_qty", "count"),
+        e.column("qty", "count"),
+        e.column("net_sales", "money"),
+        Column(e.word("share"), "percent"),
+    ]
+    if show_cost:
+        figures += [e.column("profit", "money"), e.column("no_cost", "count")]
+    if group == "product":
+        figures.append(Column(e.word("parts"), "text", width=40))
+
+    def cells(r: ItemsRow) -> list[Any]:
+        found: list[Any] = [name(r)]
+        if group == "product":
+            found += [r.code, r.category]
+        found += [r.sold_qty, r.back_qty, r.qty, r.sales_npr, r.share_percent / 100]
+        if show_cost:
+            found += [r.profit_npr, r.no_cost_qty]
+        if group == "product":
+            found.append(
+                ", ".join(
+                    f"{' '.join(x for x in (p.size, p.colour) if x)} {p.qty}".strip()
+                    for p in r.parts
+                )
+            )
+        return found
+
+    return e.sheet([*first, *figures], [cells(r) for r in rows])

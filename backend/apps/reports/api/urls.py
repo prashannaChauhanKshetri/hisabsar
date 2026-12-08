@@ -16,4 +16,6 @@ urlpatterns = [
         views.PaymentsExportView.as_view(),
         name="reports-payments-export",
     ),
+    path("reports/items", views.ItemsView.as_view(), name="reports-items"),
+    path("reports/items:export", views.ItemsExportView.as_view(), name="reports-items-export"),
 ]

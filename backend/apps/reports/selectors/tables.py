@@ -20,6 +20,7 @@ from apps.parties.models import CustomerPayment, PaymentMethod
 from apps.sales.models import Payment, Refund, Sale, SaleReturn
 from apps.tenancy.models import Tenant
 
+from .flows import Flow, item_flows
 from .home import _round_half_up, _window
 
 By = Literal["day", "month"]
@@ -230,3 +231,89 @@ def payments(
         )
 
     return _table(row, spans(first_day, last_day, by, calendar), (paid, back, received))
+
+
+# R2 ---------------------------------------------------------------------------------------------
+
+Group = Literal["product", "size", "colour", "category"]
+
+
+@dataclass(frozen=True)
+class ItemPart:
+    """A size and colour of a design, in the design's row."""
+
+    size: str
+    colour: str
+    qty: int
+    sales_npr: int
+
+
+@dataclass(frozen=True)
+class ItemsRow:
+    key: str  # the design's id, the size, the colour or the category; "" for none
+    name: str
+    name_ne: str
+    code: str  # a design's code; "" for the other groups
+    category: str  # a design's category
+    sold_qty: int
+    back_qty: int
+    qty: int  # sold less back
+    sales_npr: int  # sold less back, with VAT
+    share_percent: int  # of the period's net sales
+    profit_npr: int | None  # None without cost_price.view
+    no_cost_qty: int  # pieces left out of the profit: no cost recorded
+    parts: list[ItemPart]  # a design's sizes and colours, most sold first; empty otherwise
+
+
+def items(
+    tenant: Tenant, first_day: date, last_day: date, group: Group, *, show_cost: bool
+) -> Table[ItemsRow]:
+    """R2: pieces and money per design, size, colour or category (Q14, as Home)."""
+    flows = item_flows(tenant, *_window(first_day, last_day))
+    grouped: dict[str, tuple[tuple[str, str, str, str], Flow]] = {}
+    parts: dict[str, list[tuple[str, str, Flow]]] = defaultdict(list)
+    for key, flow in flows.items():
+        _, product_id, name, name_ne, code, category, category_ne, size, colour = key
+        if group == "product":
+            k, names = str(product_id), (name, name_ne, code, category or "")
+            parts[k].append((size, colour, flow))
+        elif group == "category":
+            k, names = category or "", (category or "", category_ne or "", "", "")
+        else:
+            value = size if group == "size" else colour
+            k, names = value, (value, "", "", "")
+        if k not in grouped:
+            grouped[k] = (names, Flow())
+        grouped[k][1].add(flow)
+
+    total = Flow()
+    for _, flow in grouped.values():
+        total.add(flow)
+
+    def row(key: str, names: tuple[str, str, str, str], flow: Flow) -> ItemsRow:
+        return ItemsRow(
+            key=key,
+            name=names[0],
+            name_ne=names[1],
+            code=names[2],
+            category=names[3],
+            sold_qty=flow.sold_qty,
+            back_qty=flow.back_qty,
+            qty=flow.qty,
+            sales_npr=flow.sales_npr,
+            share_percent=_round_half_up(100 * flow.sales_npr, total.sales_npr)
+            if total.sales_npr > 0
+            else 0,
+            profit_npr=flow.profit_npr if show_cost else None,
+            no_cost_qty=max(flow.no_cost_qty, 0),
+            parts=[
+                ItemPart(size, colour, f.qty, f.sales_npr)
+                for size, colour, f in sorted(
+                    parts.get(key, []), key=lambda p: (-p[2].qty, -p[2].sales_npr, p[0], p[1])
+                )
+            ],
+        )
+
+    rows = [row(k, names, flow) for k, (names, flow) in grouped.items()]
+    rows.sort(key=lambda r: (-r.sales_npr, -r.qty, r.name))
+    return Table(rows=rows, total=row("", ("", "", "", ""), total))

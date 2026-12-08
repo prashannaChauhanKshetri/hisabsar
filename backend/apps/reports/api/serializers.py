@@ -211,3 +211,52 @@ class PaymentMethodsRowSerializer(SpanSerializer):
 class PaymentMethodsSerializer(serializers.Serializer[Any]):
     rows = PaymentMethodsRowSerializer(many=True, help_text="Oldest first")
     total = PaymentMethodsRowSerializer(help_text="The whole period")
+
+
+class ItemsQuerySerializer(DashboardQuerySerializer):
+    group = serializers.ChoiceField(
+        choices=["product", "size", "colour", "category"],
+        default="product",
+        help_text="One row per design, size, colour or category",
+    )
+
+
+class ItemsExportQuerySerializer(ItemsQuerySerializer):
+    calendar = serializers.ChoiceField(choices=["bs", "ad"], default="bs")
+    language = serializers.ChoiceField(choices=["en", "ne"], default="en")
+
+
+class ItemPartSerializer(serializers.Serializer[Any]):
+    size = serializers.CharField()
+    colour = serializers.CharField()
+    qty = serializers.IntegerField(help_text="Sold, less brought back")
+    salesNpr = serializers.IntegerField(source="sales_npr")
+
+
+class ItemsRowSerializer(serializers.Serializer[Any]):
+    key = serializers.CharField(help_text="Design id, size, colour or category; empty for none")
+    name = serializers.CharField()
+    nameNe = serializers.CharField(source="name_ne")
+    code = serializers.CharField(help_text="A design's code; empty for other groups")
+    category = serializers.CharField(help_text="A design's category")
+    soldQty = serializers.IntegerField(source="sold_qty", help_text="On bills made in the period")
+    backQty = serializers.IntegerField(
+        source="back_qty", help_text="Returned or on bills cancelled in the period"
+    )
+    qty = serializers.IntegerField(help_text="Sold less back")
+    salesNpr = serializers.IntegerField(source="sales_npr", help_text="Sold less back, with VAT")
+    sharePercent = serializers.IntegerField(
+        source="share_percent", help_text="Of the period's net sales"
+    )
+    profitNpr = serializers.IntegerField(
+        source="profit_npr", allow_null=True, help_text="Null without cost_price.view"
+    )
+    noCostQty = serializers.IntegerField(
+        source="no_cost_qty", help_text="Pieces with no cost recorded: left out of the profit"
+    )
+    parts = ItemPartSerializer(many=True, help_text="A design's sizes and colours")
+
+
+class ItemsSerializer(serializers.Serializer[Any]):
+    rows = ItemsRowSerializer(many=True, help_text="Most sales first")
+    total = ItemsRowSerializer(help_text="The whole period")

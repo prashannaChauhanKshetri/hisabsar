@@ -19,6 +19,9 @@ from .serializers import (
     DashboardQuerySerializer,
     DashboardSerializer,
     ExportQuerySerializer,
+    ItemsExportQuerySerializer,
+    ItemsQuerySerializer,
+    ItemsSerializer,
     PaymentMethodsSerializer,
     PeriodQuerySerializer,
     SalesSummarySerializer,
@@ -57,7 +60,7 @@ View = TypeVar("View", bound=Callable[..., Any])
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 
-def _period(request: Request, serializer: type[PeriodQuerySerializer]) -> dict[str, Any]:
+def _period(request: Request, serializer: type[DashboardQuerySerializer]) -> dict[str, Any]:
     query = serializer(data=request.query_params)
     query.is_valid(raise_exception=True)
     return dict(query.validated_data)
@@ -157,3 +160,54 @@ class PaymentsExportView(APIView):
         e = _export(request, "payments")
         table = tables.payments(e.tenant, e.first_day, e.last_day, e.by, e.calendar)
         return _excel(e, exports.payments(e, table.rows))
+
+
+class ItemsView(APIView):
+    """R2: pieces sold and brought back, and net sales, per design, size, colour or category."""
+
+    permission_classes = (HasPerm(REPORTS_VIEW),)
+
+    @extend_schema(
+        operation_id="reportsItems",
+        tags=["reports"],
+        parameters=[ItemsQuerySerializer],
+        responses={200: ItemsSerializer, **problems(400, 403)},
+    )
+    def get(self, request: Request) -> Response:
+        q = _period(request, ItemsQuerySerializer)
+        table = tables.items(
+            request.tenant,  # type: ignore[attr-defined]
+            q["firstDay"],
+            q["lastDay"],
+            q["group"],
+            show_cost=has_perm(request, COST_PRICE_VIEW),
+        )
+        return Response(ItemsSerializer(table).data)
+
+
+class ItemsExportView(APIView):
+    permission_classes = (HasPerm(REPORTS_VIEW),)
+
+    @extend_schema(
+        operation_id="reportsItemsExport",
+        tags=["reports"],
+        parameters=[ItemsExportQuerySerializer],
+        responses={
+            (200, XLSX): OpenApiResponse(response=OpenApiTypes.BINARY),
+            **problems(400, 403),
+        },
+    )
+    def get(self, request: Request) -> HttpResponse:
+        q = _period(request, ItemsExportQuerySerializer)
+        show_cost = has_perm(request, COST_PRICE_VIEW)
+        e = exports.Export(
+            report="items",
+            tenant=request.tenant,  # type: ignore[attr-defined]
+            first_day=q["firstDay"],
+            last_day=q["lastDay"],
+            by="day",
+            calendar=q["calendar"],
+            language=q["language"],
+        )
+        table = tables.items(e.tenant, e.first_day, e.last_day, q["group"], show_cost=show_cost)
+        return _excel(e, exports.items(e, table.rows, q["group"], show_cost))
