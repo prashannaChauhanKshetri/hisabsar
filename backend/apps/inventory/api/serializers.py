@@ -1,5 +1,6 @@
 from typing import Any
 
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from ..models import StockAdjustment
@@ -31,6 +32,16 @@ class StockItemSerializer(serializers.Serializer[Any]):
     priceNpr = serializers.IntegerField(source="price_npr")
     onHand = serializers.IntegerField(source="on_hand")
     lowStockLevel = serializers.IntegerField(source="low_stock_level")
+    costNpr = serializers.SerializerMethodField(
+        help_text="Cost of one piece; null when unknown or the user may not see costs"
+    )
+
+    @extend_schema_field(serializers.IntegerField(allow_null=True))
+    def get_costNpr(self, item: Any) -> int | None:
+        if not self.context.get("show_cost"):
+            return None
+        cost: int | None = item.cost_npr
+        return cost
 
 
 class StockPageSerializer(serializers.Serializer[Any]):

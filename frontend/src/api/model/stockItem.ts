@@ -22,4 +22,9 @@ export interface StockItem {
   priceNpr: number;
   onHand: number;
   lowStockLevel: number;
+  /**
+     * Cost of one piece; null when unknown or the user may not see costs
+     * @nullable
+     */
+  readonly costNpr: number | null;
 }

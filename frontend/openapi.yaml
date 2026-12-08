@@ -4096,6 +4096,9 @@ components:
           type: string
         barcode:
           type: string
+        priceNpr:
+          type: integer
+          description: Selling price now
         qty:
           type: integer
         unitCostNpr:
@@ -4116,6 +4119,7 @@ components:
       - lineTotalNpr
       - name
       - nameNe
+      - priceNpr
       - productId
       - qty
       - size
@@ -4928,10 +4932,18 @@ components:
           type: integer
         lowStockLevel:
           type: integer
+        costNpr:
+          type:
+          - integer
+          - 'null'
+          readOnly: true
+          description: Cost of one piece; null when unknown or the user may not see
+            costs
       required:
       - barcode
       - code
       - colour
+      - costNpr
       - lowStockLevel
       - name
       - nameNe

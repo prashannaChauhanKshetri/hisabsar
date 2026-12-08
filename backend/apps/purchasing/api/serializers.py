@@ -147,6 +147,7 @@ class PurchaseLineSerializer(serializers.Serializer[Any]):
     size = serializers.CharField(source="variant.size")
     colour = serializers.CharField(source="variant.colour")
     barcode = serializers.CharField(source="variant.barcode")
+    priceNpr = serializers.IntegerField(source="variant.price_npr", help_text="Selling price now")
     qty = serializers.IntegerField()
     unitCostNpr = serializers.IntegerField(source="unit_cost_npr", help_text="Before VAT")
     lineTotalNpr = serializers.IntegerField(source="line_total_npr")

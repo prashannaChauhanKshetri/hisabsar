@@ -231,3 +231,11 @@ def test_the_list_takes_the_same_queries_however_many_items(shops: Any) -> None:
     with CaptureQueriesContext(connection) as many:
         assert stock(browser)["count"] == 11
     assert len(many) == len(few), "N+1: queries grow with items"
+
+
+def test_the_list_shows_cost_only_to_those_who_see_costs(shops: Any) -> None:
+    femina, _ = shops
+    variants(owner())
+    assert [r["costNpr"] for r in stock(owner())["results"]] == [1500, 600]
+    viewer = staff(femina, "v@femina.test", ["catalog.view"])
+    assert [r["costNpr"] for r in stock(viewer)["results"]] == [None, None]

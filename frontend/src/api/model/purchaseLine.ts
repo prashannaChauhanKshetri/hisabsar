@@ -15,6 +15,8 @@ export interface PurchaseLine {
   size: string;
   colour: string;
   barcode: string;
+  /** Selling price now */
+  priceNpr: number;
   qty: number;
   /** Before VAT */
   unitCostNpr: number;

@@ -84,7 +84,10 @@ class StockView(APIView):
         )
         paginator = OffsetPagination()
         page = paginator.paginate_queryset(rows, request, self) or []
-        return paginator.get_paginated_response(StockItemSerializer(page, many=True).data)
+        context = {"show_cost": has_perm(request, COST_PRICE_VIEW)}
+        return paginator.get_paginated_response(
+            StockItemSerializer(page, many=True, context=context).data
+        )
 
 
 class StockSummaryView(APIView):
