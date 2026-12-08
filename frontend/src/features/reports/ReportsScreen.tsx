@@ -1,0 +1,194 @@
+import { Input, NavLink, SegmentedControl, Select, Stack, Text, Title } from '@mantine/core';
+import { IconChartBar, IconCoins, IconLock } from '@tabler/icons-react';
+import { useTranslation } from 'react-i18next';
+
+import { hs } from '@/app/tokens';
+import { DayInput } from '@/components/ui/DayInput';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { formatDate, noonInNepal } from '@/lib/calendar';
+import { usePreferences } from '@/lib/preferences';
+
+import { PaymentMethods } from './PaymentMethods';
+import { defaultBy, PRESETS, periodProblem, presetDays } from './periods';
+import { REPORTS, type ReportKey, type ReportProps, type ReportSearch } from './reports';
+import classes from './reports.module.css';
+import { SalesSummary } from './SalesSummary';
+
+const REPORT_INFO = {
+  'sales-summary': {
+    icon: IconChartBar,
+    name: 'reports.salesSummary',
+    help: 'reports.salesSummaryHelp',
+  },
+  payments: { icon: IconCoins, name: 'reports.payments', help: 'reports.paymentsHelp' },
+} as const satisfies Record<ReportKey, { icon: typeof IconChartBar; name: string; help: string }>;
+
+interface ReportsScreenProps {
+  canView: boolean;
+  shopName: string;
+  search: ReportSearch;
+  onSearch: (next: ReportSearch) => void;
+}
+
+/** Reports (2E): the figures behind Home, line by line, for a chosen period, to Excel or paper. */
+export function ReportsScreen({ canView, shopName, search, onSearch }: ReportsScreenProps) {
+  const { t } = useTranslation();
+  if (!canView) {
+    return (
+      <>
+        <PageHeader title={t('nav.reports')} />
+        <EmptyState
+          icon={IconLock}
+          title={t('reports.notAllowedTitle')}
+          description={t('reports.notAllowedBody')}
+        />
+      </>
+    );
+  }
+  return <Reports shopName={shopName} search={search} onSearch={onSearch} />;
+}
+
+function Reports({ shopName, search, onSearch }: Omit<ReportsScreenProps, 'canView'>) {
+  const { t } = useTranslation();
+  const { calendarDisplay, language, nepaliDigits } = usePreferences();
+  const calendar = calendarDisplay === 'ad' ? 'ad' : 'bs';
+  const now = new Date();
+  const report = search.report ?? 'sales-summary';
+  const preset = search.period ?? 'month';
+  const today = presetDays('today', now, calendar);
+  const days =
+    preset === 'custom'
+      ? { firstDay: search.from ?? today.firstDay, lastDay: search.to ?? today.lastDay }
+      : presetDays(preset, now, calendar);
+  const problem = periodProblem(days, now);
+  const by = search.by ?? defaultBy(preset);
+  const day = (iso: string) =>
+    formatDate(noonInNepal(iso), calendarDisplay, { language, nepaliDigits });
+  const periodText =
+    days.firstDay === days.lastDay
+      ? day(days.firstDay)
+      : t('reports.periodText', { first: day(days.firstDay), last: day(days.lastDay) });
+
+  const presets = PRESETS.map((value) => ({ value, label: t(`reports.preset_${value}`) }));
+  const controls = (
+    <>
+      <Select
+        className={classes.preset}
+        label={t('reports.period')}
+        allowDeselect={false}
+        data={presets}
+        value={preset}
+        onChange={(value) => {
+          if (!value) return;
+          // A custom period starts from the days on screen, to be changed from there.
+          onSearch({
+            ...search,
+            period: value,
+            by: undefined,
+            from: value === 'custom' ? days.firstDay : undefined,
+            to: value === 'custom' ? days.lastDay : undefined,
+          });
+        }}
+      />
+      {preset === 'custom' && (
+        <>
+          <DayInput
+            label={t('reports.from')}
+            value={days.firstDay}
+            onChange={(from) => {
+              onSearch({ ...search, from });
+            }}
+          />
+          <DayInput
+            label={t('reports.to')}
+            value={days.lastDay}
+            onChange={(to) => {
+              onSearch({ ...search, to });
+            }}
+          />
+        </>
+      )}
+      <Input.Wrapper label={t('reports.rows')} className={classes.rows}>
+        <SegmentedControl
+          fullWidth
+          aria-label={t('reports.rows')}
+          data={[
+            { value: 'day', label: t('reports.byDay') },
+            { value: 'month', label: t('reports.byMonth') },
+          ]}
+          value={by}
+          onChange={(value) => {
+            onSearch({ ...search, by: value });
+          }}
+        />
+      </Input.Wrapper>
+    </>
+  );
+
+  const props: ReportProps = {
+    days,
+    by,
+    valid: problem === null,
+    problem: problem && t(`reports.period_${problem}`),
+    controls,
+    shopName,
+    periodText,
+  };
+  const info = REPORT_INFO[report];
+  const choose = (next: ReportKey) => {
+    onSearch({ ...search, report: next });
+  };
+
+  return (
+    <>
+      <PageHeader title={t('nav.reports')} />
+      <div className={classes.layout}>
+        <nav aria-label={t('reports.report')}>
+          <Select
+            hiddenFrom="md"
+            label={t('reports.report')}
+            allowDeselect={false}
+            data={REPORTS.map((key) => ({ value: key, label: t(REPORT_INFO[key].name) }))}
+            value={report}
+            onChange={(value) => {
+              if (value) choose(value);
+            }}
+          />
+          <ul className={classes.nav}>
+            {REPORTS.map((key) => {
+              const { icon: Icon, name } = REPORT_INFO[key];
+              return (
+                <li key={key}>
+                  <NavLink
+                    component="button"
+                    type="button"
+                    className={classes.navLink}
+                    active={key === report}
+                    aria-current={key === report ? 'page' : undefined}
+                    label={t(name)}
+                    leftSection={<Icon size={18} stroke={1.75} />}
+                    onClick={() => {
+                      choose(key);
+                    }}
+                  />
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+        <section aria-labelledby="report-title">
+          <Stack gap={2} mb="md">
+            <Title order={2} size="h4" id="report-title" className={classes.reportTitle}>
+              {t(info.name)}
+            </Title>
+            <Text size="sm" c={hs('text2')}>
+              {t(info.help)}
+            </Text>
+          </Stack>
+          {report === 'sales-summary' ? <SalesSummary {...props} /> : <PaymentMethods {...props} />}
+        </section>
+      </div>
+    </>
+  );
+}

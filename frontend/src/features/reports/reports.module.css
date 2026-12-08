@@ -1,0 +1,190 @@
+/* Reports: the list of reports beside the chosen one; controls in one row above it. */
+.layout {
+  display: grid;
+  gap: var(--mantine-spacing-lg);
+
+  @mixin larger-than $mantine-breakpoint-md {
+    grid-template-columns: rem(220px) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+/* Below the tablet's width a select chooses the report instead. */
+.nav {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: none;
+  gap: rem(2px);
+
+  @mixin larger-than $mantine-breakpoint-md {
+    display: grid;
+  }
+}
+
+.navLink {
+  border-radius: var(--mantine-radius-md);
+  color: var(--hs-text);
+
+  &[data-active] {
+    background: var(--hs-primary-soft);
+    color: var(--hs-text);
+    font-weight: 600;
+  }
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--mantine-spacing-sm);
+  margin-bottom: var(--mantine-spacing-md);
+}
+
+/* On a phone every control takes the whole width, the two buttons share a row. */
+.preset,
+.rows {
+  flex: 1 1 100%;
+
+  @mixin larger-than $mantine-breakpoint-sm {
+    flex: 0 1 rem(200px);
+  }
+}
+
+.actions {
+  display: flex;
+  flex: 1 1 100%;
+  gap: var(--mantine-spacing-xs);
+
+  & > * {
+    flex: 1 1 0;
+  }
+
+  @mixin larger-than $mantine-breakpoint-sm {
+    flex: 0 0 auto;
+    margin-left: auto;
+
+    & > * {
+      flex: 0 0 auto;
+    }
+  }
+}
+
+/* Below the tablet's width the select above already names the report: the heading is for screen
+   readers only there. */
+.reportTitle {
+  @mixin smaller-than $mantine-breakpoint-md {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+.note {
+  margin-top: var(--mantine-spacing-sm);
+  max-width: 60rem;
+}
+
+/* The last figures, while the next period loads. */
+.stale {
+  opacity: 0.55;
+  transition: opacity 150ms;
+}
+
+.chartCard {
+  margin-bottom: var(--mantine-spacing-md);
+}
+
+/* --- The table --- */
+
+.tableCard {
+  overflow: hidden;
+}
+
+.table {
+  & thead th {
+    white-space: nowrap;
+    font-size: var(--mantine-font-size-xs);
+    font-weight: 500;
+    color: var(--hs-text-2);
+  }
+}
+
+.caption {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.rowHead {
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+[data-negative] {
+  color: var(--hs-danger-text);
+}
+
+.foot {
+  & th,
+  & td {
+    font-weight: 700;
+    border-top: 1px solid var(--hs-control-border);
+    background: var(--hs-surface-2);
+  }
+}
+
+/* --- On a phone: the total, then one card per row --- */
+
+.cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--mantine-spacing-sm);
+}
+
+.totalCard {
+  border-color: var(--hs-control-border);
+  background: var(--hs-surface-2);
+}
+
+.cardHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--mantine-spacing-sm);
+}
+
+.lead {
+  text-align: right;
+}
+
+.pairs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: rem(6px) var(--mantine-spacing-md);
+  margin: var(--mantine-spacing-sm) 0 0;
+}
+
+.pair {
+  & dt {
+    font-size: var(--mantine-font-size-xs);
+    color: var(--hs-text-2);
+  }
+
+  & dd {
+    margin: 0;
+  }
+}
