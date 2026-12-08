@@ -43,15 +43,17 @@ import { addLines, expand, type QueueLine, totalLabels } from './queue';
 interface LabelsScreenProps {
   /** Printed on each label when the size includes "Shop name". */
   shopName: string;
+  /** Labels to start with, e.g. one per piece of a purchase, and where they came from. */
+  start?: { lines: QueueLine[]; from: string };
 }
 
 /**
  * Price tags with a barcode: choose variants, set how many of each, pick the label size, print.
  * Everything here works offline except finding products; sizes are saved on this device.
  */
-export function LabelsScreen({ shopName }: LabelsScreenProps) {
+export function LabelsScreen({ shopName, start }: LabelsScreenProps) {
   const { t } = useTranslation();
-  const [queue, setQueue] = useState<QueueLine[]>([]);
+  const [queue, setQueue] = useState<QueueLine[]>(start?.lines ?? []);
   const [editing, setEditing] = useState<{ preset: LabelPreset; isNew: boolean } | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const { all, selected } = usePresets();
@@ -82,6 +84,11 @@ export function LabelsScreen({ shopName }: LabelsScreenProps) {
   return (
     <>
       <PageHeader title={t('labels.title')} />
+      {start && (
+        <Text c={hs('text2')} mt="-sm" mb="md">
+          {t('labels.from', { from: start.from })}
+        </Text>
+      )}
       <Grid gap="lg">
         <Grid.Col span={{ base: 12, xl: 7 }}>
           <ItemPicker
