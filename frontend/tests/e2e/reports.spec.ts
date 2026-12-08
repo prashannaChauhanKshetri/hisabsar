@@ -202,3 +202,20 @@ test('reports: slow movers over 90 days, and the stock value', async ({ page }) 
     /^femina-stock-value-\d{4}-\d{2}-\d{2}\.xlsx$/,
   );
 });
+
+test('reports: purchases by supplier over the fiscal year', async ({ page }) => {
+  await logIn(page, '/reports');
+  await chooseReport(page, 'Purchases by supplier');
+  await expect(page).toHaveURL(/report=purchases/);
+  await choosePeriod(page, 'This fiscal year');
+  await expect(
+    page.getByText(/A purchase counts on the date of the supplier’s bill/),
+  ).toBeVisible();
+  await page.mouse.move(0, 0);
+  await screenshot(page, 'reports-purchases');
+  await expectNoSeriousA11yIssues(page);
+  if (isTouch()) expect(await controlsBelowTouchSize(page)).toEqual([]);
+  const download = page.waitForEvent('download');
+  await page.getByRole('link', { name: 'Download Purchases by supplier as an Excel file' }).click();
+  expect((await download).suggestedFilename()).toMatch(/^femina-purchases-\d{4}-.*\.xlsx$/);
+});

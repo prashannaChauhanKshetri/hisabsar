@@ -6,6 +6,7 @@ import {
   IconLock,
   IconPackages,
   IconShirt,
+  IconTruckDelivery,
 } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 
@@ -19,6 +20,7 @@ import { usePreferences } from '@/lib/preferences';
 
 import { ItemsSold } from './ItemsSold';
 import { PaymentMethods } from './PaymentMethods';
+import { PurchasesBySupplier } from './PurchasesBySupplier';
 import { defaultBy, PRESETS, periodProblem, presetDays } from './periods';
 import {
   GROUPS,
@@ -50,6 +52,11 @@ const REPORT_INFO = {
     icon: IconPackages,
     name: 'reports.stockValue',
     help: 'reports.stockValueHelp',
+  },
+  purchases: {
+    icon: IconTruckDelivery,
+    name: 'reports.purchases',
+    help: 'reports.purchasesHelp',
   },
 } as const satisfies Record<ReportKey, { icon: typeof IconChartBar; name: string; help: string }>;
 
@@ -93,8 +100,10 @@ function Reports({ canSeeCost, shopName, search, onSearch }: Omit<ReportsScreenP
   const { calendarDisplay, language, nepaliDigits } = usePreferences();
   const calendar = calendarDisplay === 'ad' ? 'ad' : 'bs';
   const now = new Date();
-  // Stock value is all cost prices: not listed for those who may not see them.
-  const reports = REPORTS.filter((key) => key !== 'stock-value' || canSeeCost);
+  // Stock value and purchases are cost prices: not listed for those who may not see them.
+  const reports = REPORTS.filter(
+    (key) => (key !== 'stock-value' && key !== 'purchases') || canSeeCost,
+  );
   const report = search.report && reports.includes(search.report) ? search.report : 'sales-summary';
   const preset = search.period ?? 'month';
   const today = presetDays('today', now, calendar);
@@ -275,6 +284,7 @@ function Reports({ canSeeCost, shopName, search, onSearch }: Omit<ReportsScreenP
           {report === 'payments' && <PaymentMethods {...props} />}
           {report === 'slow-movers' && <SlowMovers {...props} />}
           {report === 'stock-value' && <StockValue {...props} />}
+          {report === 'purchases' && <PurchasesBySupplier {...props} />}
         </section>
       </div>
     </>

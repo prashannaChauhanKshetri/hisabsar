@@ -8,6 +8,7 @@ export const REPORTS = [
   'payments',
   'slow-movers',
   'stock-value',
+  'purchases',
 ] as const;
 export type ReportKey = (typeof REPORTS)[number];
 
