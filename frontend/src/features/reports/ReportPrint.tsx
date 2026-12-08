@@ -51,7 +51,10 @@ export function ReportPrint<Row>({
         <tbody>
           {view.rows.map((row) => (
             <tr key={view.rowKey(row)}>
-              <td>{view.rowLabel(row)}</td>
+              <td>
+                {view.rowLabel(row)}
+                {view.rowDetail && <div className={classes.detail}>{view.rowDetail(row)}</div>}
+              </td>
               {view.columns.map((c) => (
                 <td key={c.key} className={classes.num}>
                   {figure(c.kind, c.value(row))}

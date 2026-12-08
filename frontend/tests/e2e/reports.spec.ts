@@ -10,9 +10,9 @@ import {
 
 const isTouch = () => ['phone', 'tablet-touch'].includes(test.info().project.name);
 
-/** The list beside the report from the tablet up; a select on a phone. */
+/** The list beside the report on a laptop (80em and up); a select on a tablet or a phone. */
 async function chooseReport(page: Page, name: string) {
-  if (isPhone()) {
+  if ((page.viewportSize()?.width ?? 0) < 1280) {
     await page.getByRole('combobox', { name: 'Report' }).click();
     await page.getByRole('option', { name }).click();
   } else {
@@ -89,4 +89,28 @@ test('reports: payment methods, and a period that cannot be shown', async ({ pag
   await page.goto('/reports?report=payments&period=custom&from=2026-12-08&to=2026-12-01');
   await expect(page.getByRole('alert')).toHaveText('The first day comes after the last day.');
   await expect(page.getByRole('button', { name: /as an Excel file$/ })).toBeDisabled();
+});
+
+test('reports: items sold by design, then by size', async ({ page }) => {
+  await logIn(page, '/reports');
+  await chooseReport(page, 'Items sold');
+  await expect(page).toHaveURL(/report=items/);
+  // Each design names its code and what sold of each size and colour.
+  await expect(page.getByText(/Pieces brought back come off the period/)).toBeVisible();
+  await expect(page.getByText(/ — /).first()).toBeVisible();
+  await page.mouse.move(0, 0);
+  await screenshot(page, 'reports-items');
+  await expectNoSeriousA11yIssues(page);
+  if (isTouch()) expect(await controlsBelowTouchSize(page)).toEqual([]);
+
+  await page
+    .locator('label')
+    .filter({ hasText: /^Size$/ })
+    .click();
+  await expect(page).toHaveURL(/group=size/);
+  const size = isPhone()
+    ? page.getByRole('listitem').filter({ hasText: /^M/ }).first()
+    : page.getByRole('rowheader', { name: 'M', exact: true });
+  await expect(size).toBeVisible();
+  await screenshot(page, 'reports-items-by-size');
 });

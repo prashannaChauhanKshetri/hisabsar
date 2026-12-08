@@ -5,13 +5,13 @@ import { useTranslation } from 'react-i18next';
 
 import { hs } from '@/app/tokens';
 
-import { useFigure } from './figures';
+import { type FigureKind, useFigure } from './figures';
 import classes from './reports.module.css';
 
 export interface ReportColumn<Row> {
   key: string;
   label: string;
-  kind: 'money' | 'count';
+  kind: FigureKind;
   value: (row: Row) => number;
   /** The one figure a phone shows large on each card. */
   lead?: boolean;
@@ -28,6 +28,10 @@ interface ReportTableProps<Row> {
   total: Row;
   rowKey: (row: Row) => string;
   rowLabel: (row: Row) => string;
+  /** Under the name, smaller: a design's code and its sizes and colours. */
+  rowDetail?: ((row: Row) => string) | undefined;
+  /** Rows over time: a phone shows the latest first. */
+  latestFirst?: boolean | undefined;
 }
 
 /**
@@ -52,6 +56,7 @@ function Wide<Row>({
   total,
   rowKey,
   rowLabel,
+  rowDetail,
 }: ReportTableProps<Row>) {
   const { t } = useTranslation();
   const figure = useFigure();
@@ -78,6 +83,11 @@ function Wide<Row>({
               <Table.Tr key={rowKey(row)}>
                 <Table.Th scope="row" className={classes.rowHead}>
                   {rowLabel(row)}
+                  {rowDetail && (
+                    <Text size="xs" c={hs('text2')} className={classes.rowDetail}>
+                      {rowDetail(row)}
+                    </Text>
+                  )}
                 </Table.Th>
                 {columns.map((c) => (
                   <Table.Td
@@ -113,30 +123,43 @@ function Wide<Row>({
   );
 }
 
-function Cards<Row>({ caption, columns, rows, total, rowKey, rowLabel }: ReportTableProps<Row>) {
+function Cards<Row>({
+  caption,
+  columns,
+  rows,
+  total,
+  rowKey,
+  rowLabel,
+  rowDetail,
+  latestFirst,
+}: ReportTableProps<Row>) {
   const { t } = useTranslation();
   const lead = columns.find((c) => c.lead) ?? columns[0];
   const rest = columns.filter((c) => c !== lead);
-  const card = (key: string, label: string, row: Row, isTotal = false) => (
+  const card = (key: string, label: string, detail: string, row: Row, isTotal = false) => (
     <Card component="li" key={key} padding="md" className={isTotal ? classes.totalCard : undefined}>
-      <RowFigures label={label} row={row} lead={lead} rest={rest} />
+      <RowFigures label={label} detail={detail} row={row} lead={lead} rest={rest} />
     </Card>
   );
   return (
     <ul className={classes.cards} aria-label={caption}>
-      {card('total', t('reports.total'), total, true)}
-      {[...rows].reverse().map((row) => card(rowKey(row), rowLabel(row), row))}
+      {card('total', t('reports.total'), '', total, true)}
+      {(latestFirst ? [...rows].reverse() : rows).map((row) =>
+        card(rowKey(row), rowLabel(row), rowDetail?.(row) ?? '', row),
+      )}
     </ul>
   );
 }
 
 function RowFigures<Row>({
   label,
+  detail,
   row,
   lead,
   rest,
 }: {
   label: string;
+  detail: string;
   row: Row;
   lead: ReportColumn<Row> | undefined;
   rest: ReportColumn<Row>[];
@@ -145,7 +168,14 @@ function RowFigures<Row>({
   return (
     <>
       <div className={classes.cardHead}>
-        <Text fw={600}>{label}</Text>
+        <div>
+          <Text fw={600}>{label}</Text>
+          {detail && (
+            <Text size="xs" c={hs('text2')}>
+              {detail}
+            </Text>
+          )}
+        </div>
         {lead && (
           <div className={classes.lead}>
             <Text size="xs" c={hs('text2')}>

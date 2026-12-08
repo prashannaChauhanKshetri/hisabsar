@@ -22,6 +22,7 @@ export function PaymentMethods({
   valid,
   problem,
   controls,
+  rowsControl,
   shopName,
   periodText,
 }: ReportProps) {
@@ -40,6 +41,7 @@ export function PaymentMethods({
         total: data.total,
         rowKey: (r) => r.firstDay,
         rowLabel: labels.full,
+        latestFirst: true,
         note: t('reports.paymentsNote'),
         empty:
           data.total.cashNpr + data.total.qrNpr + data.total.creditNpr === 0 &&
@@ -64,7 +66,12 @@ export function PaymentMethods({
   return (
     <ReportFrame
       title={t('reports.payments')}
-      controls={controls}
+      controls={
+        <>
+          {controls}
+          {rowsControl}
+        </>
+      }
       query={query}
       view={view}
       excelHref={

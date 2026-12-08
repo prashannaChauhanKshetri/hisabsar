@@ -27,6 +27,9 @@ export interface ReportView<Row> {
   total: Row;
   rowKey: (row: Row) => string;
   rowLabel: (row: Row) => string;
+  rowDetail?: ((row: Row) => string) | undefined;
+  /** Rows over time: a phone shows the latest first. */
+  latestFirst?: boolean | undefined;
   /** How the figures are counted, under the table. */
   note: string;
   /** Nothing happened in the period: an empty state instead of a table of zeros. */

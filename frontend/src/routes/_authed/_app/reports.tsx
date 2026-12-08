@@ -2,7 +2,13 @@ import { createFileRoute } from '@tanstack/react-router';
 
 import { hasPermission, useSession } from '@/features/auth/session';
 import { type By, type Preset, PRESETS } from '@/features/reports/periods';
-import { REPORTS, type ReportKey, type ReportSearch } from '@/features/reports/reports';
+import {
+  type Group,
+  GROUPS,
+  REPORTS,
+  type ReportKey,
+  type ReportSearch,
+} from '@/features/reports/reports';
 import { ReportsScreen } from '@/features/reports/ReportsScreen';
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -22,6 +28,7 @@ export const Route = createFileRoute('/_authed/_app/reports')({
       from: day(search.from),
       to: day(search.to),
       by: pick<By>(search.by, ['day', 'month']),
+      group: pick<Group>(search.group, GROUPS),
     };
     // Only what is set, so the address stays short.
     return Object.fromEntries(Object.entries(found).filter(([, value]) => value !== undefined));

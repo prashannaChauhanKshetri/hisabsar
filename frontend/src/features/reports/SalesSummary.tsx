@@ -22,6 +22,7 @@ export function SalesSummary({
   valid,
   problem,
   controls,
+  rowsControl,
   shopName,
   periodText,
 }: ReportProps) {
@@ -43,6 +44,7 @@ export function SalesSummary({
         total: data.total,
         rowKey: (r) => r.firstDay,
         rowLabel: labels.full,
+        latestFirst: true,
         note: t('reports.salesNote'),
         empty: data.total.salesNpr === 0 && data.total.givenBackNpr === 0,
         columns: [
@@ -132,7 +134,12 @@ export function SalesSummary({
   return (
     <ReportFrame
       title={title}
-      controls={controls}
+      controls={
+        <>
+          {controls}
+          {rowsControl}
+        </>
+      }
       query={query}
       view={view}
       chart={chart}

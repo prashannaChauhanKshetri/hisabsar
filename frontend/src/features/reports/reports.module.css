@@ -3,13 +3,13 @@
   display: grid;
   gap: var(--mantine-spacing-lg);
 
-  @mixin larger-than $mantine-breakpoint-md {
+  @mixin larger-than $mantine-breakpoint-xl {
     grid-template-columns: rem(220px) minmax(0, 1fr);
     align-items: start;
   }
 }
 
-/* Below the tablet's width a select chooses the report instead. */
+/* Below a laptop's width a select chooses the report instead, so the table has the room. */
 .nav {
   list-style: none;
   margin: 0;
@@ -17,7 +17,7 @@
   display: none;
   gap: rem(2px);
 
-  @mixin larger-than $mantine-breakpoint-md {
+  @mixin larger-than $mantine-breakpoint-xl {
     display: grid;
   }
 }
@@ -43,11 +43,19 @@
 
 /* On a phone every control takes the whole width, the two buttons share a row. */
 .preset,
-.rows {
+.rows,
+.group {
   flex: 1 1 100%;
 
   @mixin larger-than $mantine-breakpoint-sm {
     flex: 0 1 rem(200px);
+  }
+}
+
+.rows,
+.group {
+  @mixin larger-than $mantine-breakpoint-sm {
+    flex: 0 0 auto;
   }
 }
 
@@ -70,10 +78,10 @@
   }
 }
 
-/* Below the tablet's width the select above already names the report: the heading is for screen
+/* Below a laptop's width the select above already names the report: the heading is for screen
    readers only there. */
 .reportTitle {
-  @mixin smaller-than $mantine-breakpoint-md {
+  @mixin smaller-than $mantine-breakpoint-xl {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -125,6 +133,17 @@
 .rowHead {
   font-weight: 400;
   white-space: nowrap;
+
+  /* A design's name wraps beside its detail; a day or a month stays on one line. */
+  &:has(.rowDetail) {
+    min-width: 12rem;
+    white-space: normal;
+  }
+}
+
+.rowDetail {
+  max-width: 28rem;
+  white-space: normal;
 }
 
 .num {
@@ -186,5 +205,12 @@
 
   & dd {
     margin: 0;
+  }
+}
+
+/* The report select fills a phone; from the tablet up it is as wide as a period. */
+.reportSelect {
+  @mixin larger-than $mantine-breakpoint-sm {
+    max-width: rem(320px);
   }
 }

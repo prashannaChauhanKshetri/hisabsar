@@ -1,5 +1,5 @@
 import { Input, NavLink, SegmentedControl, Select, Stack, Text, Title } from '@mantine/core';
-import { IconChartBar, IconCoins, IconLock } from '@tabler/icons-react';
+import { IconChartBar, IconCoins, IconLock, IconShirt } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 
 import { hs } from '@/app/tokens';
@@ -9,9 +9,10 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { formatDate, noonInNepal } from '@/lib/calendar';
 import { usePreferences } from '@/lib/preferences';
 
+import { ItemsSold } from './ItemsSold';
 import { PaymentMethods } from './PaymentMethods';
 import { defaultBy, PRESETS, periodProblem, presetDays } from './periods';
-import { REPORTS, type ReportKey, type ReportProps, type ReportSearch } from './reports';
+import { GROUPS, REPORTS, type ReportKey, type ReportProps, type ReportSearch } from './reports';
 import classes from './reports.module.css';
 import { SalesSummary } from './SalesSummary';
 
@@ -21,6 +22,7 @@ const REPORT_INFO = {
     name: 'reports.salesSummary',
     help: 'reports.salesSummaryHelp',
   },
+  items: { icon: IconShirt, name: 'reports.items', help: 'reports.itemsHelp' },
   payments: { icon: IconCoins, name: 'reports.payments', help: 'reports.paymentsHelp' },
 } as const satisfies Record<ReportKey, { icon: typeof IconChartBar; name: string; help: string }>;
 
@@ -109,21 +111,38 @@ function Reports({ shopName, search, onSearch }: Omit<ReportsScreenProps, 'canVi
           />
         </>
       )}
-      <Input.Wrapper label={t('reports.rows')} className={classes.rows}>
-        <SegmentedControl
-          fullWidth
-          aria-label={t('reports.rows')}
-          data={[
-            { value: 'day', label: t('reports.byDay') },
-            { value: 'month', label: t('reports.byMonth') },
-          ]}
-          value={by}
-          onChange={(value) => {
-            onSearch({ ...search, by: value });
-          }}
-        />
-      </Input.Wrapper>
     </>
+  );
+
+  const rowsControl = (
+    <Input.Wrapper label={t('reports.rows')} className={classes.rows}>
+      <SegmentedControl
+        fullWidth
+        aria-label={t('reports.rows')}
+        data={[
+          { value: 'day', label: t('reports.byDay') },
+          { value: 'month', label: t('reports.byMonth') },
+        ]}
+        value={by}
+        onChange={(value) => {
+          onSearch({ ...search, by: value });
+        }}
+      />
+    </Input.Wrapper>
+  );
+  const group = search.group ?? 'product';
+  const groupControl = (
+    <Input.Wrapper label={t('reports.groupBy')} className={classes.group}>
+      <SegmentedControl
+        fullWidth
+        aria-label={t('reports.groupBy')}
+        data={GROUPS.map((value) => ({ value, label: t(`reports.group_${value}`) }))}
+        value={group}
+        onChange={(value) => {
+          onSearch({ ...search, group: value });
+        }}
+      />
+    </Input.Wrapper>
   );
 
   const props: ReportProps = {
@@ -132,6 +151,9 @@ function Reports({ shopName, search, onSearch }: Omit<ReportsScreenProps, 'canVi
     valid: problem === null,
     problem: problem && t(`reports.period_${problem}`),
     controls,
+    rowsControl,
+    group,
+    groupControl,
     shopName,
     periodText,
   };
@@ -146,7 +168,8 @@ function Reports({ shopName, search, onSearch }: Omit<ReportsScreenProps, 'canVi
       <div className={classes.layout}>
         <nav aria-label={t('reports.report')}>
           <Select
-            hiddenFrom="md"
+            hiddenFrom="xl"
+            className={classes.reportSelect}
             label={t('reports.report')}
             allowDeselect={false}
             data={REPORTS.map((key) => ({ value: key, label: t(REPORT_INFO[key].name) }))}
@@ -186,7 +209,9 @@ function Reports({ shopName, search, onSearch }: Omit<ReportsScreenProps, 'canVi
               {t(info.help)}
             </Text>
           </Stack>
-          {report === 'sales-summary' ? <SalesSummary {...props} /> : <PaymentMethods {...props} />}
+          {report === 'sales-summary' && <SalesSummary {...props} />}
+          {report === 'items' && <ItemsSold {...props} />}
+          {report === 'payments' && <PaymentMethods {...props} />}
         </section>
       </div>
     </>
