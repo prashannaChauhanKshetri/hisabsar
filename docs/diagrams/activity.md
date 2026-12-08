@@ -4,7 +4,7 @@
 The step-by-step flow of the main tasks, with decisions (diamonds) and outcomes.
 - **Built:** login, checkout, return/exchange, day close, import, stock corrections and counts,
   buying from a supplier, and offline sync.
-- **Planned:** udhaaro (2D) and the cash book (2F), following plan §8.
+- **Planned:** credit (2D) and the cash book (2F), following plan §8.
 
 ## Why it matters
 These flows hold the shop's money rules:

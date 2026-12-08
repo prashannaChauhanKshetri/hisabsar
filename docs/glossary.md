@@ -6,7 +6,7 @@ The Nepali column is the UI wording and **needs sign-off by a native speaker** b
 | Term (code / English UI) | Nepali UI (draft) | Meaning |
 | --- | --- | --- |
 | Bill | बिल | The sales record printed for the customer. Never "invoice" or "receipt" in the UI. Printed "This is not a tax invoice". |
-| Udhaaro (credit) | उधारो | Goods given now, paid later by a known customer. Tracked in the customer ledger. |
+| Credit | उधारो (udhaaro) | Goods given now, paid later by a known customer. Tracked in the customer ledger. The English screens say **Credit**, never "udhaaro" (owner, 2026-12-08); the Nepali screens say उधारो. |
 | Day close | दिन बन्द | End-of-shift cash count: expected vs counted cash, QR total check, variance with reason. |
 | Register | काउन्टर | One paired counter device that bills (`R1`). Each register has its own bill sequence. |
 | Outlet | पसल | A physical shop of a tenant. One per tenant for now. |

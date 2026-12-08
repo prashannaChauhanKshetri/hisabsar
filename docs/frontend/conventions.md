@@ -19,7 +19,7 @@ possible, rather than living in one developer's head.
   without `Npr` that holds money is a bug.
 - Dates crossing an API boundary are ISO 8601 UTC strings. In code they are `Date` or a typed BS date
   object, never a formatted string.
-- Business words come from `docs/glossary.md`: `bill` (not invoice/receipt), `udhaaro`, `register`.
+- Business words come from `docs/glossary.md`: `bill` (not invoice/receipt), `credit` (उधारो in Nepali), `register`.
 
 ### Comments
 

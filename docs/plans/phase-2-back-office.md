@@ -1,6 +1,6 @@
 # Phase 2 — Back office
 
-Status: **approved** (owner, 2026-12-08). 2A, 2B and 2C built; 2D next (details asked when it starts).
+Status: **approved** (owner, 2026-12-08). 2A, 2B and 2C built; 2D designed (§6), waiting for approval.
 
 The owner asked to build every screen before testing by hand and before going online (0c waits).
 After Phase 1 these menu items still show "comes in phase 2": **Home, Stock, Purchases, Customers,
@@ -12,12 +12,12 @@ Suppliers, Reports**. (Online catalog stays in Phase 4.) Plan §2.1, §12.7.7–
 
 | # | Milestone | Contents |
 | --- | --- | --- |
-| 2A | **Home (owner's dashboard)** | KPI cards: today's sales (hero), cash vs QR, bills, average bill (an udhaaro card comes with 2D: Q1). Sales trend (last 7 / 30 days, BS dates), best sellers with size and colour, low stock, recent bills. BS date range filter. Works on the phone. A `reports` app with selectors only (reads); refunds and cancels are subtracted, so Home agrees with Day close and Bills. |
+| 2A | **Home (owner's dashboard)** | KPI cards: today's sales (hero), cash vs QR, bills, average bill (a Credit figure comes with 2D: Q1). Sales trend (last 7 / 30 days, BS dates), best sellers with size and colour, low stock, recent bills. BS date range filter. Works on the phone. A `reports` app with selectors only (reads); refunds and cancels are subtracted, so Home agrees with Day close and Bills. |
 | 2B | **Stock** | Stock list (search, category, low / out / negative filters), a variant's movement ledger (opening, sales, returns, purchases, adjustments, running balance), adjustment with a reason (damaged, lost, found), **stock count by scanning** (count a shelf, see differences, post corrections). Append-only: corrections are new movements. |
 | 2C | **Suppliers and purchases** | Suppliers (name, phone, address, PAN) with a **balance owed** (Q2). Purchase entry: supplier, bill no. and date, lines by scan or search, qty and cost; saving posts `PURCHASE` stock movements and sets the latest cost (Q3). Each purchase is **paid, part paid or on credit**; **Pay supplier** later; supplier ledger (statement). Print labels from a purchase (reuses 1B). Design: §5. |
-| 2D | **Customers and udhaaro** | Customers (name, phone); **udhaaro** (Q1): a bill fully or partly unpaid on a named customer, from Sell (offline too); **Receive payment**; customer ledger (statement) and balance; purchase history; an udhaaro card on Home. Cash received counts in the drawer, shown apart at Day close (Q8). Details asked when 2D starts. |
+| 2D | **Customers and credit** | Customers (name, phone); **credit** (Q1): a bill fully or partly unpaid on a named customer, from Sell (offline too); **Receive payment**; customer ledger (statement) and balance; purchase history; a Credit figure on Home. Cash received counts in the drawer, shown apart at Day close (Q8). Details asked when 2D starts. |
 | 2E | **Reports** | Sales summary by day / month (BS), by product, size, colour, category; by payment method; slow movers (30 / 60 / 90 days); stock value at cost; purchases by supplier. Each exports to Excel (.xlsx). |
-| 2F | **Cash book** | Every cash movement across days (bills in cash, refunds, udhaaro received, cash in/out, expenses) with a running balance; expenses list by category. Supplier payments are listed apart: they never touch the drawer (Q4, Q9). |
+| 2F | **Cash book** | Every cash movement across days (bills in cash, refunds, credit received, cash in/out, expenses) with a running balance; expenses list by category. Supplier payments are listed apart: they never touch the drawer (Q4, Q9). |
 
 Order: 2A → 2B → 2C → 2D → 2E → 2F. Each milestone ends with
 `make sample` updated so the screen can be tried by hand with kurtha-only data.
@@ -26,15 +26,19 @@ Order: 2A → 2B → 2C → 2D → 2E → 2F. Each milestone ends with
 
 | # | Question | Decision |
 | --- | --- | --- |
-| Q1 | Customers and udhaaro | **Udhaaro: yes** (owner, 2026-12-08, changed from "customers only" the same day). Built in 2D. |
+| Q1 | Customers and credit | **Credit: yes** (owner, 2026-12-08, changed from "customers only" the same day). Built in 2D. |
 | Q2 | Buying from suppliers on credit | **Yes: paid, part paid or on credit** (owner, 2026-12-08, changed from "always paid" the same day). Supplier ledger and *Pay supplier*, built in 2C. |
 | Q3 | Cost when a design is bought again at a different cost | **Latest cost replaces** the variant's cost (owner, 2026-12-08). |
 | Q4 | Paying for a purchase from the counter's drawer | **No: purchases are kept apart from the drawer** (owner, 2026-12-08). A purchase never changes Day close; if notes did leave the drawer, the owner records a cash out on Cash by hand. |
 | Q5 | Supplier VAT in the cost price | **Not in the cost by default**: the owner's auditor handles VAT (owner, 2026-12-08). A shop setting can include it (§5.3). |
 | Q6 | Bill discount and transport on a purchase | **Neither** (owner, 2026-12-08): the cost per piece is the supplier line's rate. |
 | Q7 | A purchase entered wrongly | **Cancel the whole purchase and enter it again** (owner, 2026-12-08). Cancelling takes its pieces back out; the purchase stays, marked cancelled. |
-| Q8 | Udhaaro paid back in cash at the counter | **Goes into the drawer, shown as udhaaro** (owner, 2026-12-08): Day close expects it, on its own line "Udhaaro received", apart from sales. QR or bank payments do not touch the drawer. |
+| Q8 | Credit paid back in cash at the counter | **Goes into the drawer, shown as credit** (owner, 2026-12-08): Day close expects it, on its own line "Credit received", apart from sales. QR or bank payments do not touch the drawer. |
 | Q9 | Paying a supplier's dues in cash | **Kept apart from the drawer, like Q4** (owner, 2026-12-08). |
+| Q10 | Credit limit per customer | **No limits** (owner, 2026-12-08). Hisabsar only shows what each customer owes. |
+| Q11 | Old balances from the paper khata | **Start fresh** (owner, 2026-12-08): only credit given in Hisabsar. No opening balances, no import. |
+| Q12 | Returning items from a bill given on credit | **Comes off what they owe first** (owner, 2026-12-08); cash or QR goes back only for the part paid beyond that. |
+| Q13 | When credit is overdue | **After 30 days** (owner, 2026-12-08), changeable in shop settings. |
 
 ## 3. Rules kept
 
@@ -62,7 +66,7 @@ light, dark, touch, phone, `en` + `ne`, BS dates, with loading / empty / error s
   comparison label.
 - Cash and QR are two written figures with shares, not a two-colour bar: the brand teal and maroon
   fail the colour-blind separation check as a pair.
-- The menu item is now "Customers" (no udhaaro, Q1 at the time; it becomes "Customers & Udhaaro" in 2D).
+- The menu item is now "Customers" (no credit, Q1 at the time; it becomes "Customers & Credit" in 2D).
 - `make sample`: three weeks of bills, the catalogue added 45 days ago, two designs never sold.
 - Tests: 13 API tests (figures, cancels and returns, the period before, checks, cross-shop,
   permission, cost hidden, query count), 7 unit tests, Playwright on 5 devices with screenshots.
@@ -220,3 +224,84 @@ month, some on credit, one cancelled. Diagrams (ER,
 class, DFD, activity, state "Purchase") and a how-it-works page. Plan size: about 4 branches' worth, so 2C is built in
 steps (suppliers → purchases → ledger and pay → screens polish), each tested and committed.
 
+## 6. 2D Customers and credit: design (for approval)
+
+### 6.1 What the owner does
+
+- **At the counter (Sell), online or offline:** tap *Customer*, search by name or phone, or add one
+  (name and phone). The chip shows what they owe. Pay with **Credit** for all of the bill, or
+  **split** with cash or QR (e.g. NPR 2,000 cash, NPR 3,500 credit). The bill prints the customer's
+  name and the credit amount. Any bill can name a customer, credit or not, so their purchase
+  history builds up.
+- **When they pay back:** *Receive payment*, from the customer's page or at the counter (Cash →
+  Receive credit payment). Cash goes into that counter's drawer and Day close shows it on its own line,
+  **Credit received** (Q8). QR is added to the QR check at Day close, also on its own line. Bank
+  never touches the drawer.
+- **Customers:** a list, owed most first: *Owes NPR …*, **overdue** in red (part of it older than 30
+  days, Q13), or *Settled*. Show *Owes*, *Overdue*, *All*; search by name or phone.
+- **A customer's page:** phone, address, note; owed and overdue; the **statement** (every credit
+  bill, return, cancel and payment, with Owed after on each line, like the supplier's); their
+  bills; Receive payment; Reverse a payment entered wrongly; **Print statement** (A4, to hand over).
+- **Home:** a *Credit* figure: owed in total, overdue, received today.
+
+### 6.2 Data (`apps/parties`, plan §7)
+
+- `Customer`: name, phone (unique in the shop), address, note, is_active, `balance_npr` (kept in step
+  with the ledger, as for suppliers), `updated_at` so it syncs to the counter.
+- `CustomerLedgerEntry` (append-only): kind `CREDIT` (a bill's credit part), `RETURN` (Q12),
+  `BILL_CANCELLED`, `PAYMENT`, `PAYMENT_REVERSED`; `amount_npr` (+ owes more, − owes less),
+  `balance_after_npr`, links to the sale, return or payment.
+- `CustomerPayment`: `client_uuid`, customer, amount, method CASH / QR / BANK, received at, the counter's
+  open day for cash, note; reversed at / by / reason.
+- `Sale.customer` (nullable) and a new payment method **`CREDIT`** ("Credit"). Both migrations only
+  add columns and a choice, so they are backwards-compatible.
+- **Overdue** without per-bill bookkeeping: payments clear the oldest credit first, so
+  overdue = what they owe − credit given in the last 30 days (never below 0).
+
+### 6.3 Offline
+
+- Customers come to the counter with the catalog (`/sync/pull`), with the balance the server last
+  knew. A customer added at the counter while offline is made on the device with its own ID and
+  pushed before the bill that names it, through the same outbox, in order.
+- No limit to check (Q10), so credit never blocks a bill. The owed amount on the chip is "as last
+  synced" plus this device's own unsent bills; the server's ledger is the truth.
+- Receiving cash at the counter goes through the cash outbox like cash in / out, so it works offline.
+
+### 6.4 Rules I propose (please confirm)
+
+- **A customer needs a name and a phone number** (unique in the shop): the phone is how the counter
+  finds them and how a reminder will reach them later. Address and note are optional.
+- **Credit needs a named customer**; the rest of the bill can be cash or QR (split).
+- **A return from a credit bill** (Q12) comes off what they owe, up to that bill's credit not
+  already taken off and never below 0; the rest goes back as cash or QR, as now.
+- **Cancelling a credit bill** takes its credit off the ledger (`BILL_CANCELLED`). If they had
+  already paid it, they are **paid ahead** (shown as "Paid ahead NPR …"), used by their next credit,
+  as for suppliers.
+- **Receiving more than is owed is refused.**
+- **Reversing a payment received:** while its day is open, a cash payment also comes off the day's
+  expected cash; after the day is closed, the closed day stays as it was (closed days never change)
+  and the reversal shows on the statement only.
+- **Who:** new codes `customers.manage` (add, edit), `sales.credit` (give credit),
+  `payments.receive` (receive, reverse); statements need `ledgers.view`. Owner has all.
+
+### 6.5 API
+
+`GET|POST /customers`, `GET|PATCH /customers/{id}`, `GET /customers/{id}/ledger`,
+`GET /customers/{id}/bills`, `POST /customers/{id}/payments`,
+`POST /customers/{id}/payments/{pid}/reverse`; customers in `GET /sync/pull`; `POST /sync/push` takes
+new customers and bills with a customer and `CREDIT` payments; cash push takes *credit received*;
+Day close and Home summaries gain the credit lines. Each with `HasPerm`, a cross-tenant test and a
+query-count test.
+
+### 6.6 Done when
+
+Customers (list, page, statement, receive, reverse, print) and Sell (customer chip, Credit and Split
+with credit, offline) in light, dark, touch and phone, `en` + `ne`, BS dates; Day close and Home show
+credit; e2e: sell on credit offline, sync, see the balance, return one piece (owed goes down),
+receive the rest in cash, see it at Day close. `make sample`: six customers with Nepali names, credit
+over three weeks, one overdue, one return from a credit bill, payments in cash and QR. Diagrams,
+a how-it-works page, plan "As built".
+
+Built in steps, each tested and committed: (1) customers and ledger (backend); (2) credit on bills:
+sync, returns, cancels; (3) receiving payments and Day close; (4) Customers screens; (5) Sell;
+(6) Home card, sample, docs.

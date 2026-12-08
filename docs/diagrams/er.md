@@ -543,7 +543,7 @@ erDiagram
     PURCHASE ||--|{ PURCHASE_LINE : lines
     VARIANT ||--o{ PURCHASE_LINE : bought
 
-    CUSTOMER ||--o{ PARTY_LEDGER_ENTRY : "udhaaro ledger"
+    CUSTOMER ||--o{ PARTY_LEDGER_ENTRY : "credit ledger"
     SUPPLIER ||--o{ PARTY_LEDGER_ENTRY : "payables ledger"
 
     REGISTER ||--o{ CASH_SESSION : shifts

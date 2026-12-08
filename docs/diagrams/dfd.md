@@ -12,8 +12,8 @@ Where data comes from, which process handles it, and where it is stored.
 Level 0 is the whole system as one process; level 1 splits it into the main processes. Built: login,
 shops, the audit log, billing at the counter, sync, posting sales and the day close (Phase 1), and the
 owner's Home figures (2A), stock corrections and counts (2B), and suppliers and purchases (2C).
-Customers with udhaaro (2D), the full reports (2E) and the cash book (2F) are **planned** (plan §8).
-The owner chose to keep udhaaro and supplier credit (2026-12-08).
+Customers with credit (2D), the full reports (2E) and the cash book (2F) are **planned** (plan §8).
+The owner chose to keep customer credit and supplier credit (2026-12-08).
 
 ## Why it matters
 It shows the two rules that protect the shop's money:
@@ -34,7 +34,7 @@ flowchart LR
 
     Owner -- "login, products, prices, purchases, day close" --> System
     System -- "bills, stock, ledgers, reports" --> Owner
-    Customer -- "pays: cash / QR / udhaaro" --> System
+    Customer -- "pays: cash / QR / credit" --> System
     System -- "printed bill" --> Customer
     System -. "QR request (planned)" .-> Fonepay
     Fonepay -. "payment confirmation (planned)" .-> System

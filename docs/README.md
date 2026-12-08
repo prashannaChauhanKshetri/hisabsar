@@ -14,7 +14,7 @@ Every guide here follows the same four headings, so you always know where to loo
 | [`../README.md`](../README.md) | What is Hisabsar? How do I run it in 5 commands? |
 | [`running.md`](running.md) | How do I run everything, and how do I enter the Python `.venv`? |
 | [`HISABSAR_PLAN.md`](HISABSAR_PLAN.md) | What are we building, for whom, and in what order? (the product spec) |
-| [`glossary.md`](glossary.md) | What do Bill, Udhaaro, Day close, Register, BS, FY and NPR mean here? |
+| [`glossary.md`](glossary.md) | What do Bill, Credit, Day close, Register, BS, FY and NPR mean here? |
 | [`questions.md`](questions.md) | Which business questions are still open, and who must answer them? |
 
 ## Plans and decisions
