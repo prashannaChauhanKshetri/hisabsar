@@ -9,7 +9,6 @@ import {
   Stack,
   Text,
   TextInput,
-  UnstyledButton,
 } from '@mantine/core';
 import { useDebouncedValue, useHotkeys } from '@mantine/hooks';
 import {
@@ -133,7 +132,7 @@ function Stock({ canAdjust }: Pick<StockPermissions, 'canAdjust'>) {
           aria-label={t('stock.category')}
           data={(categories.data ?? []).map((c) => ({
             value: c.id,
-            label: localName(c, i18n.language),
+            label: localName({ name: c.name, nameNe: c.nameNe ?? '' }, i18n.language),
           }))}
           value={categoryId}
           onChange={setCategoryId}
@@ -280,7 +279,8 @@ function Summary({ summary, onBelow }: { summary: StockSummary | undefined; onBe
       {summary.below > 0 ? (
         <Card
           padding="lg"
-          component={UnstyledButton}
+          component="button"
+          type="button"
           className={classes.tileButton}
           onClick={onBelow}
         >
