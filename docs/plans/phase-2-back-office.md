@@ -483,3 +483,60 @@ process for reports, sequence for export, use case), a how-it-works page, plan "
 
 Built in steps, each tested and committed: (1) R1 and R3 with the period picker and Excel; (2) R2;
 (3) R4 and R5; (4) R6; (5) docs and diagrams.
+
+## 8. 2F Cash book: design (waiting for approval)
+
+Day close (1E) answers "is today's drawer right?". The **Cash book** answers "where did the cash go,
+day after day?": every counter-day in a row, what came in and went out of the drawer, what was
+counted, what left the drawer at close; the shop's expenses; and, apart, what was paid to
+suppliers (they never touch the drawer: Q4, Q9). Plan §2.1 (line 69), §7 cashbook, §12.7.9.
+
+### 8.1 What the owner does
+
+- **Cash & Day close** gets three tabs: **Today** (the screen as it is), **Cash book**, **Expenses**.
+  Same period picker as Reports (kept in the address), Excel (Ctrl+E) and Print (Ctrl+P) as Reports.
+- **Cash book:** one row per counter-day (BS date, counter), oldest at the top, the open day last:
+  opening float, cash on bills, cash given back, credit received in cash, cash in, cash out,
+  expenses from the drawer, **expected**, **counted**, **difference** (with its reason), and **left
+  the drawer at close** (counted, less the next day's opening float; Q19). Total row for the period.
+  A row opens the day: its cash steps in time order with a running "expected in the drawer", and a
+  link to that day's bills.
+- **Expenses:** every expense in the period, newest first: date, what for (Q18), amount, paid from
+  (drawer, or bank / QR / owner's pocket: Q20), note, who entered it. Totals by what for. **Add
+  expense** for one paid outside the drawer; one paid from the drawer stays on Today, as now.
+- **Paid to suppliers:** a section under the cash book listing supplier payments in the period (date,
+  supplier, method, amount), apart from the drawer, so the owner sees all money out in one place.
+- Phone: cards, as in Reports. Light and dark, `en` + `ne`, BS dates, loading / empty / offline.
+
+### 8.2 Data (`apps/cashbook`)
+
+- No change to `CashSession` or `CashMovement` (append-only, as built).
+- `Expense` (only if Q20 is yes): tenant, client_uuid, day (BS), amount_npr, paid_from (BANK, QR,
+  OWNER), what_for (Q18), note, reversed_at / reversed_by / reason. A drawer expense stays a
+  `CashMovement` of kind `EXPENSE`; Q18's group is added to it as a new nullable column.
+- A wrong expense is **reversed** with a reason (Q21), never edited or deleted; it stays listed,
+  struck through, and its amount comes off the totals.
+
+### 8.3 API
+
+`GET /cash/book?firstDay&lastDay` (counter-days and totals), `GET /cash/book/{dayId}` (its steps,
+running expected), `GET /expenses?firstDay&lastDay`, `POST /expenses` (Idempotency by
+`clientUuid`), `POST /expenses/{id}/reverse`, and `:export` for the book and the expenses. Viewing
+needs `cash.close_session` (those who close days); adding an expense outside the drawer needs it
+too. Cross-tenant, permission and query-count tests for each.
+
+### 8.4 Questions for the owner
+
+| # | Question | I propose |
+| --- | --- | --- |
+| Q18 | Group expenses? (C3 said no, for Day close; the plan's 2F says "by category") | **Yes, optional:** Rent, Electricity, Staff, Transport, Tea and snacks, Shop supplies, Other. Old expenses show as "Not grouped". |
+| Q19 | What happens to the cash left in the drawer at close? | **Owner takes or banks it; Hisabsar only shows it** ("left the drawer at close"), with no bank book. |
+| Q20 | Record expenses paid outside the drawer (rent by bank, a bill paid from the owner's pocket)? | **Yes**, on the Expenses tab; they never change Day close. |
+| Q21 | An expense entered wrongly | **Reverse it with a reason**, like supplier payments; enter it again if needed. |
+
+### 8.5 Done when
+
+Cash book and Expenses screens with Excel and print; a test builds two days with cash bills, a
+refund, credit received, cash in / out, a drawer expense and an outside expense, closes both, and
+checks every column against Day close; e2e on 5 devices; `make sample` has expenses of each kind;
+diagrams (DFD process 7, sequence, state for an expense), a how-it-works page, plan "As built".
