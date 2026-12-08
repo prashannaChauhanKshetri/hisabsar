@@ -1,5 +1,12 @@
 import { Input, NavLink, SegmentedControl, Select, Stack, Text, Title } from '@mantine/core';
-import { IconChartBar, IconCoins, IconLock, IconShirt } from '@tabler/icons-react';
+import {
+  IconChartBar,
+  IconCoins,
+  IconHourglass,
+  IconLock,
+  IconPackages,
+  IconShirt,
+} from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 
 import { hs } from '@/app/tokens';
@@ -7,14 +14,24 @@ import { DayInput } from '@/components/ui/DayInput';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { formatDate, noonInNepal } from '@/lib/calendar';
+import { toNepaliDigits } from '@/lib/digits';
 import { usePreferences } from '@/lib/preferences';
 
 import { ItemsSold } from './ItemsSold';
 import { PaymentMethods } from './PaymentMethods';
 import { defaultBy, PRESETS, periodProblem, presetDays } from './periods';
-import { GROUPS, REPORTS, type ReportKey, type ReportProps, type ReportSearch } from './reports';
+import {
+  GROUPS,
+  REPORTS,
+  type ReportKey,
+  type ReportProps,
+  type ReportSearch,
+  SLOW_DAYS,
+} from './reports';
 import classes from './reports.module.css';
 import { SalesSummary } from './SalesSummary';
+import { SlowMovers } from './SlowMovers';
+import { StockValue } from './StockValue';
 
 const REPORT_INFO = {
   'sales-summary': {
@@ -24,17 +41,35 @@ const REPORT_INFO = {
   },
   items: { icon: IconShirt, name: 'reports.items', help: 'reports.itemsHelp' },
   payments: { icon: IconCoins, name: 'reports.payments', help: 'reports.paymentsHelp' },
+  'slow-movers': {
+    icon: IconHourglass,
+    name: 'reports.slowMovers',
+    help: 'reports.slowMoversHelp',
+  },
+  'stock-value': {
+    icon: IconPackages,
+    name: 'reports.stockValue',
+    help: 'reports.stockValueHelp',
+  },
 } as const satisfies Record<ReportKey, { icon: typeof IconChartBar; name: string; help: string }>;
 
 interface ReportsScreenProps {
   canView: boolean;
+  /** Cost columns, and the stock value report. */
+  canSeeCost: boolean;
   shopName: string;
   search: ReportSearch;
   onSearch: (next: ReportSearch) => void;
 }
 
 /** Reports (2E): the figures behind Home, line by line, for a chosen period, to Excel or paper. */
-export function ReportsScreen({ canView, shopName, search, onSearch }: ReportsScreenProps) {
+export function ReportsScreen({
+  canView,
+  canSeeCost,
+  shopName,
+  search,
+  onSearch,
+}: ReportsScreenProps) {
   const { t } = useTranslation();
   if (!canView) {
     return (
@@ -48,15 +83,19 @@ export function ReportsScreen({ canView, shopName, search, onSearch }: ReportsSc
       </>
     );
   }
-  return <Reports shopName={shopName} search={search} onSearch={onSearch} />;
+  return (
+    <Reports canSeeCost={canSeeCost} shopName={shopName} search={search} onSearch={onSearch} />
+  );
 }
 
-function Reports({ shopName, search, onSearch }: Omit<ReportsScreenProps, 'canView'>) {
+function Reports({ canSeeCost, shopName, search, onSearch }: Omit<ReportsScreenProps, 'canView'>) {
   const { t } = useTranslation();
   const { calendarDisplay, language, nepaliDigits } = usePreferences();
   const calendar = calendarDisplay === 'ad' ? 'ad' : 'bs';
   const now = new Date();
-  const report = search.report ?? 'sales-summary';
+  // Stock value is all cost prices: not listed for those who may not see them.
+  const reports = REPORTS.filter((key) => key !== 'stock-value' || canSeeCost);
+  const report = search.report && reports.includes(search.report) ? search.report : 'sales-summary';
   const preset = search.period ?? 'month';
   const today = presetDays('today', now, calendar);
   const days =
@@ -145,6 +184,24 @@ function Reports({ shopName, search, onSearch }: Omit<ReportsScreenProps, 'canVi
     </Input.Wrapper>
   );
 
+  const slowDays = search.days ?? 30;
+  const slowDaysControl = (
+    <Input.Wrapper label={t('reports.notSoldFor')} className={classes.rows}>
+      <SegmentedControl
+        fullWidth
+        aria-label={t('reports.notSoldFor')}
+        data={SLOW_DAYS.map((value) => {
+          const label = t('reports.daysCount', { count: value });
+          return { value: String(value), label: nepaliDigits ? toNepaliDigits(label) : label };
+        })}
+        value={String(slowDays)}
+        onChange={(value) => {
+          onSearch({ ...search, days: SLOW_DAYS.find((d) => String(d) === value) });
+        }}
+      />
+    </Input.Wrapper>
+  );
+
   const props: ReportProps = {
     days,
     by,
@@ -154,8 +211,12 @@ function Reports({ shopName, search, onSearch }: Omit<ReportsScreenProps, 'canVi
     rowsControl,
     group,
     groupControl,
+    slowDays,
+    slowDaysControl,
+    canSeeCost,
     shopName,
     periodText,
+    todayText: day(today.firstDay),
   };
   const info = REPORT_INFO[report];
   const choose = (next: ReportKey) => {
@@ -172,14 +233,14 @@ function Reports({ shopName, search, onSearch }: Omit<ReportsScreenProps, 'canVi
             className={classes.reportSelect}
             label={t('reports.report')}
             allowDeselect={false}
-            data={REPORTS.map((key) => ({ value: key, label: t(REPORT_INFO[key].name) }))}
+            data={reports.map((key) => ({ value: key, label: t(REPORT_INFO[key].name) }))}
             value={report}
             onChange={(value) => {
               if (value) choose(value);
             }}
           />
           <ul className={classes.nav}>
-            {REPORTS.map((key) => {
+            {reports.map((key) => {
               const { icon: Icon, name } = REPORT_INFO[key];
               return (
                 <li key={key}>
@@ -212,6 +273,8 @@ function Reports({ shopName, search, onSearch }: Omit<ReportsScreenProps, 'canVi
           {report === 'sales-summary' && <SalesSummary {...props} />}
           {report === 'items' && <ItemsSold {...props} />}
           {report === 'payments' && <PaymentMethods {...props} />}
+          {report === 'slow-movers' && <SlowMovers {...props} />}
+          {report === 'stock-value' && <StockValue {...props} />}
         </section>
       </div>
     </>

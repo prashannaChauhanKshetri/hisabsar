@@ -187,7 +187,9 @@
 }
 
 .lead {
+  flex-shrink: 0;
   text-align: right;
+  white-space: nowrap;
 }
 
 .pairs {

@@ -3,16 +3,13 @@ import { useTranslation } from 'react-i18next';
 import { getReportsItemsExportUrl, useReportsItems } from '@/api/hisabsar';
 import type { ItemsRow } from '@/api/model';
 import { API_BASE } from '@/lib/api-client';
-import { toNepaliDigits } from '@/lib/digits';
 import { localName } from '@/lib/local-name';
 import { usePreferences } from '@/lib/preferences';
 
+import { designText, usePartsText } from './parts';
 import type { ReportColumn } from './ReportTable';
 import { ReportFrame, type ReportView } from './ReportFrame';
 import type { ReportProps } from './reports';
-
-/** How many sizes and colours a design's row names before "+3 more". */
-const PARTS_SHOWN = 4;
 
 /** R2: pieces and net sales per design, size, colour or category, most sales first. */
 export function ItemsSold({
@@ -26,8 +23,8 @@ export function ItemsSold({
   periodText,
 }: ReportProps) {
   const { t, i18n } = useTranslation();
-  const { calendarDisplay, nepaliDigits } = usePreferences();
-  const digits = (text: string) => (nepaliDigits ? toNepaliDigits(text) : text);
+  const { calendarDisplay } = usePreferences();
+  const partsText = usePartsText();
   const query = useReportsItems(
     { ...days, group },
     // The last figures stay while the next period loads, but not another grouping's rows.
@@ -49,16 +46,10 @@ export function ItemsSold({
     category: t('reports.noCategory'),
   }[group];
   const name = (r: ItemsRow) => (r.name ? localName(r, i18n.language) : none);
-  const detail = (r: ItemsRow) => {
-    const parts = r.parts
-      .slice(0, PARTS_SHOWN)
-      .map((p) => digits([p.size, p.colour, String(p.qty)].filter(Boolean).join(' ')));
-    const more = r.parts.length - PARTS_SHOWN;
-    if (more > 0) parts.push(digits(t('reports.morePieces', { count: more })));
-    return [[r.code, r.category].filter(Boolean).join(' · '), parts.join(', ')]
+  const detail = (r: ItemsRow) =>
+    [designText(r.code, r.category), partsText(r.parts.map((p) => ({ ...p, count: p.qty })))]
       .filter(Boolean)
       .join(' — ');
-  };
 
   const data = query.data;
   const showProfit = data?.total.profitNpr !== null && data?.total.profitNpr !== undefined;

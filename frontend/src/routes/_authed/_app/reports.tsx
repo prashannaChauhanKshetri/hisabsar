@@ -8,6 +8,8 @@ import {
   REPORTS,
   type ReportKey,
   type ReportSearch,
+  SLOW_DAYS,
+  type SlowDays,
 } from '@/features/reports/reports';
 import { ReportsScreen } from '@/features/reports/ReportsScreen';
 
@@ -29,6 +31,7 @@ export const Route = createFileRoute('/_authed/_app/reports')({
       to: day(search.to),
       by: pick<By>(search.by, ['day', 'month']),
       group: pick<Group>(search.group, GROUPS),
+      days: SLOW_DAYS.find((d) => String(d) === String(search.days)) satisfies SlowDays | undefined,
     };
     // Only what is set, so the address stays short.
     return Object.fromEntries(Object.entries(found).filter(([, value]) => value !== undefined));
@@ -43,6 +46,7 @@ function ReportsRoute() {
   return (
     <ReportsScreen
       canView={hasPermission(session, 'reports.view')}
+      canSeeCost={hasPermission(session, 'cost_price.view')}
       shopName={session.tenant.name}
       search={search}
       onSearch={(next) => {

@@ -34,6 +34,9 @@ export interface ReportView<Row> {
   note: string;
   /** Nothing happened in the period: an empty state instead of a table of zeros. */
   empty: boolean;
+  /** What "nothing" means for this report, if not "nothing in this period". */
+  emptyTitle?: string | undefined;
+  emptyBody?: string | undefined;
 }
 
 interface ReportQuery {
@@ -171,8 +174,8 @@ export function ReportFrame<Row>({
         <Card>
           <EmptyState
             icon={IconReportSearch}
-            title={t('reports.emptyTitle')}
-            description={t('reports.emptyBody')}
+            title={view.emptyTitle ?? t('reports.emptyTitle')}
+            description={view.emptyBody ?? t('reports.emptyBody')}
           />
         </Card>
       ) : (

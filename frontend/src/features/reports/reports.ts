@@ -2,7 +2,13 @@ import type { ReactNode } from 'react';
 
 import type { By, Days, Preset } from './periods';
 
-export const REPORTS = ['sales-summary', 'items', 'payments'] as const;
+export const REPORTS = [
+  'sales-summary',
+  'items',
+  'payments',
+  'slow-movers',
+  'stock-value',
+] as const;
 export type ReportKey = (typeof REPORTS)[number];
 
 /** The address keeps the report and its period, so a report can be bookmarked or shared. */
@@ -14,7 +20,12 @@ export interface ReportSearch {
   to?: string | undefined;
   by?: By | undefined;
   group?: Group | undefined;
+  /** Slow movers: nothing sold for this many days. */
+  days?: SlowDays | undefined;
 }
+
+export const SLOW_DAYS = [30, 60, 90] as const;
+export type SlowDays = (typeof SLOW_DAYS)[number];
 
 export const GROUPS = ['product', 'size', 'colour', 'category'] as const;
 export type Group = (typeof GROUPS)[number];
@@ -34,6 +45,13 @@ export interface ReportProps {
   /** Design, size, colour or category, for reports of items. */
   group: Group;
   groupControl: ReactNode;
+  /** Slow movers: 30, 60 or 90 days, and the control that chooses it. */
+  slowDays: SlowDays;
+  slowDaysControl: ReactNode;
+  /** Cost columns are shown (and stock value opens) only with `cost_price.view`. */
+  canSeeCost: boolean;
   shopName: string;
   periodText: string;
+  /** Today, for reports of today's stock. */
+  todayText: string;
 }

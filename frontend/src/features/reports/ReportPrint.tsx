@@ -68,7 +68,7 @@ export function ReportPrint<Row>({
             <th>{t('reports.total')}</th>
             {view.columns.map((c) => (
               <td key={c.key} className={classes.num}>
-                {figure(c.kind, c.value(view.total))}
+                {c.noTotal ? '' : figure(c.kind, c.value(view.total))}
               </td>
             ))}
           </tr>

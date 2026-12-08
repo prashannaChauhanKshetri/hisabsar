@@ -17,6 +17,8 @@ export interface ReportColumn<Row> {
   lead?: boolean;
   /** Left out of the table below this width (still on the phone's cards, the print and Excel). */
   from?: MantineBreakpoint | undefined;
+  /** A figure that does not add up (days since a sale): the total leaves it blank. */
+  noTotal?: boolean | undefined;
 }
 
 interface ReportTableProps<Row> {
@@ -112,7 +114,7 @@ function Wide<Row>({
                   {...shownFrom(c)}
                   data-negative={c.value(total) < 0 || undefined}
                 >
-                  {figure(c.kind, c.value(total))}
+                  {c.noTotal ? '' : figure(c.kind, c.value(total))}
                 </Table.Td>
               ))}
             </Table.Tr>
@@ -138,7 +140,13 @@ function Cards<Row>({
   const rest = columns.filter((c) => c !== lead);
   const card = (key: string, label: string, detail: string, row: Row, isTotal = false) => (
     <Card component="li" key={key} padding="md" className={isTotal ? classes.totalCard : undefined}>
-      <RowFigures label={label} detail={detail} row={row} lead={lead} rest={rest} />
+      <RowFigures
+        label={label}
+        detail={detail}
+        row={row}
+        lead={lead}
+        rest={isTotal ? rest.filter((c) => !c.noTotal) : rest}
+      />
     </Card>
   );
   return (
