@@ -30,7 +30,7 @@ flowchart LR
         UC5([Cancel a bill with a reason])
         UC6([Manage products, variants, prices])
         UC7([Print barcode labels])
-        UC8([Record purchases, pay suppliers])
+        UC8([Record purchases, pay suppliers — built])
         UC9([Correct and count stock — built])
         UC11([Close the day: count cash, check QR])
         UC12([View Home and reports — Home built])

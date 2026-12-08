@@ -13,5 +13,5 @@ than the code does.
 | [`use-cases.md`](use-cases.md) | Use case | What each role can do: Owner now, other roles planned |
 | [`activity.md`](activity.md) | UML activity | Login, checkout, return/exchange, day close, offline sync |
 | [`sequence.md`](sequence.md) | UML sequence | Login request through every layer; offline sale and sync; bill numbering |
-| [`state.md`](state.md) | UML state | Bill, cash day, stock count, purchase |
+| [`state.md`](state.md) | UML state | Bill, cash day, stock count, purchase, supplier payment |
 | [`architecture.md`](architecture.md) | Component and deployment | Frontend and backend modules; containers on the server |

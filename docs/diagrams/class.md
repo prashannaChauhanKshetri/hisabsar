@@ -467,3 +467,84 @@ classDiagram
     CashSelectors ..> Payment : sums CASH and QR
     CashSelectors ..> Refund : sums CASH and QR
 ```
+
+## Suppliers and purchases (Phase 2C, built)
+
+```mermaid
+classDiagram
+    direction TB
+
+    class Supplier {
+        +name
+        +phone
+        +address
+        +pan_no
+        +is_active
+        +balance_npr
+    }
+    class Purchase {
+        <<only status and cancel fields change>>
+        +client_uuid
+        +ref_no
+        +billed_on
+        +with_vat
+        +vat_rate_bp
+        +vat_in_cost
+        +subtotal_npr
+        +vat_npr
+        +total_npr
+        +paid_npr
+        +status  «POSTED | CANCELLED»
+        +cancel_reason
+    }
+    class PurchaseLine {
+        <<append-only>>
+        +qty
+        +unit_cost_npr
+        +line_total_npr
+        +vat_npr
+        +cost_set_npr
+        +cost_before_npr
+    }
+    class SupplierPayment {
+        <<only reverse fields change>>
+        +client_uuid
+        +amount_npr
+        +method  «CASH | BANK | QR»
+        +paid_on
+        +note
+        +reverse_reason
+    }
+    class SupplierLedgerEntry {
+        <<append-only>>
+        +kind  «PURCHASE | PAYMENT | PURCHASE_CANCELLED | PAYMENT_REVERSED»
+        +amount_npr
+        +balance_after_npr
+    }
+    class PurchasingServices {
+        <<module purchasing/services.py>>
+        +create_supplier(tenant, user, fields) Supplier
+        +update_supplier(tenant, supplier_id, changes) Supplier
+        +post_purchase(tenant, user, data) Purchase
+        +cancel_purchase(tenant, user, purchase_id, reason) Purchase?
+        +pay_supplier(tenant, user, data) SupplierPayment
+        +reverse_payment(tenant, user, payment_id, reason) SupplierPayment?
+    }
+    class PurchasingSelectors {
+        <<module purchasing/selectors.py>>
+        +suppliers(tenant, show, search) QuerySet~Supplier~
+        +supplier(tenant, supplier_id) Supplier?
+        +ledger(tenant, supplier_id) QuerySet~SupplierLedgerEntry~
+        +purchases(tenant, supplier_id, search, first_day, last_day) QuerySet~Purchase~
+        +purchase(tenant, purchase_id) Purchase?
+    }
+    Supplier "1" --> "0..*" Purchase
+    Purchase "1" --> "1..500" PurchaseLine
+    PurchaseLine "0..*" --> "1" Variant
+    Supplier "1" --> "0..*" SupplierPayment
+    Purchase "0..1" --> "0..*" SupplierPayment : paid with the bill
+    Supplier "1" --> "0..*" SupplierLedgerEntry
+    PurchasingServices ..> InventoryServices : record_movements PURCHASE, CANCEL_REVERSAL
+    PurchasingServices ..> Variant : sets cost_npr to the latest cost
+    PurchasingServices ..> SupplierLedgerEntry : every money change, balance after
+```

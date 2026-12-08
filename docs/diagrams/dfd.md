@@ -11,8 +11,9 @@ Where data comes from, which process handles it, and where it is stored.
 
 Level 0 is the whole system as one process; level 1 splits it into the main processes. Built: login,
 shops, the audit log, billing at the counter, sync, posting sales and the day close (Phase 1), and the
-owner's Home figures (2A). Purchases and the full reports are **planned** (Phase 2, plan §8). There is
-no udhaaro: the owner chose customers without credit (2026-12-08).
+owner's Home figures (2A), stock corrections and counts (2B), and suppliers and purchases (2C).
+Customers with udhaaro (2D), the full reports (2E) and the cash book (2F) are **planned** (plan §8).
+The owner chose to keep udhaaro and supplier credit (2026-12-08).
 
 ## Why it matters
 It shows the two rules that protect the shop's money:
@@ -53,7 +54,8 @@ flowchart TB
     P3(3. Bill at counter<br/>built, offline-first)
     P4(4. Sync outbox<br/>built)
     P5(5. Post sale: stock, cash<br/>built)
-    P6(6. Catalog, import; purchases<br/>catalog built; purchases planned)
+    P6(6. Catalog, import<br/>built)
+    P9(9. Purchases, supplier payments<br/>built)
     P7(7. Day close; Home; reports<br/>day close and Home built; reports planned)
     P8(8. Stock: corrections, counts<br/>built)
 
@@ -63,7 +65,8 @@ flowchart TB
     D4[(D4 Device: catalog cache + outbox, IndexedDB)]
     D5[(D5 Sales, payments)]
     D6[(D6 Stock movements and levels)]
-    D7[(D7 Party ledgers, cash book)]
+    D7[(D7 Supplier ledger built; customer ledger, cash book planned)]
+    D9[(D9 Suppliers, purchases, supplier payments)]
     D8[(D8 Catalog: products, variants, prices)]
 
     Staff -- "email, password" --> P1
@@ -80,9 +83,15 @@ flowchart TB
     P4 --> P5
     P5 -- "sale, lines, payments" --> D5
     P5 -- "SALE movements" --> D6
-    Staff -- "products, purchases" --> P6
+    Staff -- "products, import file" --> P6
     P6 --> D8
-    P6 -- "OPENING movements (import); PURCHASE (planned)" --> D6
+    P6 -- "OPENING movements (import)" --> D6
+    Staff -- "supplier bill: items, pieces, cost, VAT, paid; payments" --> P9
+    P9 -- "purchase, lines, payments; cancels and reversals" --> D9
+    P9 -- "PURCHASE and CANCEL_REVERSAL movements" --> D6
+    P9 -- "latest cost (and its restore on cancel)" --> D8
+    P9 -- "PURCHASE, PAYMENT and reversing entries; balance after" --> D7
+    P9 -- "what is owed, statement, purchases" --> Staff
     D5 --> P7
     D6 --> P7
     D7 --> P7

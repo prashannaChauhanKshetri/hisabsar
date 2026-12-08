@@ -419,6 +419,98 @@ saved, and closing holds it alone, so each is wholly before the close or wholly 
 **Expected cash** = float + CASH payments − CASH refunds + cash in − cash out − expenses. Exchange payments
 and refunds are not money and are left out (ADR 0015).
 
+## 1e. Built (Phase 2C: suppliers and purchases)
+
+```mermaid
+erDiagram
+    TENANT ||--o{ SUPPLIER : "buys from (0–N)"
+    SUPPLIER ||--o{ PURCHASE : "bills (0–N)"
+    OUTLET ||--o{ PURCHASE : "received at"
+    PURCHASE ||--|{ PURCHASE_LINE : "lines (1–500)"
+    VARIANT ||--o{ PURCHASE_LINE : "bought (once per purchase)"
+    SUPPLIER ||--o{ SUPPLIER_PAYMENT : "paid (0–N)"
+    PURCHASE |o--o{ SUPPLIER_PAYMENT : "paid with the bill"
+    SUPPLIER ||--o{ SUPPLIER_LEDGER_ENTRY : "statement (append-only)"
+    PURCHASE |o--o{ SUPPLIER_LEDGER_ENTRY : "PURCHASE, PURCHASE_CANCELLED"
+    SUPPLIER_PAYMENT |o--o{ SUPPLIER_LEDGER_ENTRY : "PAYMENT, PAYMENT_REVERSED"
+    PURCHASE ||--o{ STOCK_MOVEMENT : "source of PURCHASE and CANCEL_REVERSAL (one per line)"
+
+    SUPPLIER {
+        uuid id PK
+        uuid tenant_id FK "RLS; never deleted"
+        string name UK "unique per shop, case ignored"
+        string phone
+        string address
+        string pan_no "nine digits, or empty"
+        bool is_active "inactive: no new purchases"
+        bigint balance_npr "what the shop owes; below 0 = owes the shop"
+    }
+    PURCHASE {
+        uuid id PK
+        uuid tenant_id FK "RLS; only status and cancel fields can change"
+        uuid client_uuid UK "made by the device; idempotency key"
+        uuid outlet_id FK
+        uuid supplier_id FK
+        string ref_no "supplier's bill number; unique per supplier while POSTED"
+        date billed_on
+        bool with_vat
+        int vat_rate_bp "1300 = 13 %; 0 without VAT"
+        bool vat_in_cost "the shop setting when entered (Q5)"
+        bigint subtotal_npr "before VAT"
+        bigint vat_npr "sum of per-line VAT"
+        bigint total_npr "= subtotal + VAT (check)"
+        bigint paid_npr "0 to total (check)"
+        string note
+        string status "POSTED | CANCELLED"
+        timestamptz cancelled_at
+        uuid cancelled_by_id FK
+        string cancel_reason "required to cancel"
+    }
+    PURCHASE_LINE {
+        uuid id PK
+        uuid tenant_id FK "RLS, append-only"
+        uuid purchase_id FK
+        uuid variant_id FK "unique with purchase"
+        int qty "1 to 10,000"
+        bigint unit_cost_npr "before VAT"
+        bigint line_total_npr "qty x unit cost"
+        bigint vat_npr "half up per line"
+        bigint cost_set_npr "the cost it gave the item"
+        bigint cost_before_npr "nullable; restored on cancel"
+    }
+    SUPPLIER_PAYMENT {
+        uuid id PK
+        uuid tenant_id FK "RLS; only reverse fields can change"
+        uuid client_uuid UK "idempotency key"
+        uuid supplier_id FK
+        uuid purchase_id FK "nullable: paid with that bill"
+        bigint amount_npr "more than 0"
+        string method "CASH | BANK | QR"
+        date paid_on
+        string note "e.g. cheque number"
+        timestamptz reversed_at
+        uuid reversed_by_id FK
+        string reverse_reason
+    }
+    SUPPLIER_LEDGER_ENTRY {
+        uuid id PK
+        uuid tenant_id FK "RLS, append-only"
+        uuid supplier_id FK
+        string kind "PURCHASE | PAYMENT | PURCHASE_CANCELLED | PAYMENT_REVERSED"
+        bigint amount_npr "+ owed more, - owed less; never 0"
+        bigint balance_after_npr "the supplier's balance after this entry"
+        uuid purchase_id FK "nullable"
+        uuid payment_id FK "nullable"
+    }
+```
+
+**The balance is kept twice on purpose.** `supplier.balance_npr` is what the lists show without adding
+up the ledger; each ledger entry keeps `balance_after_npr`, so the statement reads like a bank
+passbook. Both change in one transaction with the supplier row locked, so they cannot disagree.
+
+**Supplier payments never touch the drawer** (Q9). If the notes came from the drawer, the owner
+records a cash out on Cash, as for any other money taken out.
+
 ## 2. Planned full schema (plan §7.2; key fields only)
 
 ```mermaid

@@ -63,13 +63,33 @@ the browser's storage (`hs-stock-count`), so a reload or a dropped connection lo
 books are read again, with their rows locked, at the moment of posting: a bill saved meanwhile is
 allowed for.
 
-## Purchase
+## Purchase (built, 2C)
 
 ```mermaid
 stateDiagram-v2
-    [*] --> Draft
-    Draft --> Draft: add lines, costs
-    Draft --> Posted: post (stock in, supplier ledger, cost update)
+    [*] --> Draft: New purchase
+    Draft --> Draft: scan items, pieces, cost, VAT, paid
+    Draft --> [*]: Start over
+    Draft --> Posted: Save (review first)
+    Posted --> Cancelled: cancel with a reason
+    Cancelled --> [*]
     Posted --> [*]
-    note right of Posted: corrections are reversing entries, never edits
+    note right of Draft: on the device only (hs-purchase-draft), never on the server
+    note right of Posted: PURCHASE movements, latest cost, ledger PURCHASE (+ PAYMENT if paid)
+    note right of Cancelled: CANCEL_REVERSAL movements, cost restored if untouched, ledger PURCHASE_CANCELLED
+```
+
+A purchase is never edited. A wrong one is cancelled, which keeps it and its number in the
+statement, and entered again. Payments made with it stay; if the supplier now owes the shop, the
+balance shows "Owes you".
+
+## Supplier payment (built, 2C)
+
+```mermaid
+stateDiagram-v2
+    [*] --> Paid: Pay supplier (not more than owed)
+    Paid --> Reversed: reverse with a reason
+    Paid --> [*]
+    Reversed --> [*]
+    note right of Reversed: ledger PAYMENT_REVERSED adds the amount back to what is owed
 ```

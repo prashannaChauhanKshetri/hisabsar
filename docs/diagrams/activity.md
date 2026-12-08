@@ -2,8 +2,9 @@
 
 ## What it shows
 The step-by-step flow of the main tasks, with decisions (diamonds) and outcomes.
-- **Built:** login.
-- **Planned:** checkout, return/exchange, day close and offline sync, following plan §8.
+- **Built:** login, checkout, return/exchange, day close, import, stock corrections and counts,
+  buying from a supplier, and offline sync.
+- **Planned:** udhaaro (2D) and the cash book (2F), following plan §8.
 
 ## Why it matters
 These flows hold the shop's money rules:
@@ -133,6 +134,39 @@ flowchart TD
     K --> L[COUNT_CORRECTION for each item that differs; items not counted are left alone]
     E --> M([History shows the change and the balance after it])
     L --> M
+```
+
+## 4d. Buy from a supplier, pay, cancel (built, 2C)
+
+```mermaid
+flowchart TD
+    A([New purchase]) --> B[Choose the supplier, or add one]
+    B --> C[Bill number and date as on the supplier's bill; shows VAT?]
+    C --> D[Scan or type each item: pieces, cost each]
+    D --> E[Paid now: all, part or on credit; cash, bank or QR]
+    E --> F{Anything missing?}
+    F -- yes --> D
+    F -- no --> G[Review: pieces into stock, costs that change, owed after]
+    G --> H{Save?}
+    H -- back --> D
+    H -- save --> I{Same supplier bill number already posted?}
+    I -- yes --> J[Answer 409 supplier_bill_exists] --> C
+    I -- no --> K[Lock supplier, items, stock levels; VAT per line, half up]
+    K --> L[PURCHASE movements; each item's cost becomes the latest]
+    L --> M[Ledger PURCHASE; PAYMENT too if paid now; balance after]
+    M --> N([The purchase opens: print its labels, one per piece])
+
+    O([Pay supplier]) --> P{More than owed?}
+    P -- yes --> Q[Answer 409 more_than_owed]
+    P -- no --> R[Payment and ledger PAYMENT; never touches the drawer]
+
+    S([Cancel purchase]) --> T[Reason required]
+    T --> U[CANCEL_REVERSAL movements; stock may go below zero]
+    U --> V{Cost still the one this bill set, and no later purchase?}
+    V -- yes --> W[Restore the cost before]
+    V -- no --> X[Keep the cost]
+    W --> Y[Ledger PURCHASE_CANCELLED; the bill keeps its number]
+    X --> Y
 ```
 
 ## 5. Offline sync (built, 1C.6 and 1F; plan §8.4)
