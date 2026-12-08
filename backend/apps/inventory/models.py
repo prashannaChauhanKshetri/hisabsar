@@ -63,3 +63,61 @@ class StockLevel(TenantModel):
 
     def __str__(self) -> str:
         return str(self.on_hand)
+
+
+class StockAdjustment(TenantModel):
+    """Stock corrected by hand for one item (2B): damaged, lost, found or another reason.
+
+    Its stock movement (ADJUSTMENT) points here. Made once per `client_uuid`, so a retry after a
+    lost answer changes nothing. Append-only, like the movements.
+    """
+
+    class Reason(models.TextChoices):
+        DAMAGED = "DAMAGED"
+        LOST = "LOST"
+        FOUND = "FOUND"
+        OTHER = "OTHER"
+
+    client_uuid = models.UUIDField(help_text="Made by the device; the idempotency key")
+    variant = models.ForeignKey(Variant, on_delete=models.PROTECT, related_name="+")
+    qty_delta = models.IntegerField(help_text="Positive in, negative out")
+    reason = models.CharField(max_length=10, choices=Reason.choices)
+    note = models.CharField(max_length=200, blank=True)
+
+    class Meta:
+        constraints: ClassVar = [
+            models.UniqueConstraint(
+                fields=["tenant", "client_uuid"], name="adjustment_client_uuid"
+            ),
+            models.CheckConstraint(condition=~Q(qty_delta=0), name="adjustment_not_zero"),
+        ]
+
+
+class StockCount(TenantModel):
+    """A stock count (2B): items counted on the shelf, compared with the books, and the
+    differences posted as COUNT_CORRECTION movements. Only the items counted are corrected: a count
+    of one shelf leaves the rest alone. Append-only."""
+
+    client_uuid = models.UUIDField(help_text="Made by the device; the idempotency key")
+    note = models.CharField(max_length=200, blank=True)
+
+    class Meta:
+        constraints: ClassVar = [
+            models.UniqueConstraint(fields=["tenant", "client_uuid"], name="count_client_uuid"),
+        ]
+
+
+class StockCountLine(TenantModel):
+    count = models.ForeignKey(StockCount, on_delete=models.PROTECT, related_name="lines")
+    variant = models.ForeignKey(Variant, on_delete=models.PROTECT, related_name="+")
+    expected_qty = models.IntegerField(help_text="In the books when the count was posted")
+    counted_qty = models.PositiveIntegerField()
+
+    class Meta:
+        constraints: ClassVar = [
+            models.UniqueConstraint(fields=["count", "variant"], name="count_line_unique"),
+        ]
+
+    @property
+    def difference(self) -> int:
+        return self.counted_qty - self.expected_qty

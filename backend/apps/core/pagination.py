@@ -1,6 +1,6 @@
 """Cursor pagination (plan §9): stable under inserts, ?cursor=&limit= (max 200)."""
 
-from rest_framework.pagination import CursorPagination
+from rest_framework.pagination import CursorPagination, LimitOffsetPagination
 
 
 class HisabsarCursorPagination(CursorPagination):
@@ -27,3 +27,11 @@ class DayCursorPagination(HisabsarCursorPagination):
     """Earlier days at the counter, the last one closed first."""
 
     ordering = ("-closed_at", "-id")  # type: ignore[assignment]  # DRF accepts a tuple
+
+
+class OffsetPagination(LimitOffsetPagination):
+    """?offset=&limit= (max 200), for lists sorted by name, where a cursor cannot be used: a
+    cursor needs one field that orders the rows, and "design, colour, size" is three."""
+
+    default_limit = 50
+    max_limit = 200

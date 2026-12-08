@@ -5,7 +5,7 @@ from typing import Any
 from django.core.files.storage import default_storage
 from rest_framework import serializers
 
-from apps.inventory.models import StockMovement
+from apps.inventory.models import StockAdjustment, StockMovement
 
 from ..models import OptionValue
 
@@ -140,6 +140,15 @@ class MovementSerializer(serializers.Serializer[Any]):
     reason = serializers.CharField()
     sourceType = serializers.CharField(source="source_type")
     occurredAt = serializers.DateTimeField(source="occurred_at")
+    adjustmentReason = serializers.ChoiceField(
+        source="adjustment_reason",
+        choices=StockAdjustment.Reason.choices,
+        allow_null=True,
+        help_text="For ADJUSTMENT: why, as a code the UI translates",
+    )
+    note = serializers.CharField(
+        source="adjustment_note", allow_null=True, help_text="For ADJUSTMENT: what was written"
+    )
 
 
 class PriceChangeSerializer(serializers.Serializer[Any]):
