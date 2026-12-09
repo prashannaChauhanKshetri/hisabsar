@@ -141,3 +141,46 @@ changed (the audit log's new actions, the logout flow).
   - The password field's show/hide button had Mantine's English label; it is now translated.
   - The dev-only demo button was cut off on the phone in Nepali; shortened.
 - **Docs:** `docs/how-it-works/nepali.md`, `docs/frontend/i18n.md`, `docs/frontend/money-and-dates.md`.
+
+### 3D Reliability and recovery (2026-12-09)
+
+- **Tests that failed only under load:**
+  - The scanner test now waits until the scan's result shows both the product and the word Scanner
+    (up to 30 s), not just the first update.
+  - Every check waits up to 10 s, not Playwright's 5. Saves and reports that come back slowly while
+    two browsers run at once passed alone and failed in a full run: purchases by supplier, slow
+    movers, items by size and the supplier dialog.
+  - The customer phone search uses all 8 random digits, so it never meets a customer left over from
+    an earlier run.
+- **Dark on touch devices:** two new Playwright projects, `tablet-touch-dark` and `phone-dark`, so
+  every test runs on 7 devices. Tests ask the device what it is (`isTouch()`, `isPhone()` in
+  `tests/e2e/helpers.ts`), not the project's name. The CI e2e job may take 35 minutes (was 25).
+- **Found by the dark runs:** inputs, hovers and the selected segment used Mantine's neutral grey
+  scale, out of place on the teal dark theme. `app/tokens.ts` now gives Mantine a teal-tinted `dark`
+  scale. One step sits above the card surface so the selected segment still shows.
+- **Restore drill:** `make restore-drill` (`scripts/restore-drill.sh`).
+  - It takes a `pg_dump` and a list of facts from one shared snapshot, so a database in use still
+    gives a matching pair.
+  - It restores into `hisabsar_restore_drill` and fails on any difference in:
+    - rows per table;
+    - RLS enabled and forced;
+    - policies;
+    - grants to `hisabsar_app`;
+    - owners, default privileges and extensions.
+  - It then logs in as the app role and checks that:
+    - no shop set means no rows;
+    - one shop set means that shop's rows;
+    - a payment cannot be edited.
+  - Local run: 49 tables, about 25,900 rows, 37 policies, 161 grants, all matching.
+  - A restore made with `--no-acl` (grants lost) fails the drill, as it should.
+  - `KEEP=1` keeps the copy; `make restore-drill-clean` drops it.
+- **Runbook:** `docs/runbook.md` covers:
+  - restore (the drill, plus the server steps marked "with 0c");
+  - bills stuck on a counter;
+  - a counter that lost its device;
+  - rotating each secret.
+- **E2E:** the two dark projects passed every test (phone-dark and tablet-touch-dark), and the
+  dark-scale fix passed on desktop-dark, phone-dark and tablet-touch-dark. One full run on all 7
+  devices was not finished: the Mac slept on battery, and the owner chose to move on to 3E. Run it
+  in full, plugged in, before the next release.
+- **Docs:** `docs/runbook.md`, `docs/how-it-works/recovery.md`, `docs/frontend/testing.md`.

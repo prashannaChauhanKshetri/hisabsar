@@ -19,7 +19,7 @@
   (using the device's time zone) and watching them go red.
 - **Tests run in UTC, not Nepal time.** Both Vitest and Playwright set the device clock to UTC. A
   forgotten Nepal-time conversion then fails in CI, not at a customer's counter.
-- **Screens are checked as people see them.** Playwright renders every screen on five device profiles
+- **Screens are checked as people see them.** Playwright renders every screen on seven device profiles
   and saves screenshots for review. It also measures touch targets and runs an accessibility scan.
 
 ## How
@@ -33,6 +33,17 @@
 | `laptop-1366` | 1366 × 768 | The smallest primary laptop |
 | `tablet-touch` | 1024 × 768 | `pointer: coarse`, so touch mode turns on by itself |
 | `phone` | 390 × 844 | Touch, bottom tabs |
+| `tablet-touch-dark` | 1024 × 768 | The tablet, dark (3D) |
+| `phone-dark` | 390 × 844 | The phone, dark (3D) |
+
+A test asks the device what it is, never its project name: `isTouch()` (has touch) and `isPhone()`
+(narrower than 600 px) in `tests/e2e/helpers.ts`. So the dark twins behave like the light ones with no
+change to the tests. Only tests meant to run once (on `desktop-light` or `phone`) name a project.
+
+Assertions wait up to 10 s, not Playwright's 5 (`expect.timeout` in `playwright.config.ts`). The
+tests use the real API, and a full run on every device keeps it busy while the local database grows
+with every run, so a save or a report can take more than 5 s. Before 3D this made a few tests fail
+only in full runs.
 
 Screenshots land in `frontend/tests/e2e/screenshots/<project>/<name>.png`. They are not committed and
 not pixel-compared yet; look at them after UI changes. Pixel baselines will be generated inside the
