@@ -43,6 +43,8 @@ formatDate(billedAt, 'bs',   { language: 'en' })                    // '2083 Man
 formatDate(billedAt, 'ad',   { language: 'en' })                    // '1 Dec 2026'
 formatDate(billedAt, 'both', { language: 'en' })                    // '2083 Mangsir 15 (1 Dec 2026)'
 formatDate(billedAt, 'bs',   { language: 'ne', nepaliDigits: true }) // '२०८३ मंसिर १५'
+formatTime(billedAt)                                                  // '10:42'  (Nepal time)
+formatTime(billedAt, { nepaliDigits: true })                          // '१०:४२'
 
 fiscalYearOf(billedAt)      // { label: '2083/84', code: '8384', first: 2026-07-17, last: 2027-07-16 }
 monthOf(billedAt, 'bs')     // { first: 2026-11-17, last: 2026-12-15 }   (Mangsir 2083)
@@ -50,7 +52,8 @@ monthOf(billedAt, 'ad')     // { first: 2026-12-01, last: 2026-12-31 }
 ```
 
 In components, use `<MoneyText value={totalNpr} />`. It reads the Nepali-digits preference and uses
-tabular figures. Never format money by hand.
+tabular figures. Never format money by hand. A count shown on its own (pieces, bills) goes through
+`const digits = useDigits(); digits(item.onHand)` from `lib/use-digits`.
 
 Period results are AD calendar dates in Nepal (`{ year, month, day }`), the form report APIs will take.
 

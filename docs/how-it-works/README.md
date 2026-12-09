@@ -25,6 +25,7 @@ Read them in this order the first time. Each page stands on its own after that.
 | 15 | [Cash book and expenses](cash-book.md) | Every counter-day in a row, where the cash went, and the shop's expenses by what for. |
 | 16 | [Security](security.md) | Headers the browser enforces, leaked passwords refused, logging out everywhere, and the ASVS checklist. |
 | 17 | [Performance](performance.md) | JavaScript per screen, Lighthouse on a phone, and queries that do not grow with the data. |
+| 18 | [Nepali, digits and BS dates](nepali.md) | What follows the language, digits and calendar settings, what stays as typed, and the tests that check every screen. |
 
 ## The shape of the system in one picture
 

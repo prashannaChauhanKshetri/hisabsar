@@ -110,3 +110,34 @@ changed (the audit log's new actions, the logout flow).
 | # | Question | Answer (owner, 2026-12-09) |
 | --- | --- | --- |
 | Q28 | The plan's 250 KB for Sell cannot be met with the chosen stack (measured 360) | Cut what is cheap, then hold every first screen to 350 KB in CI; Lighthouse 90 stays |
+
+### 3C Nepali and BS audit (2026-12-09)
+
+- **Strings:** `frontend/src/locales/ne.test.ts` fails on an English word in `ne.ts` and on a string
+  copied from `en.ts` untranslated. Kept words, each with its reason: QR, Fonepay, NPR, Excel, Google
+  Sheets, file types (CSV, xlsx, UTF, JPG, PNG, WebP, MB, mm), keys (Caps Lock, Enter), the print
+  window's own labels (margin, None, scale), example fabrics and the dev-only button. PAN and VAT,
+  listed in the plan, are not needed: `ne.ts` already says प्यान and भ्याट.
+- **Search for dates formatted by hand:** only Sell's own clock, which now uses `formatTime`. No
+  `toLocaleDateString`, no date library, no AD-only date picker.
+- **Every screen in Nepali with Nepali digits:** `frontend/tests/e2e/nepali.spec.ts`, 32 screens
+  (with a product, a customer and a supplier, and Sell and Cash on a counter) on the phone and the
+  laptop, each with a screenshot, reviewed. It fails on English digits in counts, money, times and
+  plain numbers, on an English string or a translation key shown, and on an English sentence in a
+  hint or a spoken button name. What the shop typed is data; codes are recognised by shape or by
+  `translate="no"`; printed layouts are marked `lang="en"` and left out. 64 of 64 pass.
+- **Found and fixed:**
+  - Printed bills and day papers in Nepali showed translation keys (`bill.item`): since 3B only the
+    language in use was loaded. English is now also fetched after the first screen when the app runs
+    in Nepali (printing stays offline-ready through the service worker). The budget test, in English,
+    is unchanged.
+  - Numbers inside sentences ignored the digits setting: an i18next formatter now converts every
+    number put into a string; printed pages pass `latinDigits: true`. Fixed numbers typed into strings
+    (`7 दिन`, `30 दिनदेखि`) became placeholders.
+  - Times: `formatTime(date, { nepaliDigits })`, used by Bills, Cash, the cash book, bills waiting to
+    send and the report print.
+  - Counts drawn raw (stock on hand, pieces, bills today, filter counts, returns, held bills):
+    `useDigits()` in `lib/use-digits.ts`, shared with Home.
+  - The password field's show/hide button had Mantine's English label; it is now translated.
+  - The dev-only demo button was cut off on the phone in Nepali; shortened.
+- **Docs:** `docs/how-it-works/nepali.md`, `docs/frontend/i18n.md`, `docs/frontend/money-and-dates.md`.
