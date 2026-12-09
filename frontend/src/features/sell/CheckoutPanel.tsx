@@ -50,7 +50,10 @@ export interface CompletedSale {
   /** An exchange: what goes back to the customer, and how. */
   giveBack: { amountNpr: number; method: RefundMethodEnum } | null;
   /** Names, sizes and colours for the printed bill, as they were sold. */
-  lines: Pick<CartLine, 'variantId' | 'name' | 'nameNe' | 'code' | 'size' | 'colour'>[];
+  lines: Pick<
+    CartLine,
+    'variantId' | 'productId' | 'name' | 'nameNe' | 'code' | 'size' | 'colour'
+  >[];
   /** Who the bill names, if anyone (2D). */
   customer: CartCustomer | null;
 }

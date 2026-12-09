@@ -5,6 +5,7 @@ import { DeviceDb } from '@/lib/offline/db';
 
 import { type CartItem, itemCount, MAX_QTY, useCart } from './cart-store';
 import { holdCart, HOLD_FOR_MS, pruneHolds, recallCart } from './holds';
+import { RECENT_MAX, useRecent } from './recent';
 import { matchProducts, variantByBarcode } from './search';
 
 const item = (variantId: string, unitPriceNpr = 2500): CartItem => ({
@@ -62,6 +63,49 @@ describe('cart', () => {
     setBillDiscount({ type: 'percent', value: 10 });
     remove('v1');
     expect(useCart.getState().billDiscount).toBeNull();
+  });
+
+  it('puts a removed line back where it was, with the bill discount it took away', () => {
+    const { add, setQty, setBillDiscount, remove, undoRemove } = useCart.getState();
+    add(item('v1'));
+    add(item('v2'));
+    setQty('v1', 3);
+    remove('v1');
+    undoRemove();
+    expect(useCart.getState().lines.map((l) => [l.variantId, l.qty])).toEqual([
+      ['v1', 3],
+      ['v2', 1],
+    ]);
+    expect(useCart.getState().removed).toBeNull();
+
+    remove('v1');
+    setBillDiscount({ type: 'percent', value: 10 });
+    remove('v2');
+    expect(useCart.getState().billDiscount).toBeNull();
+    undoRemove();
+    expect(useCart.getState().billDiscount).toEqual({ type: 'percent', value: 10 });
+  });
+
+  it('does not put back a line that was added again since', () => {
+    const { add, remove, undoRemove } = useCart.getState();
+    add(item('v1'));
+    remove('v1');
+    add(item('v1'));
+    undoRemove();
+    expect(useCart.getState().lines.map((l) => [l.variantId, l.qty])).toEqual([['v1', 1]]);
+  });
+
+  it('steps the quantity of the line last added, never below 1', () => {
+    const { add, step } = useCart.getState();
+    add(item('v1'));
+    add(item('v2'));
+    add(item('v1'));
+    step(1);
+    expect(useCart.getState().lines.map((l) => l.qty)).toEqual([3, 1]);
+    step(-1);
+    step(-1);
+    step(-1);
+    expect(useCart.getState().lines.map((l) => l.qty)).toEqual([1, 1]);
   });
 });
 
@@ -143,5 +187,17 @@ describe('hold and recall', () => {
     expect(await db.holds.count()).toBe(1);
     await pruneHolds(db, Date.now() + HOLD_FOR_MS + 60_000);
     expect(await db.holds.count()).toBe(0);
+  });
+});
+
+describe('recent products', () => {
+  it('puts the products of the last sale first, once each, and keeps at most a few', () => {
+    useRecent.setState({ productIds: [] });
+    const { sold } = useRecent.getState();
+    sold(['p1', 'p2']);
+    sold(['p3', 'p1', 'p1']);
+    expect(useRecent.getState().productIds).toEqual(['p3', 'p1', 'p2']);
+    sold(Array.from({ length: RECENT_MAX + 5 }, (_, i) => `x${String(i)}`));
+    expect(useRecent.getState().productIds).toHaveLength(RECENT_MAX);
   });
 });

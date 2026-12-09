@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 
 import { hs } from '@/app/tokens';
 import { ErrorAlert } from '@/components/ui/ErrorAlert';
+import { beep } from '@/lib/beep';
 
 import { createScanGate, frameArea } from './scan';
 import classes from './scan.module.css';
@@ -55,7 +56,9 @@ function Scanner({ onScan, onClose }: Omit<ScanDialogProps, 'opened'>) {
   const [result, setResult] = useState<ScanResult | null>(null);
 
   const scanned = useEffectEvent((code: string) => {
-    setResult(onScan(code));
+    const result = onScan(code);
+    beep(result.ok);
+    setResult(result);
   });
 
   useEffect(() => {

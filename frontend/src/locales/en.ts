@@ -420,6 +420,9 @@ export const en = {
     searchPlaceholder: 'Name, design code or barcode',
     categories: 'Categories',
     allCategories: 'All',
+    recent: 'Recent',
+    noRecentTitle: 'Nothing sold on this counter yet',
+    noRecentBody: 'Products sold here show under Recent, newest first.',
     noRegisterTitle: 'Choose this device’s counter first',
     noRegisterBody:
       'Every bill carries the code of the counter it was made on. Choose it once for this device.',
@@ -433,6 +436,7 @@ export const en = {
     noResultsTitle: 'Nothing matches “{{query}}”',
     noResultsBody: 'Try another name, design code or barcode.',
     barcodeUnknown: 'No item has the barcode {{code}}.',
+    addProduct: 'Add a product',
     offlineTooLongTitle: 'Connect to the internet to keep selling',
     offlineTooLongBody:
       'This device has been offline for 12 hours. Bills already made are safe, and Sell opens again by itself once connected.',
@@ -498,6 +502,8 @@ export const en = {
     clear: 'Clear',
     clearConfirm: 'Remove every item from this cart?',
     clearYes: 'Clear cart',
+    removedLine: 'Removed {{name}}.',
+    undo: 'Undo',
     keep: 'Keep',
     added: 'Added {{name}}, {{size}}, {{colour}}. {{items}}, {{total}}.',
     billProblem_invalid_discount: 'A discount is more than the amount it is taken from.',
@@ -561,6 +567,7 @@ export const en = {
     saved: 'Bill saved',
     savedHelp: 'Saved on this device. It reaches the server by itself when online.',
     print: 'Print bill',
+    whatsapp: 'Send on WhatsApp',
     newSale: 'New sale',
   },
   hardware: {
@@ -865,6 +872,8 @@ export const en = {
     cancelHelp: 'The items go back into stock. The bill keeps its number and stays in the list.',
     cancelReason: 'Reason',
     cancelReasonHelp: 'For example "Wrong item" or "Customer changed their mind".',
+    cancelType: 'Type the bill number to confirm',
+    cancelTypeHelp: 'The last part is enough: {{seq}}',
     refund: 'How the money goes back',
     refundAsPaid: 'As paid',
     giveCash: 'Give the customer {{amount}} in cash.',

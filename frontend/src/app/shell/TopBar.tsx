@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 
 import { DateText } from '@/components/ui/DateText';
 import { ShopAvatar } from '@/components/ui/ShopAvatar';
+import { modKey } from '@/lib/keys';
 import { hs } from '@/app/tokens';
 
 import { TOUCH_TARGET, useTouchMode } from '../touch-mode';
@@ -25,8 +26,6 @@ function useNow(): Date {
   );
   return now;
 }
-
-const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.userAgent);
 
 interface TopBarProps {
   /** Shop name from the session. */
@@ -82,7 +81,7 @@ export function TopBar({
           </Text>
           {!touch && (
             <Kbd size="xs" visibleFrom="md" className={classes.searchHint}>
-              {isMac ? '⌘ K' : 'Ctrl K'}
+              {modKey('K')}
             </Kbd>
           )}
         </UnstyledButton>

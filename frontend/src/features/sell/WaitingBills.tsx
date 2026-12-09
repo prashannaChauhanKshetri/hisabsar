@@ -58,7 +58,9 @@ async function toPrint(bill: OutboxBill): Promise<PrintedBill> {
       if (!variant || !product) return [];
       const { name, nameNe, code } = product;
       const { size, colour } = variant;
-      return [{ variantId: line.variantId, name, nameNe, code, size, colour }];
+      return [
+        { variantId: line.variantId, productId: product.id, name, nameNe, code, size, colour },
+      ];
     }),
   });
 }

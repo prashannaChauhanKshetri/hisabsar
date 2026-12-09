@@ -28,6 +28,7 @@ import { ExchangeBanner } from './ExchangeBanner';
 import { holdCart, pruneHolds, recallCart, useHeldCarts } from './holds';
 import { PhoneCartBar } from './PhoneCartBar';
 import { printedBill } from './printed-bill';
+import { useRecent } from './recent';
 import { SaleDone } from './SaleDone';
 import classes from './sell.module.css';
 import { type SellCatalog, useSellCatalog } from './use-sell-catalog';
@@ -38,6 +39,8 @@ export interface SellPermissions {
   canGiveCredit: boolean;
   /** Add a customer at the counter (customers.manage). */
   canAddCustomers: boolean;
+  /** Offered "Add a product" when a search finds nothing (catalog.edit). */
+  canAddProducts: boolean;
 }
 
 interface SellScreenProps extends SellPermissions {
@@ -129,6 +132,7 @@ function Counter({ catalog, register, permissions }: CounterProps) {
   const load = useCart((s) => s.load);
   const clear = useCart((s) => s.clear);
   const held = useHeldCarts();
+  const soldRecently = useRecent((s) => s.sold);
   const searchRef = useRef<HTMLInputElement>(null);
   const [cartOpen, setCartOpen] = useState(false);
   const [announcement, setAnnouncement] = useState('');
@@ -197,6 +201,7 @@ function Counter({ catalog, register, permissions }: CounterProps) {
 
   const completed = (sale: CompletedSale) => {
     setDone(sale);
+    soldRecently(sale.lines.map((l) => l.productId));
     clear();
     clearExchange();
     if (autoPrint) void print(printedBill(sale));
@@ -213,6 +218,26 @@ function Counter({ catalog, register, permissions }: CounterProps) {
     // A fresh catalog for the next customer: no search or category left over, search focused.
     setSaleCount((n) => n + 1);
   };
+
+  // + and − (also on the number pad): one more or one less of the line last added (rule 2). They
+  // work from the empty search box, where the cursor waits after a scan, but never type into a field.
+  const step = useCart((s) => s.step);
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== '+' && event.key !== '-') return;
+      if (event.ctrlKey || event.metaKey || event.altKey || checkoutOpen || done) return;
+      const target = event.target as HTMLElement;
+      const inField = target.closest('input, textarea, select, [contenteditable="true"]');
+      if (inField && !(target === searchRef.current && searchRef.current.value === '')) return;
+      if (target.closest('[role="dialog"]')) return;
+      event.preventDefault();
+      step(event.key === '+' ? 1 : -1);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [checkoutOpen, done, step]);
 
   useHotkeys(
     [
@@ -284,6 +309,7 @@ function Counter({ catalog, register, permissions }: CounterProps) {
         onAdd={addToCart}
         searchRef={searchRef}
         touch={touch}
+        canAddProducts={permissions.canAddProducts}
         top={wide ? null : banner}
         className={!wide && lines.length > 0 ? classes.catalogWithBar : undefined}
       />
@@ -329,6 +355,7 @@ function Counter({ catalog, register, permissions }: CounterProps) {
             {done ? (
               <SaleDone
                 sale={done}
+                shop={catalog.shop}
                 onPrint={() => {
                   void print(printedBill(done));
                 }}

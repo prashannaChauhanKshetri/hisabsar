@@ -255,6 +255,13 @@
   border-top: 1px solid var(--hs-border);
 }
 
+/* A removed line, still able to come back (rule 6). */
+.removed {
+  padding: 2px 2px 2px var(--mantine-spacing-sm);
+  border-radius: var(--mantine-radius-md);
+  background: var(--hs-surface-2);
+}
+
 /* Plan §12.7.1: the total in 40 px tabular figures. */
 .grandTotal {
   font-size: 2.5rem;

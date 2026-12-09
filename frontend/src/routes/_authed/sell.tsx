@@ -33,6 +33,7 @@ function SellRoute() {
           canSell={hasPermission(session, 'sales.create')}
           canGiveCredit={hasPermission(session, 'sales.credit')}
           canAddCustomers={hasPermission(session, 'customers.manage')}
+          canAddProducts={hasPermission(session, 'catalog.edit')}
         />
       )}
     </SellLayout>

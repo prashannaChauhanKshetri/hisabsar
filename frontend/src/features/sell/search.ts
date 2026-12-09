@@ -19,6 +19,7 @@ export function matchProducts(
   products: SyncProduct[],
   query: string,
   categoryId: string | null,
+  { keepOrder = false } = {},
 ): SyncProduct[] {
   const words = norm(query).split(/\s+/).filter(Boolean);
   const q = norm(query);
@@ -33,5 +34,6 @@ export function matchProducts(
     if (q && code.startsWith(q)) return 1;
     return 2;
   };
+  if (keepOrder) return found;
   return found.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
 }

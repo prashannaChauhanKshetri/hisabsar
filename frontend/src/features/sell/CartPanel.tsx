@@ -10,8 +10,15 @@ import {
   Text,
   Title,
 } from '@mantine/core';
-import { IconClockPause, IconDiscount, IconShoppingCart, IconX } from '@tabler/icons-react';
-import { type ReactNode, useId, useState } from 'react';
+import { useHotkeys } from '@mantine/hooks';
+import {
+  IconArrowBackUp,
+  IconClockPause,
+  IconDiscount,
+  IconShoppingCart,
+  IconX,
+} from '@tabler/icons-react';
+import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { hs } from '@/app/tokens';
@@ -19,6 +26,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { MoneyText } from '@/components/ui/MoneyText';
 import type { BillAmounts, BillMathsErrorCode } from '@/lib/bill-maths';
 import { formatTime } from '@/lib/calendar';
+import { modKey } from '@/lib/keys';
 import { localName } from '@/lib/local-name';
 import { formatNpr } from '@/lib/money';
 import { usePreferences } from '@/lib/preferences';
@@ -77,8 +85,15 @@ export function CartPanel({
   const clear = useCart((s) => s.clear);
   const [confirmClear, setConfirmClear] = useState(false);
   const titleId = useId();
+  const discountRef = useRef<HTMLButtonElement>(null);
+  // Ctrl+D (⌘D): the bill discount (plan §12.5 rule 2). The browser's bookmark key is taken over
+  // only on Sell. Works from the search box too, where the cursor usually is.
+  useHotkeys([['mod+D', () => discountRef.current?.click()]], []);
 
   const count = itemCount(lines);
+  // The line + and − change (cart-store `step`).
+  const keyTarget =
+    lines.find((l) => l.variantId === lastAdded?.variantId)?.variantId ?? lines.at(-1)?.variantId;
   const amounts = bill.amounts;
   const lineDiscounts = amounts?.lines.reduce((n, l) => n + l.lineDiscountNpr, 0) ?? 0;
   const afterLineDiscounts = (amounts?.subtotalNpr ?? 0) - lineDiscounts;
@@ -167,12 +182,14 @@ export function CartPanel({
               onHand={onHand(line.variantId)}
               flashAt={lastAdded?.variantId === line.variantId ? lastAdded.at : null}
               touch={touch}
+              keyTarget={line.variantId === keyTarget}
             />
           ))}
         </ul>
       )}
 
       <div className={classes.totals}>
+        <RemovedStrip touch={touch} />
         {lines.length > 0 && (
           <Stack gap={4} mb="sm">
             {showBreakdown && (
@@ -189,12 +206,14 @@ export function CartPanel({
                   onChange={setBillDiscount}
                   target={(toggle) => (
                     <Button
+                      ref={discountRef}
                       variant="subtle"
                       color="teal"
                       size={touch ? 'lg' : 'compact-sm'}
                       px={touch ? 'xs' : 4}
                       ml={touch ? -8 : -4}
                       leftSection={<IconDiscount size={16} stroke={1.75} />}
+                      rightSection={hint(modKey('D'))}
                       onClick={toggle}
                     >
                       {billDiscount?.type === 'percent'
@@ -300,6 +319,56 @@ export function CartPanel({
         </Button>
       </div>
     </section>
+  );
+}
+
+/** How long a removed line can be put back. */
+export const UNDO_MS = 5_000;
+
+/** "Removed Kurtha A-12. Undo" for five seconds after a line is removed (plan §12.5 rule 6). */
+function RemovedStrip({ touch }: { touch: boolean }) {
+  const { t, i18n } = useTranslation();
+  const removed = useCart((s) => s.removed);
+  const undoRemove = useCart((s) => s.undoRemove);
+  const forgetRemoved = useCart((s) => s.forgetRemoved);
+  useEffect(() => {
+    if (!removed) return;
+    const timer = setTimeout(forgetRemoved, Math.max(removed.at + UNDO_MS - Date.now(), 0));
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [removed, forgetRemoved]);
+  useHotkeys(
+    [
+      [
+        'mod+Z',
+        () => {
+          undoRemove();
+        },
+      ],
+    ],
+    [],
+  );
+  return (
+    <div role="status">
+      {removed && (
+        <Group className={classes.removed} justify="space-between" wrap="nowrap" gap="xs" mb="sm">
+          <Text size="sm" c={hs('text')} lineClamp={1}>
+            {t('sell.removedLine', { name: localName(removed.line, i18n.language) })}
+          </Text>
+          <Button
+            variant="subtle"
+            color="teal"
+            size={touch ? 'lg' : 'compact-sm'}
+            leftSection={<IconArrowBackUp size={16} stroke={1.75} />}
+            rightSection={touch ? null : <Kbd size="xs">{modKey('Z')}</Kbd>}
+            onClick={undoRemove}
+          >
+            {t('sell.undo')}
+          </Button>
+        </Group>
+      )}
+    </div>
   );
 }
 

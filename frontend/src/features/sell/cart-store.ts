@@ -25,6 +25,14 @@ export interface CartLine extends CartItem {
 
 export const MAX_QTY = 999; // the server's limit per line
 
+interface Removed {
+  line: CartLine;
+  index: number;
+  /** Removing the last line drops the bill discount too; undo brings it back. */
+  billDiscount: Discount | null;
+  at: number;
+}
+
 /** The customer the bill names (2D): anyone, on credit or not, so their history builds up. */
 export interface CartCustomer {
   id: string;
@@ -38,9 +46,15 @@ interface CartState {
   customer: CartCustomer | null;
   /** The line to highlight; `at` restarts the highlight when the same line is added again. */
   lastAdded: { variantId: string; at: number } | null;
+  /** The line just removed, kept a few seconds so it can be put back (plan §12.5 rule 6). */
+  removed: Removed | null;
   add: (item: CartItem) => void;
   setQty: (variantId: string, qty: number) => void;
+  /** + and − keys: one more or one less of the line last added (or the last line). */
+  step: (delta: 1 | -1) => void;
   remove: (variantId: string) => void;
+  undoRemove: () => void;
+  forgetRemoved: () => void;
   setLineDiscount: (variantId: string, discount: Discount | null) => void;
   setBillDiscount: (discount: Discount | null) => void;
   setCustomer: (customer: CartCustomer | null) => void;
@@ -62,6 +76,7 @@ export const useCart = create<CartState>()(
       billDiscount: null,
       customer: null,
       lastAdded: null,
+      removed: null,
       add: (item) => {
         set((state) => {
           const existing = state.lines.find((l) => l.variantId === item.variantId);
@@ -83,11 +98,51 @@ export const useCart = create<CartState>()(
           ),
         }));
       },
+      step: (delta) => {
+        set((state) => {
+          const target =
+            state.lines.find((l) => l.variantId === state.lastAdded?.variantId) ??
+            state.lines.at(-1);
+          if (!target) return state;
+          const qty = Math.min(Math.max(target.qty + delta, 1), MAX_QTY);
+          return {
+            lines: state.lines.map((l) =>
+              l === target ? { ...l, qty, discount: fits(l.discount, l.unitPriceNpr * qty) } : l,
+            ),
+          };
+        });
+      },
       remove: (variantId) => {
         set((state) => {
-          const lines = state.lines.filter((l) => l.variantId !== variantId);
-          return { lines, billDiscount: lines.length ? state.billDiscount : null };
+          const index = state.lines.findIndex((l) => l.variantId === variantId);
+          const line = state.lines[index];
+          if (!line) return state;
+          const lines = state.lines.filter((l) => l !== line);
+          return {
+            lines,
+            billDiscount: lines.length ? state.billDiscount : null,
+            removed: { line, index, billDiscount: state.billDiscount, at: Date.now() },
+          };
         });
+      },
+      undoRemove: () => {
+        set((state) => {
+          const { removed } = state;
+          // Added again in the meantime (a scan): the line is there already, nothing to put back.
+          if (!removed || state.lines.some((l) => l.variantId === removed.line.variantId)) {
+            return { removed: null };
+          }
+          const lines = [...state.lines];
+          lines.splice(Math.min(removed.index, lines.length), 0, removed.line);
+          return {
+            lines,
+            billDiscount: state.lines.length ? state.billDiscount : removed.billDiscount,
+            removed: null,
+          };
+        });
+      },
+      forgetRemoved: () => {
+        set({ removed: null });
       },
       setLineDiscount: (variantId, discount) => {
         set((state) => ({
@@ -105,10 +160,10 @@ export const useCart = create<CartState>()(
         set({ customer });
       },
       load: (lines, billDiscount, customer = null) => {
-        set({ lines, billDiscount, customer, lastAdded: null });
+        set({ lines, billDiscount, customer, lastAdded: null, removed: null });
       },
       clear: () => {
-        set({ lines: [], billDiscount: null, customer: null, lastAdded: null });
+        set({ lines: [], billDiscount: null, customer: null, lastAdded: null, removed: null });
       },
     }),
     {

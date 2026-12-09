@@ -1,14 +1,16 @@
 import { Button, Group, Kbd, Text, TextInput } from '@mantine/core';
-import { IconBarcode, IconSearch } from '@tabler/icons-react';
+import { IconBarcode, IconClockHour4, IconPlus, IconSearch } from '@tabler/icons-react';
 import { type ReactNode, type RefObject, useDeferredValue, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { SyncProduct, SyncVariant } from '@/api/model';
 import { hs } from '@/app/tokens';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { RouterButton } from '@/components/ui/RouterLinks';
 import { localName } from '@/lib/local-name';
 
 import { ProductTile } from './ProductTile';
+import { useRecent } from './recent';
 import { matchProducts, MAX_RESULTS, variantByBarcode } from './search';
 import { ScanDialog, type ScanResult } from '@/components/ui/scan/ScanDialog';
 import classes from './sell.module.css';
@@ -21,10 +23,15 @@ interface CatalogPanelProps {
   searchRef: RefObject<HTMLInputElement | null>;
   /** Touch screens: no keyboard hints, and no focus jumps that would pop up the on-screen keyboard. */
   touch: boolean;
+  /** Nothing found: offer to add the product (rule 3). The cart stays as it is. */
+  canAddProducts: boolean;
   className?: string | undefined;
   /** Shown above the search, e.g. an exchange in progress (phones: the cart is out of sight). */
   top?: ReactNode;
 }
+
+/** The "Recent" chip's id among the category chips. */
+const RECENT = 'recent';
 
 /** The right side of the counter: search (name, code or barcode), category chips, product tiles. */
 export function CatalogPanel({
@@ -32,6 +39,7 @@ export function CatalogPanel({
   onAdd,
   searchRef,
   touch,
+  canAddProducts,
   className,
   top,
 }: CatalogPanelProps) {
@@ -57,7 +65,17 @@ export function CatalogPanel({
       .catch(() => undefined); // offline now; tried again when Scan opens
   }, []);
 
-  const found = matchProducts(catalog.products, deferredQuery, categoryId);
+  const recentIds = useRecent((s) => s.productIds);
+  // "Recent" keeps the order things were sold in; a search narrows it.
+  const recent = categoryId === RECENT;
+  const found = recent
+    ? matchProducts(
+        recentIds.flatMap((id) => catalog.products.filter((p) => p.id === id)),
+        deferredQuery,
+        null,
+        { keepOrder: true },
+      )
+    : matchProducts(catalog.products, deferredQuery, categoryId);
   const shown = found.slice(0, MAX_RESULTS);
   const productOf = (id: string) => catalog.products.find((p) => p.id === id);
   const stockOf = (product: SyncProduct) =>
@@ -101,7 +119,7 @@ export function CatalogPanel({
       setQuery('');
       return;
     }
-    const matches = matchProducts(catalog.products, query, categoryId);
+    const matches = recent ? found : matchProducts(catalog.products, query, categoryId);
     if (matches.length === 1 && matches[0]) {
       pick(matches[0]);
     } else if (matches.length === 0 && /^\d{4,}$/.test(query.trim())) {
@@ -171,9 +189,10 @@ export function CatalogPanel({
         </Button>
       </Group>
 
-      {catalog.categories.length > 0 && (
+      {catalog.products.length > 0 && (
         <div className={classes.chips} role="group" aria-label={t('sell.categories')}>
           {categoryButton(null, t('sell.allCategories'))}
+          {categoryButton(RECENT, t('sell.recent'))}
           {catalog.categories.map((c) => categoryButton(c.id, localName(c, i18n.language)))}
         </div>
       )}
@@ -185,11 +204,28 @@ export function CatalogPanel({
             title={t('sell.noProductsTitle')}
             description={t('sell.noProductsBody')}
           />
+        ) : recent && recentIds.length === 0 ? (
+          <EmptyState
+            icon={IconClockHour4}
+            title={t('sell.noRecentTitle')}
+            description={t('sell.noRecentBody')}
+          />
         ) : shown.length === 0 ? (
           <EmptyState
             icon={IconSearch}
             title={t('sell.noResultsTitle', { query: deferredQuery.trim() })}
             description={t('sell.noResultsBody')}
+            action={
+              canAddProducts && (
+                <RouterButton
+                  to="/products/new"
+                  variant="default"
+                  leftSection={<IconPlus size={18} stroke={1.75} />}
+                >
+                  {t('sell.addProduct')}
+                </RouterButton>
+              )
+            }
           />
         ) : (
           <>

@@ -1,4 +1,4 @@
-import { ActionIcon, Group, NumberInput, Text, Tooltip } from '@mantine/core';
+import { ActionIcon, Group, Kbd, NumberInput, Text, Tooltip } from '@mantine/core';
 import { IconDiscount, IconMinus, IconPlus, IconTrash } from '@tabler/icons-react';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -24,10 +24,19 @@ interface CartLineRowProps {
   flashAt: number | null;
   /** Touch mode: the stepper keeps the theme's 48 px targets. */
   touch: boolean;
+  /** The line the + and − keys change: its stepper shows them. */
+  keyTarget: boolean;
 }
 
 /** One line of the cart: what it is, how many, at what price, its discount, its total. */
-export function CartLineRow({ line, amounts, onHand, flashAt, touch }: CartLineRowProps) {
+export function CartLineRow({
+  line,
+  amounts,
+  onHand,
+  flashAt,
+  touch,
+  keyTarget,
+}: CartLineRowProps) {
   const { t, i18n } = useTranslation();
   const nepaliDigits = usePreferences((s) => s.nepaliDigits);
   const setQty = useCart((s) => s.setQty);
@@ -47,6 +56,8 @@ export function CartLineRow({ line, amounts, onHand, flashAt, touch }: CartLineR
   const afterLineDiscount = amounts ? amounts.grossNpr - amounts.lineDiscountNpr : gross;
   // Off touch, the stepper buttons match the height of the quantity box between them.
   const stepSize = touch ? {} : { size: 'input-sm' as const };
+  // Key hints are for keyboards: none in touch mode (rule 2).
+  const keyHints = keyTarget && !touch;
   const commit = () => {
     if (typeof draft === 'number' && draft >= 1) setQty(line.variantId, draft);
     setDraft(null);
@@ -70,17 +81,22 @@ export function CartLineRow({ line, amounts, onHand, flashAt, touch }: CartLineR
 
         <Group justify="space-between" mt={6} gap="xs" wrap="nowrap">
           <Group gap={4} wrap="nowrap">
-            <ActionIcon
-              {...stepSize}
-              variant="default"
-              aria-label={t('sell.less', { name })}
-              disabled={line.qty <= 1}
-              onClick={() => {
-                setQty(line.variantId, line.qty - 1);
-              }}
+            <Tooltip
+              label={<KeyHint label={t('sell.less', { name })} keyName="−" />}
+              disabled={!keyHints}
             >
-              <IconMinus size={16} stroke={1.75} />
-            </ActionIcon>
+              <ActionIcon
+                {...stepSize}
+                variant="default"
+                aria-label={t('sell.less', { name })}
+                disabled={line.qty <= 1}
+                onClick={() => {
+                  setQty(line.variantId, line.qty - 1);
+                }}
+              >
+                <IconMinus size={16} stroke={1.75} />
+              </ActionIcon>
+            </Tooltip>
             <NumberInput
               className={classes.qty}
               aria-label={t('sell.qty', { name })}
@@ -97,17 +113,22 @@ export function CartLineRow({ line, amounts, onHand, flashAt, touch }: CartLineR
                 if (event.key === 'Enter') commit();
               }}
             />
-            <ActionIcon
-              {...stepSize}
-              variant="default"
-              aria-label={t('sell.more', { name })}
-              disabled={line.qty >= MAX_QTY}
-              onClick={() => {
-                setQty(line.variantId, line.qty + 1);
-              }}
+            <Tooltip
+              label={<KeyHint label={t('sell.more', { name })} keyName="+" />}
+              disabled={!keyHints}
             >
-              <IconPlus size={16} stroke={1.75} />
-            </ActionIcon>
+              <ActionIcon
+                {...stepSize}
+                variant="default"
+                aria-label={t('sell.more', { name })}
+                disabled={line.qty >= MAX_QTY}
+                onClick={() => {
+                  setQty(line.variantId, line.qty + 1);
+                }}
+              >
+                <IconPlus size={16} stroke={1.75} />
+              </ActionIcon>
+            </Tooltip>
           </Group>
           <Group gap={4} wrap="nowrap">
             <DiscountPopover
@@ -166,5 +187,14 @@ export function CartLineRow({ line, amounts, onHand, flashAt, touch }: CartLineR
         )}
       </div>
     </li>
+  );
+}
+
+function KeyHint({ label, keyName }: { label: string; keyName: string }) {
+  return (
+    <Group gap={6} wrap="nowrap">
+      {label}
+      <Kbd size="xs">{keyName}</Kbd>
+    </Group>
   );
 }
