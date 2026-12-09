@@ -28,6 +28,7 @@ import { CustomerDialog } from './CustomerDialog';
 import classes from './customers.module.css';
 import { Owed } from './Owed';
 import { formatPhone } from '@/lib/phone';
+import { useRememberedState } from '@/lib/remembered-filters';
 
 const SHOWS = Object.values(CustomersListShow);
 
@@ -90,7 +91,7 @@ function Customers({
   const { t } = useTranslation();
   const touch = useTouchMode();
   const searchRef = useRef<HTMLInputElement>(null);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useRememberedState('customers.search', '');
   const [debounced] = useDebouncedValue(search.trim(), 250);
   const [show, setShow] = useState<CustomersListShow>(initialShow);
   const pages = useCustomerPages({ show, ...(debounced ? { search: debounced } : {}) });

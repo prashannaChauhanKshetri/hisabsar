@@ -19,7 +19,7 @@ import {
   IconPackages,
   IconSearch,
 } from '@tabler/icons-react';
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useCategoriesList, useStockSummary } from '@/api/hisabsar';
@@ -38,6 +38,7 @@ import { useStockPages } from './api';
 import { StockList } from './StockList';
 import classes from './stock.module.css';
 import { useDigits } from '@/lib/use-digits';
+import { useRememberedState } from '@/lib/remembered-filters';
 
 export interface StockPermissions {
   /** catalog.view: the list itself. */
@@ -80,10 +81,10 @@ function Stock({ canAdjust }: Pick<StockPermissions, 'canAdjust'>) {
   const { t, i18n } = useTranslation();
   const touch = useTouchMode();
   const searchRef = useRef<HTMLInputElement>(null);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useRememberedState('stock.search', '');
   const [debounced] = useDebouncedValue(search.trim(), 250);
-  const [categoryId, setCategoryId] = useState<string | null>(null);
-  const [show, setShow] = useState<Show>('all');
+  const [categoryId, setCategoryId] = useRememberedState<string | null>('stock.category', null);
+  const [show, setShow] = useRememberedState<Show>('stock.show', 'all');
   const categories = useCategoriesList();
   const summary = useStockSummary();
   const pages = useStockPages({

@@ -7,6 +7,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
 import type { Session } from '@/api/model';
+import { forgetFilters } from '@/lib/remembered-filters';
 
 /** How long a device may sell after its last contact with the server (owner's decision, 2026-12-04). */
 export const OFFLINE_LIMIT_MS = 12 * 60 * 60 * 1000;
@@ -35,6 +36,7 @@ export function serverAnswered(): void {
 
 export function forgetSession(): void {
   useRemembered.setState({ session: null, contactAt: 0 });
+  forgetFilters();
 }
 
 /** The remembered login, or null when there is none or it is too old to sell on. */

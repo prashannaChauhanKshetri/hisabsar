@@ -2,21 +2,24 @@ import {
   Button,
   Card,
   Group,
+  Kbd,
   SegmentedControl,
   Select,
   Skeleton,
   Stack,
   TextInput,
 } from '@mantine/core';
-import { useDebouncedValue } from '@mantine/hooks';
+import { useDebouncedValue, useHotkeys } from '@mantine/hooks';
 import { IconCloudOff, IconFileImport, IconPlus, IconSearch, IconShirt } from '@tabler/icons-react';
-import { useState } from 'react';
+import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useCategoriesList, useOptionsList } from '@/api/hisabsar';
+import { useTouchMode } from '@/app/touch-mode';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { RouterButton } from '@/components/ui/RouterLinks';
+import { useRememberedState } from '@/lib/remembered-filters';
 
 import { useProductPages } from './api';
 import { ProductCard } from './ProductCard';
@@ -24,11 +27,15 @@ import { ProductCard } from './ProductCard';
 /** Products: search (name, code, fabric or a scanned barcode), filter by category, load more. */
 export function ProductsScreen() {
   const { t } = useTranslation();
-  const [search, setSearch] = useState('');
+  const touch = useTouchMode();
+  const [search, setSearch] = useRememberedState('products.search', '');
+  const searchRef = useRef<HTMLInputElement>(null);
+  // `/` jumps to the search, as on every list (plan §12.5 rule 1).
+  useHotkeys([['/', () => searchRef.current?.focus()]]);
   const [debounced] = useDebouncedValue(search.trim(), 250);
-  const [category, setCategory] = useState<string | null>(null);
+  const [category, setCategory] = useRememberedState<string | null>('products.category', null);
   // Products switched off ("not on sale") are kept, never deleted; they are listed on their own.
-  const [onSale, setOnSale] = useState<'yes' | 'no'>('yes');
+  const [onSale, setOnSale] = useRememberedState<'yes' | 'no'>('products.onSale', 'yes');
   const categories = useCategoriesList();
   const options = useOptionsList();
   const pages = useProductPages({
@@ -61,8 +68,10 @@ export function ProductsScreen() {
       />
       <Group mb="md" gap="sm" wrap="wrap">
         <TextInput
+          ref={searchRef}
           flex="1 1 18rem"
           leftSection={<IconSearch size={18} stroke={1.75} />}
+          rightSection={touch ? null : <Kbd size="xs">/</Kbd>}
           placeholder={t('products.search')}
           aria-label={t('products.search')}
           value={search}

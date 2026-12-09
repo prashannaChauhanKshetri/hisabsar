@@ -2,6 +2,7 @@ import {
   Button,
   Card,
   Group,
+  Kbd,
   SegmentedControl,
   Select,
   Skeleton,
@@ -13,17 +14,19 @@ import {
 } from '@mantine/core';
 import { useDebouncedValue, useHotkeys } from '@mantine/hooks';
 import { IconCloudOff, IconReceipt, IconSearch } from '@tabler/icons-react';
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { SaleSummary } from '@/api/model';
 import { hs } from '@/app/tokens';
 import { DateText } from '@/components/ui/DateText';
+import { useTouchMode } from '@/app/touch-mode';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { MoneyText } from '@/components/ui/MoneyText';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { formatMonth, formatTime, isoDay, nepalDateOf, recentMonths } from '@/lib/calendar';
 import { usePreferences } from '@/lib/preferences';
+import { useRememberedState } from '@/lib/remembered-filters';
 
 import { useBillPages } from './api';
 import { BillDrawer } from './BillDrawer';
@@ -42,12 +45,13 @@ interface BillsScreenProps {
 /** Bills: every bill the server has, newest first. Open one to read it or print a copy. */
 export function BillsScreen({ openId, onOpen, canCancel, canReturn }: BillsScreenProps) {
   const { t } = useTranslation();
+  const touch = useTouchMode();
   const { calendarDisplay, language, nepaliDigits } = usePreferences();
   const searchRef = useRef<HTMLInputElement>(null);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useRememberedState('bills.search', '');
   const [debounced] = useDebouncedValue(search.trim(), 250);
-  const [period, setPeriod] = useState('all');
-  const [show, setShow] = useState<string>('all');
+  const [period, setPeriod] = useRememberedState('bills.period', 'all');
+  const [show, setShow] = useRememberedState<string>('bills.show', 'all');
   useHotkeys([['/', () => searchRef.current?.focus()]]);
 
   const now = new Date();
@@ -93,6 +97,7 @@ export function BillsScreen({ openId, onOpen, canCancel, canReturn }: BillsScree
           ref={searchRef}
           flex="1 1 18rem"
           leftSection={<IconSearch size={18} stroke={1.75} />}
+          rightSection={touch ? null : <Kbd size="xs">/</Kbd>}
           placeholder={t('bills.search')}
           aria-label={t('bills.search')}
           value={search}

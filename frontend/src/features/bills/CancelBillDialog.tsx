@@ -14,6 +14,7 @@ import type { RefundMethodEnum, SaleDetail } from '@/api/model';
 import { ErrorAlert } from '@/components/ui/ErrorAlert';
 import { MoneyText } from '@/components/ui/MoneyText';
 
+import { billSeq, typedBillNo } from './confirm';
 import { type RefundChoice, RefundFields } from './RefundFields';
 
 /** Cancel a whole bill: why, and how the money goes back (plan 1D.2). */
@@ -22,6 +23,7 @@ export function CancelBillDialog({ sale, onClose }: { sale: SaleDetail; onClose:
   const queryClient = useQueryClient();
   const cancel = useSalesCancel();
   const [reason, setReason] = useState('');
+  const [typed, setTyped] = useState('');
   // What was left on credit comes off what the customer owes (2D); only what was paid goes back.
   const credit = sale.payments
     .filter((p) => p.method === 'CREDIT')
@@ -93,6 +95,19 @@ export function CancelBillDialog({ sale, onClose }: { sale: SaleDetail; onClose:
               setReason(e.currentTarget.value);
             }}
           />
+          <TextInput
+            required
+            label={t('bills.cancelType')}
+            description={t('bills.cancelTypeHelp', { seq: billSeq(sale.billNo) })}
+            autoComplete="off"
+            // People type the last part, digits: the number pad on a phone.
+            inputMode="numeric"
+            maxLength={40}
+            value={typed}
+            onChange={(e) => {
+              setTyped(e.currentTarget.value);
+            }}
+          />
           {credit > 0 && (
             <Text size="sm" fw={600}>
               {t('bills.offWhatIsOwed', { name: sale.customerName })}{' '}
@@ -119,7 +134,7 @@ export function CancelBillDialog({ sale, onClose }: { sale: SaleDetail; onClose:
             <Button
               type="submit"
               color="maroon.6"
-              disabled={!reason.trim() || (qr > 0 && !qrSent)}
+              disabled={!reason.trim() || !typedBillNo(typed, sale.billNo) || (qr > 0 && !qrSent)}
               loading={cancel.isPending}
             >
               {t('bills.cancel')}

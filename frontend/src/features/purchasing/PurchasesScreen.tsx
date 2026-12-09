@@ -18,7 +18,7 @@ import {
   IconSearch,
   IconTruckDelivery,
 } from '@tabler/icons-react';
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useSuppliersList } from '@/api/hisabsar';
@@ -32,6 +32,7 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { RouterButton } from '@/components/ui/RouterLinks';
 import { formatMonth, isoDay, noonInNepal, recentMonths } from '@/lib/calendar';
 import { usePreferences } from '@/lib/preferences';
+import { useRememberedState } from '@/lib/remembered-filters';
 
 import { usePurchasePages } from './api';
 import { PurchaseDrawer } from './PurchaseDrawer';
@@ -85,10 +86,10 @@ function Purchases({ onOpen }: { onOpen: (id: string) => void }) {
   const touch = useTouchMode();
   const { calendarDisplay, language, nepaliDigits } = usePreferences();
   const searchRef = useRef<HTMLInputElement>(null);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useRememberedState('purchases.search', '');
   const [debounced] = useDebouncedValue(search.trim(), 250);
-  const [supplierId, setSupplierId] = useState<string | null>(null);
-  const [period, setPeriod] = useState('all');
+  const [supplierId, setSupplierId] = useRememberedState<string | null>('purchases.supplier', null);
+  const [period, setPeriod] = useRememberedState('purchases.period', 'all');
   useHotkeys([['/', () => searchRef.current?.focus()]]);
 
   const suppliers = useSuppliersList({ show: 'all', limit: 200 });

@@ -29,6 +29,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { RouterAnchor } from '@/components/ui/RouterLinks';
 import { noonInNepal } from '@/lib/calendar';
+import { useRememberedState } from '@/lib/remembered-filters';
 
 import { useSupplierPages } from './api';
 import { Balance } from './Balance';
@@ -87,9 +88,9 @@ function Suppliers({ onAdd }: { onAdd: () => void }) {
   const { t } = useTranslation();
   const touch = useTouchMode();
   const searchRef = useRef<HTMLInputElement>(null);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useRememberedState('suppliers.search', '');
   const [debounced] = useDebouncedValue(search.trim(), 250);
-  const [show, setShow] = useState<SuppliersListShow>('active');
+  const [show, setShow] = useRememberedState<SuppliersListShow>('suppliers.show', 'active');
   const pages = useSupplierPages({ show, ...(debounced ? { search: debounced } : {}) });
   const suppliers = pages.data?.pages.flatMap((p) => p.results) ?? [];
   useHotkeys([['/', () => searchRef.current?.focus()]]);
