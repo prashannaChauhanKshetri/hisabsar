@@ -23,6 +23,7 @@ import { sizeAndColour } from '@/lib/shop-items';
 import { useCountPages } from './api';
 import { Off } from './Off';
 import classes from './stock.module.css';
+import { useDigits } from '@/lib/use-digits';
 
 interface PastCountsProps {
   openCount: string | null;
@@ -111,6 +112,7 @@ function PastCount({ count, onOpen }: { count: CountSummary; onOpen: () => void 
 
 /** One count: every item counted, those that differed first. */
 function CountDrawer({ countId, onClose }: { countId: string; onClose: () => void }) {
+  const digits = useDigits();
   const { t, i18n } = useTranslation();
   const query = useStockCountsDetail(countId);
   const off = (l: CountLine) => l.countedQty - l.expectedQty;
@@ -172,10 +174,10 @@ function CountDrawer({ countId, onClose }: { countId: string; onClose: () => voi
                     </Text>
                   </Table.Td>
                   <Table.Td ta="right" className="hs-num">
-                    {l.expectedQty}
+                    {digits(l.expectedQty)}
                   </Table.Td>
                   <Table.Td ta="right" className="hs-num">
-                    {l.countedQty}
+                    {digits(l.countedQty)}
                   </Table.Td>
                   <Table.Td ta="right">
                     <Off off={off(l)} />

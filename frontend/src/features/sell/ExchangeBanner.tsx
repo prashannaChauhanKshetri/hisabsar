@@ -9,6 +9,7 @@ import { formatNpr } from '@/lib/money';
 import { usePreferences } from '@/lib/preferences';
 
 import classes from './sell.module.css';
+import { useDigits } from '@/lib/use-digits';
 
 /** Above the cart while an exchange is on: what came back, and what it is worth. */
 export function ExchangeBanner({
@@ -20,10 +21,14 @@ export function ExchangeBanner({
   touch: boolean;
   onCancel: () => void;
 }) {
+  const digits = useDigits();
   const { t, i18n } = useTranslation();
   const nepaliDigits = usePreferences((s) => s.nepaliDigits);
   const items = exchange.items
-    .map((item) => `${localName(item, i18n.language)} (${item.size}, ${item.colour}) × ${item.qty}`)
+    .map(
+      (item) =>
+        `${localName(item, i18n.language)} (${item.size}, ${item.colour}) × ${digits(item.qty)}`,
+    )
     .join(', ');
   return (
     <section className={classes.exchange} aria-label={t('sell.exchange')}>

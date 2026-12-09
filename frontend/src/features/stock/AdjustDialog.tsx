@@ -24,6 +24,7 @@ import { localName } from '@/lib/local-name';
 
 import { stockChanged } from './api';
 import classes from './stock.module.css';
+import { useDigits } from '@/lib/use-digits';
 
 const REASONS = Object.values(AdjustmentReason);
 const MAX_QTY = 10_000;
@@ -41,6 +42,7 @@ interface AdjustDialogProps {
  * item's history.
  */
 export function AdjustDialog({ item, label, onClose }: AdjustDialogProps) {
+  const digits = useDigits();
   const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
   const adjust = useStockAdjust();
@@ -177,7 +179,7 @@ export function AdjustDialog({ item, label, onClose }: AdjustDialogProps) {
                 {t('stock.nowInStock')}
               </Text>
               <Text fw={700} className="hs-num">
-                {item.onHand}
+                {digits(item.onHand)}
               </Text>
             </div>
             <IconArrowRight size={20} stroke={1.75} aria-hidden />

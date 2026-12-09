@@ -31,6 +31,7 @@ import { ReceiveDialog } from './ReceiveDialog';
 import { ReversePaymentDialog } from './ReversePaymentDialog';
 import { StatementPrint, type StatementToPrint } from './StatementPrint';
 import { useEntryWords } from './words';
+import { useDigits } from '@/lib/use-digits';
 
 interface CustomerScreenProps {
   customerId: string;
@@ -51,6 +52,7 @@ export function CustomerScreen({
   shopName,
   register,
 }: CustomerScreenProps) {
+  const digits = useDigits();
   const { t } = useTranslation();
   const customer = useCustomersDetail(customerId, { query: { enabled: canView } });
   const [dialog, setDialog] = useState<'edit' | 'receive' | null>(null);
@@ -170,7 +172,7 @@ export function CustomerScreen({
                   {customer.data.billCount > 0 && (
                     <Text span c={hs('text2')} className="hs-num">
                       {' '}
-                      {customer.data.billCount}
+                      {digits(customer.data.billCount)}
                     </Text>
                   )}
                 </Tabs.Tab>
@@ -262,7 +264,9 @@ function Facts({ customer }: { customer: Customer }) {
     <dl className={classes.facts}>
       <div>
         <dt>{t('customers.phone')}</dt>
-        <dd className="hs-num">{formatPhone(customer.phone)}</dd>
+        <dd className="hs-num" translate="no">
+          {formatPhone(customer.phone)}
+        </dd>
       </div>
       {customer.address && (
         <div>

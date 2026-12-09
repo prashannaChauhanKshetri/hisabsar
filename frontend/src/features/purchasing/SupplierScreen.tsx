@@ -180,7 +180,10 @@ function Details({ supplier }: { supplier: Supplier }) {
       {rows.map(([label, value]) => (
         <div key={label}>
           <dt>{label}</dt>
-          <dd className="hs-num">{value}</dd>
+          {/* As the shop typed them: phone, address, PAN. */}
+          <dd className="hs-num" translate="no">
+            {value}
+          </dd>
         </div>
       ))}
       <div>

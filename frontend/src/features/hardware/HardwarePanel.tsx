@@ -149,7 +149,7 @@ function ScanTest() {
               )}
               <Stack gap={2}>
                 <Group gap="xs">
-                  <Text fw={600} className="hs-num">
+                  <Text fw={600} className="hs-num" translate="no">
                     {scanned.code}
                   </Text>
                   <Badge variant="light" color="sage">

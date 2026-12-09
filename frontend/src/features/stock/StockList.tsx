@@ -19,6 +19,7 @@ import { sizeAndColour } from '@/lib/shop-items';
 import { AdjustDialog } from './AdjustDialog';
 import { groupByDesign, type StockStatus, stockStatus } from './stock';
 import classes from './stock.module.css';
+import { useDigits } from '@/lib/use-digits';
 
 interface StockListProps {
   items: StockItem[];
@@ -29,6 +30,7 @@ type Open = { kind: 'adjust' | 'history'; item: StockItem } | null;
 
 /** One card per design; in it, each size and colour with what is on hand. */
 export function StockList({ items, canAdjust }: StockListProps) {
+  const digits = useDigits();
   const { t, i18n } = useTranslation();
   const [open, setOpen] = useState<Open>(null);
   const label = (item: StockItem) => sizeAndColour(item) || t('stock.single');
@@ -67,7 +69,7 @@ export function StockList({ items, canAdjust }: StockListProps) {
                 {group.items.map((item) => (
                   <Table.Tr key={item.variantId}>
                     <Table.Td>{label(item)}</Table.Td>
-                    <Table.Td className="hs-num" visibleFrom="sm" c={hs('text2')}>
+                    <Table.Td className="hs-num" visibleFrom="sm" c={hs('text2')} translate="no">
                       {item.barcode}
                     </Table.Td>
                     <Table.Td ta="right" visibleFrom="md">
@@ -77,7 +79,7 @@ export function StockList({ items, canAdjust }: StockListProps) {
                       <div className={classes.onHand}>
                         <Status status={stockStatus(item)} />
                         <Text span className={`${classes.qty} hs-num`}>
-                          {item.onHand}
+                          {digits(item.onHand)}
                         </Text>
                       </div>
                     </Table.Td>

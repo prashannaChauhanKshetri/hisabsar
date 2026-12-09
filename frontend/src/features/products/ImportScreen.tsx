@@ -34,6 +34,7 @@ import { formatNpr, formatRupees } from '@/lib/money';
 import { usePreferences } from '@/lib/preferences';
 
 import classes from './products.module.css';
+import { useDigits } from '@/lib/use-digits';
 
 const MAX_BYTES = 5 * 1024 * 1024;
 // Windows often calls a .csv "application/vnd.ms-excel"; the server checks the file itself.
@@ -312,6 +313,7 @@ function Problems({ plan }: { plan: ImportPreview }) {
 }
 
 function Lines({ plan }: { plan: ImportPreview }) {
+  const digits = useDigits();
   const { t } = useTranslation();
   const nepaliDigits = usePreferences((s) => s.nepaliDigits);
   const npr = (amount: number | null) =>
@@ -366,7 +368,7 @@ function Lines({ plan }: { plan: ImportPreview }) {
                   {npr(line.costNpr)}
                 </Table.Td>
                 <Table.Td ta="end" className="hs-num">
-                  {line.stock}
+                  {digits(line.stock)}
                 </Table.Td>
                 <Table.Td className="hs-num">
                   {line.exists ? '' : line.barcode || t('productImport.newBarcode')}

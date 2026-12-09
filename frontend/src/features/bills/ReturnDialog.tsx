@@ -27,6 +27,7 @@ import { localName } from '@/lib/local-name';
 import classes from './bills.module.css';
 import { creditLeft } from './credit';
 import { RefundFields } from './RefundFields';
+import { useDigits } from '@/lib/use-digits';
 
 interface Back {
   qty: number;
@@ -35,6 +36,7 @@ interface Back {
 
 /** Take chosen items back from a bill (plan 1D.3). The server checks and recomputes everything. */
 export function ReturnDialog({ sale, onClose }: { sale: SaleDetail; onClose: () => void }) {
+  const digits = useDigits();
   const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
   const touch = useTouchMode();
@@ -188,7 +190,7 @@ export function ReturnDialog({ sale, onClose }: { sale: SaleDetail; onClose: () 
                       role="status"
                       aria-label={t('sell.qty', { name: item })}
                     >
-                      {qty}
+                      {digits(qty)}
                     </Text>
                     <ActionIcon
                       {...step}

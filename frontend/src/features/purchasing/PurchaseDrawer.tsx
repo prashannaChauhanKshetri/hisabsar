@@ -17,6 +17,7 @@ import { sizeAndColour } from '@/lib/shop-items';
 import { CancelPurchaseDialog } from './CancelPurchaseDialog';
 import { PaidWord } from './PurchasesScreen';
 import classes from './purchasing.module.css';
+import { useDigits } from '@/lib/use-digits';
 
 /** One purchase as entered: its lines, totals and payment; print its labels, or cancel it. */
 export function PurchaseDrawer({ id, onClose }: { id: string; onClose: () => void }) {
@@ -128,6 +129,7 @@ function Cancelled({ purchase }: { purchase: PurchaseDetail }) {
 }
 
 function Lines({ purchase }: { purchase: PurchaseDetail }) {
+  const digits = useDigits();
   const { t, i18n } = useTranslation();
   return (
     <Table.ScrollContainer minWidth="28rem">
@@ -152,7 +154,7 @@ function Lines({ purchase }: { purchase: PurchaseDetail }) {
                 </Text>
               </Table.Td>
               <Table.Td ta="right" className="hs-num">
-                {line.qty}
+                {digits(line.qty)}
               </Table.Td>
               <Table.Td ta="right">
                 <MoneyText value={line.unitCostNpr} size="sm" />
@@ -174,13 +176,14 @@ function Lines({ purchase }: { purchase: PurchaseDetail }) {
 }
 
 function Totals({ purchase }: { purchase: PurchaseDetail }) {
+  const digits = useDigits();
   const { t } = useTranslation();
   const cancelled = purchase.status === 'CANCELLED';
   return (
     <dl className={classes.totals}>
       <div>
         <dt>{t('purchases.piecesLabel')}</dt>
-        <dd className="hs-num">{purchase.pieces}</dd>
+        <dd className="hs-num">{digits(purchase.pieces)}</dd>
       </div>
       {purchase.withVat && (
         <>

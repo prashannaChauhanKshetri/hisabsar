@@ -28,6 +28,7 @@ import { CartLineRow } from './CartLineRow';
 import { DiscountPopover } from './DiscountPopover';
 import type { Held } from './holds';
 import classes from './sell.module.css';
+import { useDigits } from '@/lib/use-digits';
 
 export interface BillState {
   amounts: BillAmounts | null;
@@ -66,6 +67,7 @@ export function CartPanel({
   top,
   customer,
 }: CartPanelProps) {
+  const digits = useDigits();
   const { t, i18n } = useTranslation();
   const nepaliDigits = usePreferences((s) => s.nepaliDigits);
   const lines = useCart((s) => s.lines);
@@ -109,7 +111,7 @@ export function CartPanel({
                 rightSection={
                   held.length > 0 && (
                     <Badge size="sm" circle color="teal">
-                      {held.length}
+                      {digits(held.length)}
                     </Badge>
                   )
                 }

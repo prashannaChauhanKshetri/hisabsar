@@ -37,6 +37,7 @@ import { usePreferences } from '@/lib/preferences';
 import { useStockPages } from './api';
 import { StockList } from './StockList';
 import classes from './stock.module.css';
+import { useDigits } from '@/lib/use-digits';
 
 export interface StockPermissions {
   /** catalog.view: the list itself. */
@@ -75,6 +76,7 @@ export function StockScreen({ canView, canAdjust, canCount }: StockPermissions) 
 }
 
 function Stock({ canAdjust }: Pick<StockPermissions, 'canAdjust'>) {
+  const digits = useDigits();
   const { t, i18n } = useTranslation();
   const touch = useTouchMode();
   const searchRef = useRef<HTMLInputElement>(null);
@@ -146,7 +148,7 @@ function Stock({ canAdjust }: Pick<StockPermissions, 'canAdjust'>) {
               <span>
                 {showLabel(s)}
                 {countOf(s) != null && (
-                  <span className={`${classes.filterCount} hs-num`}>{countOf(s)}</span>
+                  <span className={`${classes.filterCount} hs-num`}>{digits(countOf(s) ?? 0)}</span>
                 )}
               </span>
             ),
@@ -163,7 +165,8 @@ function Stock({ canAdjust }: Pick<StockPermissions, 'canAdjust'>) {
           allowDeselect={false}
           data={SHOWS.map((s) => ({
             value: s,
-            label: countOf(s) == null ? showLabel(s) : `${showLabel(s)} (${String(countOf(s))})`,
+            label:
+              countOf(s) == null ? showLabel(s) : `${showLabel(s)} (${digits(countOf(s) ?? 0)})`,
           }))}
           value={show}
           onChange={(value) => {

@@ -215,7 +215,9 @@ function CustomerRow({ customer }: { customer: Customer }) {
           )}
         </Group>
         <Text span size="sm" c={hs('text2')} className={classes.details}>
-          <span className="hs-num">{formatPhone(customer.phone)}</span>
+          <span className="hs-num" translate="no">
+            {formatPhone(customer.phone)}
+          </span>
           {' · '}
           {customer.lastBillAt ? (
             <>

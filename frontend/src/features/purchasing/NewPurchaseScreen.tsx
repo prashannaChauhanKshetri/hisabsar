@@ -58,6 +58,7 @@ import {
 import classes from './purchasing.module.css';
 import { SavePurchaseDialog } from './SavePurchaseDialog';
 import { SupplierDialog } from './SupplierDialog';
+import { useDigits } from '@/lib/use-digits';
 
 const METHODS = Object.values(MoneyMethod);
 
@@ -98,6 +99,7 @@ export function NewPurchaseScreen(props: NewPurchaseScreenProps) {
 }
 
 function Entry({ canSeeShop, startSupplierId, onSaved }: NewPurchaseScreenProps) {
+  const digits = useDigits();
   const { t } = useTranslation();
   const touch = useTouchMode();
   const draft = usePurchaseDraft();
@@ -144,7 +146,7 @@ function Entry({ canSeeShop, startSupplierId, onSaved }: NewPurchaseScreenProps)
         <dl className={classes.totals}>
           <div>
             <dt>{t('purchases.piecesLabel')}</dt>
-            <dd className="hs-num">{sums.pieces}</dd>
+            <dd className="hs-num">{digits(sums.pieces)}</dd>
           </div>
           {draft.withVat && (
             <>

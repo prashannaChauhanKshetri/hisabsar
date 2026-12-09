@@ -61,6 +61,7 @@ import { DayDialog } from './DayDialog';
 import { ExpensesTab } from './ExpensesTab';
 import { MoveCashDialog } from './MoveCashDialog';
 import { ReceiveCreditDialog } from './ReceiveCreditDialog';
+import { useDigits } from '@/lib/use-digits';
 
 /**
  * Cash & Day close (plan §12.7.9): the counter's drawer today (1E); for those who close days, the
@@ -366,6 +367,7 @@ const KINDS: { kind: CashMovementKind; key: string; icon: typeof IconCashPlus }[
 ];
 
 function OpenDay(props: OpenDayProps) {
+  const digits = useDigits();
   const { view, server, register, movements, staleSince, canClose, canReceive } = props;
   const { t } = useTranslation();
   const touch = useTouchMode();
@@ -554,7 +556,7 @@ function OpenDay(props: OpenDayProps) {
             {t('cash.bills')}
           </Text>
           <Text className={`${classes.kpi} hs-num`} c={hs('text')}>
-            {s.bills}
+            {digits(s.bills)}
           </Text>
           {s.lateBills > 0 && (
             <Text size="sm" c={hs('text2')}>

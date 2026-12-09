@@ -42,6 +42,7 @@ import {
   withCredit,
 } from './payment';
 import classes from './sell.module.css';
+import { useDigits } from '@/lib/use-digits';
 
 export interface CompletedSale {
   bill: OutboxBill;
@@ -90,6 +91,7 @@ export function CheckoutPanel({
   onBack,
   onCompleted,
 }: CheckoutPanelProps) {
+  const digits = useDigits();
   const { t, i18n } = useTranslation();
   const nepaliDigits = usePreferences((s) => s.nepaliDigits);
   const [draft, setDraft] = useState<PaymentDraft>({
@@ -278,7 +280,7 @@ export function CheckoutPanel({
                   <Group key={line.variantId} justify="space-between" wrap="nowrap" gap="sm">
                     <Text size="sm" c={hs('text2')}>
                       {localName(line, i18n.language)} · {line.size} · {line.colour}{' '}
-                      <span className="hs-num">× {line.qty}</span>
+                      <span className="hs-num">× {digits(line.qty)}</span>
                     </Text>
                     <MoneyText
                       value={

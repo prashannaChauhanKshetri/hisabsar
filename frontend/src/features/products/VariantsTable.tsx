@@ -25,6 +25,7 @@ import { VariantHistoryDrawer } from '@/components/ui/VariantHistoryDrawer';
 import { variantSaved } from './api';
 import { sortVariants } from './variant-grid';
 import { type MoneyField, VariantMoneyDialog } from './VariantMoneyDialog';
+import { useDigits } from '@/lib/use-digits';
 
 export interface ProductPermissions {
   /** catalog.edit */
@@ -53,6 +54,7 @@ export function VariantsTable({
   canEditPrice,
   canSeeCost,
 }: VariantsTableProps) {
+  const digits = useDigits();
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const update = useVariantsUpdate();
@@ -146,7 +148,7 @@ export function VariantsTable({
               <Group justify="space-between" wrap="nowrap" align="flex-start">
                 <Stack gap={0}>
                   <Text fw={600}>{label(v)}</Text>
-                  <Text size="sm" c={hs('text2')} className="hs-num">
+                  <Text size="sm" c={hs('text2')} className="hs-num" translate="no">
                     {v.barcode}
                   </Text>
                 </Stack>
@@ -202,12 +204,14 @@ export function VariantsTable({
                 <Table.Tr key={v.id}>
                   <Table.Td>{v.colour || '—'}</Table.Td>
                   <Table.Td>{v.size || '—'}</Table.Td>
-                  <Table.Td className="hs-num">{v.barcode}</Table.Td>
+                  <Table.Td className="hs-num" translate="no">
+                    {v.barcode}
+                  </Table.Td>
                   <Table.Td>{price(v)}</Table.Td>
                   {canSeeCost && <Table.Td>{cost(v)}</Table.Td>}
                   <Table.Td ta="right" className="hs-num">
                     <Text span c={stockColour(v)}>
-                      {v.onHand}
+                      {digits(v.onHand)}
                     </Text>
                   </Table.Td>
                   <Table.Td>{onSale(v)}</Table.Td>

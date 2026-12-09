@@ -212,7 +212,11 @@ function SupplierRow({ supplier }: { supplier: Supplier }) {
           )}
         </Group>
         <Text span size="sm" c={hs('text2')} className={classes.details}>
-          {supplier.phone && <span className="hs-num">{supplier.phone}</span>}
+          {supplier.phone && (
+            <span className="hs-num" translate="no">
+              {supplier.phone}
+            </span>
+          )}
           {supplier.phone && ' · '}
           {supplier.lastPurchaseOn ? (
             <>
