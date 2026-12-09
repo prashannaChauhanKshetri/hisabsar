@@ -116,6 +116,13 @@ test('cancel a bill: it stays in the list, marked, with its number', async ({ pa
   await expect(dialog.getByText('Give the customer NPR 1,000 in cash.')).toBeVisible();
   await expect(confirm).toBeDisabled();
   await dialog.getByRole('textbox', { name: 'Reason' }).fill('Wrong item');
+  // Rule 5: the bill's number is typed first; its last part is enough.
+  await expect(confirm).toBeDisabled();
+  const typed = dialog.getByRole('textbox', { name: 'Type the bill number to confirm' });
+  const seq = String(Number(billNo.split('-').at(-1)));
+  await typed.fill(`${seq}1`);
+  await expect(confirm).toBeDisabled();
+  await typed.fill(seq);
   await expect(confirm).toBeEnabled();
 
   // By QR, the money must be sent first.
