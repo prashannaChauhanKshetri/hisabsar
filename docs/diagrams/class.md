@@ -412,6 +412,7 @@ classDiagram
         +amount_npr
         +note
         +occurred_at
+        +what_for  «WhatFor, expenses only (2F)»
     }
     class DaySummary {
         <<dataclass>>
@@ -466,6 +467,70 @@ classDiagram
     CashSelectors ..> DaySummary : 4 aggregate queries
     CashSelectors ..> Payment : sums CASH and QR
     CashSelectors ..> Refund : sums CASH and QR
+```
+
+## Cash book and expenses (Phase 2F, built)
+
+```mermaid
+classDiagram
+    direction LR
+    class Expense {
+        <<only reversal fields change>>
+        +client_uuid
+        +spent_on
+        +amount_npr
+        +paid_from  «BANK | QR | OWNER»
+        +what_for  «WhatFor or empty»
+        +note
+        +reversed_at, reversed_by, reverse_reason
+    }
+    class WhatFor {
+        <<enumeration>>
+        RENT
+        ELECTRICITY
+        STAFF
+        TRANSPORT
+        TEA
+        SUPPLIES
+        OTHER
+    }
+    class ExpenseServices {
+        <<module cashbook/services.py>>
+        +add_expense(tenant, user, data) Expense
+        +reverse_expense(tenant, user, expense_id, reason) Expense?
+    }
+    class BookSelectors {
+        <<module cashbook/selectors.py>>
+        +cash_book(tenant, first, last) CashBook
+        +book_day(tenant, day) BookDay
+        +expenses(tenant, first, last) Expenses
+    }
+    class BookRow {
+        <<dataclass>>
+        +float, cash_sales, cash_refunds, credit_received_cash
+        +cash_in, cash_out, expenses, expected_cash
+        +counted_cash?, difference?, left?
+        +cash_reason, closed_by
+    }
+    class Step {
+        <<dataclass>>
+        +at, kind, detail, what_for
+        +amount_npr, running_npr
+    }
+    class CashExport {
+        <<cashbook/exports.py>>
+        +words  «reports' words + cash words»
+    }
+    Expense --> WhatFor
+    CashMovement --> WhatFor
+    ExpenseServices ..> Expense : adds, reverses
+    BookSelectors ..> CashSession : one query, a subquery per figure
+    BookSelectors ..> BookRow
+    BookSelectors ..> Step : time order, running balance
+    BookSelectors ..> SupplierPayment : listed apart
+    BookSelectors ..> Expense
+    BookSelectors ..> CashMovement : EXPENSE from a drawer
+    CashExport --|> Export
 ```
 
 ## Suppliers and purchases (Phase 2C, built)
@@ -660,5 +725,5 @@ classDiagram
     ReportsSelectors ..> Purchase : supplier bills, payments
     ReportsSelectors ..> Flow : pieces and money per item
     ReportsSelectors ..> Table~Row~ : rows and the total
-    Export ..> Sheet : xlsx(sheet) with openpyxl
+    Export ..> Sheet : xlsx(*sheets) with openpyxl
 ```

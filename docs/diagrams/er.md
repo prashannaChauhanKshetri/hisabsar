@@ -576,6 +576,42 @@ when read.
 **Cash paid back goes into a drawer** (Q8): it names the counter, and that counter's Day close shows
 it as *Credit received*. QR goes into the day's QR check; bank into neither.
 
+## 1g. Built (Phase 2F: cash book and expenses)
+
+```mermaid
+erDiagram
+    TENANT ||--o{ EXPENSE : "paid outside the drawer (0–N)"
+    USER ||--o{ EXPENSE : "entered by (created_by)"
+    USER |o--o{ EXPENSE : "reversed by"
+    CASH_SESSION ||--o{ CASH_MOVEMENT : "an EXPENSE from the drawer"
+
+    EXPENSE {
+        uuid id PK
+        uuid tenant_id FK "RLS; only reverse fields can change"
+        uuid client_uuid UK "made by the device; idempotency key"
+        date spent_on "Nepal day it was paid; not after today"
+        bigint amount_npr "more than 0"
+        string paid_from "BANK | QR | OWNER"
+        string what_for "RENT | ELECTRICITY | STAFF | TRANSPORT | TEA | SUPPLIES | OTHER, or empty"
+        string note
+        timestamptz reversed_at "nullable"
+        uuid reversed_by_id FK "nullable; set with a reason (check)"
+        string reverse_reason
+    }
+    CASH_MOVEMENT {
+        string what_for "new: EXPENSE only (check); empty = not grouped"
+    }
+```
+
+**Two kinds of expense, one list.** One paid from a drawer is a `CASH_MOVEMENT` of kind `EXPENSE`
+and counts at that day's close; one paid by bank, QR or from the owner's pocket is an `EXPENSE` and
+never touches a drawer (Q20). The Expenses tab and its Excel file list both.
+
+**The cash book has no table of its own.** Each row is a `CASH_SESSION` with its figures summed from
+payments, refunds, credit received and cash movements over the day's window, as Day close sums them.
+*Left the drawer at close* is the count less the opening float of the counter's next day, found as
+the day whose `counts_from` is this day's `closed_at` (Q19).
+
 ## 2. Planned full schema (plan §7.2; key fields only)
 
 ```mermaid

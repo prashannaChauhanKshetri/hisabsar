@@ -12,8 +12,8 @@ Where data comes from, which process handles it, and where it is stored.
 Level 0 is the whole system as one process; level 1 splits it into the main processes. Built: login,
 shops, the audit log, billing at the counter, sync, posting sales and the day close (Phase 1), and the
 owner's Home figures (2A), stock corrections and counts (2B), suppliers and purchases (2C), and
-customers with credit (2D), and the reports with their Excel files (2E). The cash book (2F) is
-**planned** (plan §8).
+customers with credit (2D), the reports with their Excel files (2E), and the cash book with the
+shop's expenses (2F).
 The owner chose to keep customer credit and supplier credit (2026-12-08).
 
 ## Why it matters
@@ -57,7 +57,7 @@ flowchart TB
     P5(5. Post sale: stock, cash<br/>built)
     P6(6. Catalog, import<br/>built)
     P9(9. Purchases, supplier payments<br/>built)
-    P7(7. Day close; Home; reports<br/>built)
+    P7(7. Day close; cash book, expenses; Home; reports<br/>built)
     P8(8. Stock: corrections, counts<br/>built)
     P10(10. Customers, credit, payments back<br/>built, offline at the counter)
 
@@ -67,7 +67,8 @@ flowchart TB
     D4[(D4 Device: catalog cache + outbox, IndexedDB)]
     D5[(D5 Sales, payments)]
     D6[(D6 Stock movements and levels)]
-    D7[(D7 Supplier and customer ledgers built; cash book planned)]
+    D7[(D7 Supplier and customer ledgers)]
+    D11[(D11 Cash days, cash steps, expenses)]
     D10[(D10 Customers, aliases, customer payments)]
     D9[(D9 Suppliers, purchases, supplier payments)]
     D8[(D8 Catalog: products, variants, prices)]
@@ -103,6 +104,10 @@ flowchart TB
     P7 -- "Home: sales, what sells, low stock, profit; day close summary" --> Staff
     Staff -- "report, period, group by" --> P7
     P7 -- "six reports: table, Excel file, A4" --> Staff
+    D11 --> P7
+    Staff -- "expense paid outside the drawer; a reversal with its reason" --> P7
+    P7 -- "expenses (never in a drawer)" --> D11
+    P7 -- "cash book: a row per counter-day, its steps; expenses by what for; Excel, A4" --> Staff
     Staff -- "reason and pieces; counted pieces" --> P8
     D6 -- "on hand, the books when counting" --> P8
     P8 -- "ADJUSTMENT and COUNT_CORRECTION movements, the count and its lines" --> D6

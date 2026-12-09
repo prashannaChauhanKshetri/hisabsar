@@ -39,6 +39,7 @@ flowchart LR
         subgraph Money[Customers and figures]
             UC11([Customers: statements, payments, reversals, print])
             UC12([View Home: sales, what sells, credit])
+            UC17([Cash book and expenses: add, reverse, Excel])
         end
         subgraph Setup[Setup]
             UC13([Log in and out])
@@ -53,7 +54,7 @@ flowchart LR
     UC4 ~~~ UC5 ~~~ UC6
     UC7 ~~~ UC8
     UC9 ~~~ UC10
-    UC11 ~~~ UC12
+    UC11 ~~~ UC12 ~~~ UC17
     UC13 ~~~ UC14
     UC15 ~~~ UC16
 
@@ -108,6 +109,7 @@ come but nothing checks them yet: while the Owner is the only role, they change 
 | Cancel a bill | `sales.cancel` | | built |
 | Receive credit paid back, reverse a payment | `payments.receive` | | built |
 | Close the day | `cash.close_session` | | built |
+| Cash book, expenses: add one paid outside the drawer, reverse it | `cash.close_session` | | built |
 | Products, prices, import | `catalog.view`, `catalog.edit`, `prices.edit`; costs `cost_price.view` | | built |
 | Print barcode labels | `catalog.view` | `labels.print` | built |
 | Correct and count stock | `stock.adjust`, `stock.count` | | built |

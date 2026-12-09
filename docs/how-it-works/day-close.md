@@ -8,7 +8,9 @@ what the drawer **should** hold, and asks for a reason when it does not.
 1. **Open the day** on a counter with the **float**: the cash already in the drawer (e.g. NPR 3,000
    in small notes for change).
 2. During the day, record **cash in** (change brought from the bank), **cash out** (money taken home,
-   the tailor paid) and **expenses** paid from the drawer (tea, transport), each with a note.
+   the tailor paid) and **expenses** paid from the drawer (tea, transport), each with a note. An
+   expense may also say what it was for (rent, tea and snacks…): see
+   [Cash book and expenses](cash-book.md).
 3. At any time the Cash page shows **expected cash**:
 
    ```text

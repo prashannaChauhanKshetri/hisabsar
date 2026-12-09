@@ -234,3 +234,36 @@ sequenceDiagram
     X-->>API: .xlsx bytes
     API-->>P: attachment femina-sales-summary-2083-04-01_2084-03-31.xlsx
 ```
+
+## 6. The cash book, and a day opened (built, 2F)
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor O as Owner
+    participant P as Browser (Cash, Cash book tab)
+    participant API as API (cashbook views)
+    participant S as cashbook.selectors
+    participant DB as PostgreSQL
+
+    O->>P: Cash and Day close, Cash book, This month
+    P->>API: GET /cash/book?firstDay&lastDay
+    API->>API: cash.close_session, period at most 366 days
+    API->>S: cash_book(shop, days)
+    S->>DB: counter-days opened in the period, each figure a subquery over the day's window
+    DB-->>S: one row per day, with its sums (only this shop's rows)
+    S->>DB: supplier payments in the period, not reversed
+    S->>S: expected (kept at close, or worked out while open), difference, left the drawer
+    S-->>API: rows, total, supplier payments
+    API-->>P: JSON
+    P->>O: a row per day, the total, paid to suppliers apart
+
+    O->>P: opens a day
+    P->>API: GET /cash/book/{dayId}
+    API->>S: book_day(shop, day)
+    S->>DB: cash bills, cash given back, credit received in cash, cash steps
+    S->>S: in time order, adding up what the drawer should hold
+    S-->>API: steps with a running balance
+    API-->>P: JSON
+    P->>O: the day's cash, step by step, and the count at close
+```

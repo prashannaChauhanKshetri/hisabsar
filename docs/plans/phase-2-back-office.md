@@ -1,6 +1,6 @@
 # Phase 2 — Back office
 
-Status: **approved** (owner, 2026-12-08). 2A, 2B, 2C, 2D and 2E built (§4).
+Status: **approved** (owner, 2026-12-08). 2A to 2F built (§4).
 
 The owner asked to build every screen before testing by hand and before going online (0c waits).
 After Phase 1 these menu items still show "comes in phase 2": **Home, Stock, Purchases, Customers,
@@ -39,6 +39,10 @@ Order: 2A → 2B → 2C → 2D → 2E → 2F. Each milestone ends with
 | Q11 | Old balances from the paper khata | **Start fresh** (owner, 2026-12-08): only credit given in Hisabsar. No opening balances, no import. |
 | Q12 | Returning items from a bill given on credit | **Comes off what they owe first** (owner, 2026-12-08); cash or QR goes back only for the part paid beyond that. |
 | Q13 | When credit is overdue | **After 30 days** (owner, 2026-12-08), changeable in shop settings. |
+| Q18 | Group expenses | **Yes, optional** (owner, 2026-12-09): Rent, Electricity, Staff, Transport, Tea and snacks, Shop supplies, Other. Older ones are "Not grouped". |
+| Q19 | Cash left in the drawer at close | **The owner takes or banks it; Hisabsar only shows it** (owner, 2026-12-09), with no bank book. |
+| Q20 | Expenses paid outside the drawer | **Recorded on the Expenses tab** (owner, 2026-12-09); they never change Day close. |
+| Q21 | An expense entered wrongly | **Reversed with a reason** (owner, 2026-12-09), like supplier payments. |
 
 ## 3. Rules kept
 
@@ -234,6 +238,38 @@ light, dark, touch, phone, `en` + `ne`, BS dates, with loading / empty / error s
   periods unit tests, Playwright on 5 devices: each report, its period or grouping, the Excel file
   and print. The slow movers table is also checked with two rows served by the test, since the
   sample's local copy may have none.
+
+### 2F Cash book (2026-12-09)
+
+- API (`cashbook` app): `GET /cash/book` (every counter-day opened in the period, and supplier
+  payments apart), `GET /cash/book/{dayId}` (the day's cash steps with a running balance),
+  `GET /expenses`, `POST /expenses` (idempotent by `clientUuid`), `POST /expenses/{id}/reverse`, and
+  `:export` for the book and the expenses. All need `cash.close_session`.
+- Owner's answers: Q18 optional groups (*what for*), Q19 only shown as *left the drawer at close*,
+  Q20 expenses outside the drawer on their own tab, Q21 reversed with a reason.
+- Data: `Expense` (paid from BANK, QR or OWNER; the app may only set the reversal columns) and a
+  `what_for` column on `CashMovement` (expenses only, empty when not grouped). No other change to
+  cash days or cash steps.
+- The cash book is worked out, not stored: one query for any number of days, each figure a subquery
+  over the day's window, as Day close counts it. A closed day shows the expected cash kept when it
+  was counted. *Left the drawer* is the count less the next day's float at that counter; the next
+  day is the one that counts from this day's close.
+- The screen: **Cash & Day close** has three tabs for those who close days (Today, Cash book,
+  Expenses); others see Today only. The period picker, table, Excel and print are now shared with
+  Reports (`components/report`). A day's row opens its steps; an expense's row opens it, to reverse
+  one paid outside the drawer. Add expense is F9, as an expense on Today. Columns a narrow screen
+  hides are on paper and in the file (float, cash in and cash out from 100em).
+- Not done, for later: a link from a step to its bill (the steps name the bill's number); supplier
+  payments are in the Excel file (a second sheet) but not on the printed page. A drawer expense is
+  not reversed: its day was counted at close, so it stays as it is.
+- `make sample` has drawer expenses (tea, rickshaw, thread and needles not grouped) and expenses
+  outside the drawer (rent by bank, the electricity bill by QR, wages from the owner's pocket, one
+  reversed).
+- Tests: 10 in `test_cash_book.py` (two days checked column by column against Day close, the steps
+  and running balance, the open day, expenses by what for and reversal, idempotency and checks, Excel
+  in Nepali with two sheets, cross-shop, 403 without `cash.close_session`, periods, query counts,
+  append-only for the app) and the sample test; Playwright on 5 devices: the cash book (served rows)
+  with a day opened, Excel and print; expenses added, reversed, and the file.
 
 ## 5. 2C Suppliers and purchases: design (approved 2026-12-08, built; see §4)
 
@@ -484,7 +520,7 @@ process for reports, sequence for export, use case), a how-it-works page, plan "
 Built in steps, each tested and committed: (1) R1 and R3 with the period picker and Excel; (2) R2;
 (3) R4 and R5; (4) R6; (5) docs and diagrams.
 
-## 8. 2F Cash book: design (waiting for approval)
+## 8. 2F Cash book: design (approved 2026-12-09, built; see §4)
 
 Day close (1E) answers "is today's drawer right?". The **Cash book** answers "where did the cash go,
 day after day?": every counter-day in a row, what came in and went out of the drawer, what was

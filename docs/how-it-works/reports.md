@@ -97,4 +97,5 @@ After `make sample`, open **Reports**:
 - Press Ctrl+E for the file.
 
 In code: `backend/apps/reports/selectors/` (`tables.py`, `stock.py`, `purchases.py`),
-`backend/apps/reports/exports.py`, `frontend/src/features/reports/`.
+`backend/apps/reports/exports.py`, `frontend/src/features/reports/`, and the period picker, table,
+Excel and print shared with the cash book in `frontend/src/components/report/`.

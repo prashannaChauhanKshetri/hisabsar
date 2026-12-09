@@ -1,4 +1,4 @@
-# State diagrams (Phase 1 built; stock count built in 2B; purchase planned)
+# State diagrams (Phase 1 built; stock count 2B; purchase and supplier payment 2C; credit 2D; expense 2F)
 
 ## What it shows
 The states a record can be in and the only allowed moves between them. Sections marked **built** are
@@ -92,6 +92,21 @@ stateDiagram-v2
     Paid --> [*]
     Reversed --> [*]
     note right of Reversed: ledger PAYMENT_REVERSED adds the amount back to what is owed
+```
+
+## Expense (built, 2F)
+
+```mermaid
+stateDiagram-v2
+    [*] --> FromDrawer: Expense on Today (a cash step, offline too)
+    [*] --> Outside: Add expense on the Expenses tab (bank, QR, owner's pocket)
+    FromDrawer --> Counted: its day is closed
+    Counted --> [*]
+    Outside --> Reversed: reverse with a reason
+    Outside --> [*]
+    Reversed --> [*]
+    note right of Counted: counted at Day close, so it never changes
+    note right of Reversed: stays listed, struck through, and out of every total
 ```
 
 ## Customer payment (built, 2D)
