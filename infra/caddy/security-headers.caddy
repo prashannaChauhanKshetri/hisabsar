@@ -1,0 +1,24 @@
+# Security headers on every answer (plan §10.2, Phase 3A, ADR 0016). The Caddyfile (Phase 0c) takes
+# them with `import security_headers`. The Vite preview server reads this same file
+# (frontend/security-headers.ts), so the end-to-end tests run the built app under exactly these
+# rules. Keep one header per line, with the value in double quotes.
+#
+# Content-Security-Policy, part by part:
+#   script-src 'self' 'wasm-unsafe-eval'  scripts only from the app's own files, never inline; the
+#                                         camera scanner's WebAssembly decoder (ADR 0013) needs the
+#                                         second word, which allows WebAssembly and not eval()
+#   style-src 'self' 'unsafe-inline'      Mantine writes its theme in <style> tags at run time
+#   img-src 'self' data: blob:            photos and logos come from /media on the same address;
+#                                         add the R2 image host here when 0c moves photos there
+#   connect-src 'self'                    the API is on the same address; add Sentry's host with 0c
+#   frame-ancestors 'none'                no other site may show the app in a frame
+(security_headers) {
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(self), microphone=(), geolocation=(), payment=(), usb=(), serial=(), bluetooth=(), hid=()"
+		Cross-Origin-Opener-Policy "same-origin"
+	}
+}
