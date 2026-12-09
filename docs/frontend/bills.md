@@ -9,7 +9,7 @@ server has, newest first. Open one to read it, print a copy or cancel it.
 | ----------------------------- | ------------------------------------------------------------------------------- |
 | `BillsScreen.tsx`             | The list by day, with search (bill number), time, payment and cancelled filters |
 | `BillDrawer.tsx`              | One bill as it was printed, who sold it, and **Print a copy** (marked COPY)     |
-| `CancelBillDialog.tsx`        | Cancel a bill: the reason, and how the money goes back                          |
+| `CancelBillDialog.tsx`        | Cancel a bill: the reason, its number typed, and how the money goes back       |
 | `api.ts`                      | The paged list                                                                  |
 | `components/ui/BillPrint.tsx` | The 80 mm bill, shared with Sell: `BillPaper` on screen, `BillPrint` on paper   |
 
@@ -23,4 +23,9 @@ server has, newest first. Open one to read it, print a copy or cancel it.
 - **A cancelled bill stays in the list** with its number and amounts, struck through, and its copies say
   CANCELLED. The server brings the stock back and records the money given back, dated that day. A bill is
   cancelled once, so sending the request again is safe.
+- **Cancelling asks for the bill's number to be typed** (plan §12.5 rule 5, Q31), so the wrong bill is
+  never cancelled by a slip: the whole number or its last part (`42` for `…-000042`), in either kind of
+  digits (`confirm.ts`).
+- **The list keeps its search and filters** when you open something else and come back, until logout
+  (`lib/remembered-filters.ts`, also on Products, Stock, Customers, Suppliers and Purchases).
 - **It needs the internet.** Bills not sent yet are under the sync icon in the top bar.

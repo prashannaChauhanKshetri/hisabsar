@@ -39,6 +39,28 @@ Q24: **no two-factor sign-in** (ADR 0011 stands, ADR 0016).
 | Q23 | "Log out all devices": who may use it? | **Each user, for their own sessions**, from Settings. The owner can also log out another user (with the roles, later). Counters stay paired. |
 | Q24 | Two-factor sign-in (plan §10.2) | **Still not now** (ADR 0011). The ASVS checklist will mark it as a known gap to close before a second shop joins. **Owner: no two-factor sign-in.** The checklist marks it as the owner's decision. |
 
+### Questions for 3E (answered 2026-12-09: "approved")
+
+| # | Question | Answer (owner) |
+| --- | --- | --- |
+| Q29 | "Send on WhatsApp" after a sale (plan §12.5 rule 4)? | **Yes, as a link:** it opens WhatsApp on the shop's own device with the bill as text, addressed to the customer. Shown only when the bill names a customer with a mobile number; nothing is sent by itself and no paid service is used. |
+| Q30 | The plan's keys say F6 hold, F8 recall; Sell was built with F6 customer, F8 hold (1C). | **Keep the keys as built**; the plan's text follows them. |
+| Q31 | Which destructive actions need typed confirmation (rule 5)? | **Cancelling a bill: type its number.** Logging out all devices keeps a plain confirm. |
+
+### 3E work list (from a first pass over the code)
+
+| Rule | Gap | Fix |
+| --- | --- | --- |
+| 2 | No +/− for quantity, no Ctrl+D | + and − change the last line added (from the empty search box too); Ctrl+D opens the bill discount |
+| 2 | No recent products on Sell | A "Recent" chip: the last products sold on this counter |
+| 3 | Unknown item: a message only | The message offers "Add a product" to those allowed to |
+| 4 | No WhatsApp | Q29 |
+| 5 | Cancel a bill: a reason only | Q31 |
+| 6 | Removing a cart line cannot be undone | Undo for 5 seconds |
+| 8 | Lists forget their filters when left | Bills, Products, Stock, Customers, Suppliers and Purchases keep search and filters until logout |
+
+Then each rule is checked screen by screen, with screenshots, in `docs/golden-rules.md`.
+
 ## 4. Done when
 
 Each milestone's contents built and tested; the ASVS checklist, runbook and golden-rules audit
@@ -184,3 +206,38 @@ changed (the audit log's new actions, the logout flow).
   devices was not finished: the Mac slept on battery, and the owner chose to move on to 3E. Run it
   in full, plugged in, before the next release.
 - **Docs:** `docs/runbook.md`, `docs/how-it-works/recovery.md`, `docs/frontend/testing.md`.
+
+### 3E 8 golden rules audit (2026-12-09)
+
+- **Audit:** `docs/golden-rules.md`, rule by rule, with what was met, what was fixed and what is left
+  (with the reason), and a screenshot for each rule. Learning page: `docs/how-it-works/golden-rules.md`.
+- **Fixed:**
+  - Rule 1: `/` searches Products too, and Bills and Products show its hint like the other lists.
+  - Rule 2:
+    - + and − change the line last added (also from the empty search box);
+    - Ctrl+D (⌘D) opens the bill discount;
+    - hints on the buttons;
+    - a Recent chip on Sell (the last 24 products sold on this counter, on the device).
+  - Rule 3:
+    - a beep after each camera scan (high found, low not);
+    - "Add a product" when Sell finds nothing.
+  - Rule 4: Send on WhatsApp after a sale (Q29).
+  - Rule 5: cancelling a bill needs its number typed (Q31).
+  - Rule 6: a removed cart line can be put back for 5 seconds (Undo or Ctrl+Z).
+  - Rule 8: Bills, Products, Stock, Customers, Suppliers and Purchases keep their search and
+    filters until logout.
+- **Left, with reasons:**
+  - no favourites (Recent covers it);
+  - no reason asked when selling past stock (P8);
+  - no manager PIN (Owner only, ADR 0007);
+  - a return is one screen with its review on it, not a stepper.
+- **Tests:**
+  - `tests/e2e/golden-rules.spec.ts`;
+  - the cancel test in `bills.spec.ts`;
+  - unit tests for the cart (undo, +/−), Recent, the WhatsApp text, typed confirmation and remembered
+    filters. Unit tests: 392, up from 383.
+- **E2E:** the golden rules, Sell, Bills, Products and the Nepali audit on the desktop, the touch
+  tablet and the phone: 83 passed, 0 failed (67 skipped are tests for other devices, such as keys on
+  touch). The screenshots were reviewed. One fix came out of the review: on the phone, Send on WhatsApp
+  was cut off beside Print bill, so the two now stack below 576 px. The full 7-device run is still to
+  do (3D).

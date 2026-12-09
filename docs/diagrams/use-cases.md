@@ -23,10 +23,10 @@ flowchart LR
     subgraph Hisabsar
         direction TB
         subgraph Counter[At the counter, offline too]
-            UC1([Bill a sale: scan, discount, pay by cash, QR or credit])
+            UC1([Bill a sale: scan, discount, pay by cash, QR or credit; send it on WhatsApp])
             UC2([Hold and recall a bill])
             UC3([Return or exchange])
-            UC4([Cancel a bill with a reason])
+            UC4([Cancel a bill with a reason, its number typed])
             UC5([Receive credit paid back])
             UC6([Close the day: count cash, check QR])
         end

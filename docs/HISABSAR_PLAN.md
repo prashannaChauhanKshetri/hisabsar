@@ -593,7 +593,7 @@ Chart palette (in order): brand-5, slate-5, steel-4, peach-4, cream-6, `#2F9E6B`
 1. **Strive for consistency.** One word per concept everywhere ("Bill", not bill/invoice/receipt mixed;
    "Credit"). Same page header, filter bar, table and empty-state patterns on every module.
    Same shortcut keys everywhere. Primary action always orange and always in the same place.
-2. **Enable frequent users to use shortcuts.** Keyboard: F2 or `/` search, F4 pay, F6 hold, F8 recall,
+2. **Enable frequent users to use shortcuts.** Keyboard: F2 or `/` search, F4 pay, F6 customer, F8 hold (Q30; recall from Held carts),
    +/− quantity, Ctrl+D discount, Ctrl+K command palette (Spotlight), Esc close. Show shortcut hints as
    `<Kbd>` chips on buttons on desktop; hide them in touch mode. Recent and favourite products on the POS.
 3. **Offer informative feedback.** Scan → short beep + the cart line flashes; item not found → clear

@@ -25,7 +25,7 @@ network. Milestone 1C.5 adds paying: the checkout panel, the done screen and the
 | `features/sell/CheckoutPanel.tsx` | Amount to pay, Cash / QR / Split, quick amounts, change, Complete sale; saves to the outbox |
 | `features/sell/payment.ts` | Quick amounts, what is still missing, and the payments to save (pure, unit-tested) |
 | `features/sell/Keypad.tsx` | Number pad for cash on phones and in touch mode |
-| `features/sell/SaleDone.tsx` | Bill number, change to give, Print bill, New sale |
+| `features/sell/SaleDone.tsx` | Bill number, change to give, Print bill, Send on WhatsApp, New sale |
 | `components/ui/BillPrint.tsx`, `bill.module.css` | The 80 mm bill, printed through the browser's print dialog |
 | `lib/option-order.ts` | Sizes and colours in the shop's order (shared with Products) |
 | `lib/money.ts` `formatRupees` | `1,25,000` without "NPR", for the bill's amount column and price ranges |
@@ -44,7 +44,8 @@ network. Milestone 1C.5 adds paying: the checkout panel, the done screen and the
   clothes is scanned tag after tag; each one is confirmed under the picture. Only what is inside the
   frame is read. A tag counts once while it stays in view, and again after a second out of view (for
   two of the same item). It uses the same lookup as a typed barcode, and works with no network. The
-  camera goes off when the dialog closes.
+  camera goes off when the dialog closes. Each scan beeps, high when found, low when not (3E,
+  `lib/beep.ts`); a USB scanner beeps by itself.
 - **Picking.** A product with one variant is added by its tile. Otherwise the picker shows colours
   down and sizes across, "2 left" in each cell, and the price in each cell only when prices differ.
 - **The cart is the confirmation; no toasts.** The line just added glows sage for 0.6 s (none with
@@ -60,8 +61,18 @@ network. Milestone 1C.5 adds paying: the checkout panel, the done screen and the
   is one; recalling a cart while another is on screen holds that one in its place, in one
   transaction, so neither is lost. Held carts older than 24 hours are dropped.
 - **Clear** asks first, with Keep focused.
-- **Keys** (desktop): F2 search, F4 pay, F8 hold. They work from inside the search box, where the
-  cursor usually is. The hints (`F2`, `F4`, `F8`) are hidden in touch mode.
+- **Keys** (desktop): F2 search, F4 pay, F6 customer, F8 hold, Ctrl+D (⌘D) bill discount, Ctrl+Z
+  (⌘Z) undo a removed line. They work from inside the search box, where the cursor usually is.
+  **+ and −** change the quantity of the line last added, from anywhere but a text field, and from
+  the search box while it is empty. Hints are shown as `Kbd` chips on the buttons (the +/− ones in
+  the stepper's tooltip of the line they change), and hidden in touch mode. (3E)
+- **Removing a line** can be undone for 5 seconds: "Removed Kurtha A-12. Undo" above the totals.
+  The line comes back where it was, with its quantity and discount, and the bill discount if it was
+  the last line. A line added again in the meantime is left as it is. (3E, `cart-store.ts`)
+- **Recent** (the chip after All): products sold on this counter, newest first, at most 24, kept in
+  `localStorage` like held carts (`recent.ts`). Search narrows it in the same order. (3E)
+- **Nothing found** offers "Add a product" to those allowed to (`catalog.edit`). It is a link, so
+  Back returns to Sell with the cart as it was. (3E)
 
 ## Checkout (1C.5)
 
@@ -79,6 +90,9 @@ network. Milestone 1C.5 adds paying: the checkout panel, the done screen and the
   it ("NPR 100 more needed"). Enter completes. The bill is numbered and saved in the outbox in one
   transaction (`saveSale`), then the cart is cleared. Nothing waits for the network.
 - **Done:** the bill number, the change (large), Print bill, and New sale with the focus (Enter).
+  When the bill names a customer with a mobile number, **Send on WhatsApp** opens WhatsApp on this
+  device with the bill typed in, in English like the paper (`components/ui/bill-text.ts`); the
+  cashier presses send. Nothing is sent by itself and no paid service is used (Q29).
 - **The bill** (80 mm): shop name, legal name, address, phone, PAN/VAT No.; Estimate or Tax invoice;
   bill number, BS date and time, counter; then the items, each name on its own full-width row (it
   wraps, never cut) above qty, rate and amount in fixed right-aligned columns; subtotal, discount,

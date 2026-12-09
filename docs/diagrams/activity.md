@@ -48,7 +48,7 @@ flowchart TD
     PAY --> OK{Paid in full?}
     OK -- no --> PAY
     OK -- yes --> SAVE[Save the bill in the outbox with its client_uuid<br/>and this counter's next number]
-    SAVE --> DONE([Bill saved: number, total, change, Print bill])
+    SAVE --> DONE([Bill saved: number, total, change, Print bill;<br/>Send on WhatsApp if the customer has a mobile])
     SAVE -. "at once, and again until the server has it" .-> SYNC[[Offline sync, diagram 5]]
 ```
 
