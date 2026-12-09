@@ -9,7 +9,7 @@ COMPOSE_DEV := docker compose -f infra/docker-compose.dev.yml
 OWNER_DB := postgres://hisabsar_owner:hisabsar_owner@localhost:5433/hisabsar
 
 .PHONY: help install dev test lint format typecheck e2e client storybook build check diagrams \
-	db-up db-down db-reset backend-install backend-dev migrate backend-test backend-lint \
+	db-up db-down db-reset restore-drill restore-drill-clean backend-install backend-dev migrate backend-test backend-lint \
 	backend-typecheck backend-check seed sample schema dev-mock phone
 
 help: ## List targets
@@ -46,7 +46,7 @@ format: ## Rewrite files with Prettier (frontend) and Ruff (backend)
 typecheck: ## tsc --noEmit over app, tests and config
 	$(FE) typecheck
 
-e2e: ## Playwright against the real API on 5 devices (needs make db-up migrate seed)
+e2e: ## Playwright against the real API on 7 devices (needs make db-up migrate seed)
 	cd backend && DATABASE_URL=$(OWNER_DB) uv run python manage.py axes_reset >/dev/null
 	$(FE) e2e
 
@@ -77,6 +77,12 @@ db-down: ## Stop local PostgreSQL (data kept)
 db-reset: ## Delete local data and start fresh (re-runs infra/postgres/init)
 	$(COMPOSE_DEV) down -v
 	$(COMPOSE_DEV) up -d --wait db
+
+restore-drill: ## Back up the local database, restore it into a copy, and check rows, RLS and grants match (KEEP=1 keeps the copy)
+	./scripts/restore-drill.sh
+
+restore-drill-clean: ## Drop the copy a KEEP=1 restore drill left
+	$(COMPOSE_DEV) exec -T db psql -U postgres -c "DROP DATABASE IF EXISTS hisabsar_restore_drill"
 
 # ---------------------------------------------------------------- backend
 
