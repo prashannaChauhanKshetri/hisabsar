@@ -157,7 +157,7 @@ test('logging out waits until every bill is sent', async ({ page }) => {
   await sellOne(page, code);
 
   await page.goto('/settings?section=account');
-  const logOut = page.getByRole('main').getByRole('button', { name: 'Log out' });
+  const logOut = page.getByRole('main').getByRole('button', { name: 'Log out', exact: true });
   await logOut.click();
   await expect(page.getByText(/^1 bill is not sent yet/)).toBeVisible();
 
