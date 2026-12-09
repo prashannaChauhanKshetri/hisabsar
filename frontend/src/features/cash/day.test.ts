@@ -87,6 +87,7 @@ describe('the day on this device', () => {
           amountNpr: 500,
           note: 'x',
           occurredAt: sent.step.at,
+          whatFor: '',
           by: 'Sunita Thapa',
         },
       ],

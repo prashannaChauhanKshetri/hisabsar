@@ -6,6 +6,7 @@ import {
   Kbd,
   Skeleton,
   Stack,
+  Tabs,
   Text,
   Title,
   UnstyledButton,
@@ -30,6 +31,8 @@ import { getCashDayQueryKey, getCashDaysQueryKey, useCashDay } from '@/api/hisab
 import type { CashDay, CashDayRow, CashMovement, CashMovementKind } from '@/api/model';
 import { hs } from '@/app/tokens';
 import { useTouchMode } from '@/app/touch-mode';
+import { PeriodPicker } from '@/components/report/PeriodPicker';
+import { usePeriod } from '@/components/report/use-period';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { DateText } from '@/components/ui/DateText';
 import { ErrorAlert } from '@/components/ui/ErrorAlert';
@@ -48,15 +51,21 @@ import { usePreferences } from '@/lib/preferences';
 import { useSyncState } from '@/lib/sync-status';
 
 import { useDayPages } from './api';
+import { CashBook } from './CashBook';
+import type { CashSearch, CashTab } from './cash-search';
 import classes from './cash.module.css';
 import { CloseDayDialog } from './CloseDayDialog';
 import { differenceOf } from './count';
 import { type DayView, dayView } from './day';
 import { DayDialog } from './DayDialog';
+import { ExpensesTab } from './ExpensesTab';
 import { MoveCashDialog } from './MoveCashDialog';
 import { ReceiveCreditDialog } from './ReceiveCreditDialog';
 
-/** Cash & Day close (plan §12.7.9, 1E): the counter's drawer, today. */
+/**
+ * Cash & Day close (plan §12.7.9): the counter's drawer today (1E); for those who close days, the
+ * cash book across days and the shop's expenses (2F).
+ */
 interface CashScreenProps {
   canUse: boolean;
   canClose: boolean;
@@ -64,14 +73,94 @@ interface CashScreenProps {
   canReceive: boolean;
   /** Add a customer while receiving (customers.manage). */
   canAddCustomers: boolean;
+  shopName: string;
+  search: CashSearch;
+  onSearch: (next: CashSearch) => void;
 }
 
-export function CashScreen({ canUse, canClose, canReceive, canAddCustomers }: CashScreenProps) {
+export function CashScreen({
+  canUse,
+  canClose,
+  canReceive,
+  canAddCustomers,
+  shopName,
+  search,
+  onSearch,
+}: CashScreenProps) {
+  const { t } = useTranslation();
+  // The cash book and expenses are for those who close days; everyone else sees today only.
+  const tab: CashTab = canClose ? (search.tab ?? 'today') : 'today';
+  return (
+    <>
+      <PageHeader title={t('nav.cash')} />
+      {canClose && (
+        <Tabs
+          value={tab}
+          onChange={(value) => {
+            const next = value === 'book' || value === 'expenses' ? value : undefined;
+            onSearch({ ...search, tab: next });
+          }}
+          className={classes.tabs}
+        >
+          <Tabs.List>
+            <Tabs.Tab value="today">{t('cashBook.tab_today')}</Tabs.Tab>
+            <Tabs.Tab value="book">{t('cashBook.tab_book')}</Tabs.Tab>
+            <Tabs.Tab value="expenses">{t('cashBook.tab_expenses')}</Tabs.Tab>
+          </Tabs.List>
+        </Tabs>
+      )}
+      {tab === 'today' ? (
+        <Today
+          canUse={canUse}
+          canClose={canClose}
+          canReceive={canReceive}
+          canAddCustomers={canAddCustomers}
+        />
+      ) : (
+        <AcrossDays tab={tab} shopName={shopName} search={search} onSearch={onSearch} />
+      )}
+    </>
+  );
+}
+
+/** The cash book or the expenses, for a period kept in the address (as Reports keep theirs). */
+function AcrossDays({
+  tab,
+  shopName,
+  search,
+  onSearch,
+}: {
+  tab: 'book' | 'expenses';
+  shopName: string;
+  search: CashSearch;
+  onSearch: (next: CashSearch) => void;
+}) {
+  const period = usePeriod(search);
+  const controls = (
+    <PeriodPicker
+      period={period}
+      onChange={(next) => {
+        onSearch({ ...search, ...next });
+      }}
+    />
+  );
+  return tab === 'book' ? (
+    <CashBook period={period} controls={controls} shopName={shopName} />
+  ) : (
+    <ExpensesTab period={period} controls={controls} shopName={shopName} />
+  );
+}
+
+function Today({
+  canUse,
+  canClose,
+  canReceive,
+  canAddCustomers,
+}: Pick<CashScreenProps, 'canUse' | 'canClose' | 'canReceive' | 'canAddCustomers'>) {
   const { t } = useTranslation();
   const register = useDevice((s) => s.register);
   return (
     <>
-      <PageHeader title={t('nav.cash')} />
       {!canUse ? (
         <EmptyState
           icon={IconLock}
@@ -550,7 +639,7 @@ function OpenDay(props: OpenDayProps) {
           onClose={() => {
             setMoving(null);
           }}
-          onSave={(amountNpr, note) => {
+          onSave={(amountNpr, note, whatFor) => {
             setMoving(null);
             void saveCashStep(deviceDb, {
               registerId: register.id,
@@ -558,6 +647,7 @@ function OpenDay(props: OpenDayProps) {
               dayUuid: view.dayUuid,
               amountNpr,
               note,
+              whatFor,
             });
           }}
         />
