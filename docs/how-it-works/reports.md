@@ -22,7 +22,8 @@ show their cost columns only to the same people.
 ## How it works
 
 - **One read per report:** `GET /reports/{name}?…`, plus `GET /reports/{name}:export?…` for its
-  Excel file. The `reports` app has **selectors only**: it reads, never writes. Each report runs a
+  Excel file. The `reports` app has **selectors** and reads; its one write is the audit entry
+  for each file downloaded (below). Each report runs a
   fixed number of queries, whatever the number of bills, days or designs (a test checks it).
 - **Counted as the drawer counts it (Q14).** Money is bills made in the period, less money given
   back in the period. A Kartik bill returned in Mangsir lowers Mangsir, not Kartik. Pieces follow
@@ -58,6 +59,10 @@ of Femina's size has a few thousand rows a year, well under a second.
 - Text that starts with `=` (a design named "=HYPERLINK(…)") is written as text, never as a formula.
   This is *formula injection*, a known way to attack whoever opens the file.
 - Named for the shop, the report and the BS days: `femina-sales-summary-2083-08-01_2083-08-23.xlsx`.
+- **Written to the audit log** (Phase 3A): `report.downloaded`, with the file name, the days, the
+  language and who. A file takes the shop's figures out of the shop, so plan §10.2 lists exports
+  among what is audited. The cash book's files are recorded the same way. A refused download (a bad
+  period, no permission) records nothing.
 
 ### On screen
 

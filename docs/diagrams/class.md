@@ -679,6 +679,7 @@ classDiagram
 ## Reports (Phase 2A Home and 2E, built)
 
 The `reports` app has no tables: selectors read the other apps, and `exports` writes the Excel file.
+Its one write is the audit entry for each file downloaded (Phase 3A), also used by the cash book.
 Every report counts with the same pieces as Home (`item_flows`, `in_stock`, `slow_levels`), so the
 figures agree.
 
@@ -726,4 +727,13 @@ classDiagram
     ReportsSelectors ..> Flow : pieces and money per item
     ReportsSelectors ..> Table~Row~ : rows and the total
     Export ..> Sheet : xlsx(*sheets) with openpyxl
+    class ReportsServices {
+        <<module reports/services.py>>
+        +record_download(request, export)
+    }
+    class AuditLog {
+        +action report.downloaded
+    }
+    ReportsServices ..> Export : file, days, language
+    ReportsServices ..> AuditLog : one entry per file
 ```

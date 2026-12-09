@@ -232,6 +232,7 @@ sequenceDiagram
     API->>X: rows, headings in Nepali, BS labels and AD dates
     X->>X: whole-rupee cells with 1,25,000 format, SUM total, text never a formula
     X-->>API: .xlsx bytes
+    API->>DB: audit log: report.downloaded, file, days, language, who (3A)
     API-->>P: attachment femina-sales-summary-2083-04-01_2084-03-31.xlsx
 ```
 

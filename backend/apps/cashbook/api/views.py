@@ -13,6 +13,7 @@ from apps.accounts.permissions import HasPerm
 from apps.core.pagination import DayCursorPagination
 from apps.core.problems import ProblemError
 from apps.core.schema import problems
+from apps.reports.api.files import XLSX, excel_response
 from apps.reports.api.serializers import DashboardQuerySerializer
 from apps.tenancy.models import Register, Tenant
 
@@ -223,7 +224,6 @@ class CashCloseView(APIView):
 
 # --- The cash book and expenses (2F): for those who close days ---
 
-XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 FILE_RESPONSES = {(200, XLSX): OpenApiResponse(response=OpenApiTypes.BINARY), **problems(400, 403)}
 
 
@@ -244,12 +244,6 @@ def _file(request: Request, report: str) -> exports.CashExport:
         calendar=q["calendar"],
         language=q["language"],
     )
-
-
-def _excel(export: exports.CashExport, content: bytes) -> HttpResponse:
-    response = HttpResponse(content, content_type=XLSX)
-    response["Content-Disposition"] = f'attachment; filename="{export.filename}"'
-    return response
 
 
 class CashBookView(APIView):
@@ -282,7 +276,7 @@ class CashBookExportView(APIView):
     def get(self, request: Request) -> HttpResponse:
         e = _file(request, "cash-book")
         found = selectors.cash_book(e.tenant, e.first_day, e.last_day)
-        return _excel(e, exports.cash_book(e, found))
+        return excel_response(request, e, exports.cash_book(e, found))
 
 
 class CashBookDayView(APIView):
@@ -385,4 +379,4 @@ class ExpensesExportView(APIView):
     def get(self, request: Request) -> HttpResponse:
         e = _file(request, "expenses")
         found = selectors.expenses(e.tenant, e.first_day, e.last_day)
-        return _excel(e, exports.expenses(e, found))
+        return excel_response(request, e, exports.expenses(e, found))

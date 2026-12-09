@@ -17,6 +17,7 @@ from apps.tenancy.models import Tenant
 
 from .. import exports, selectors
 from ..selectors import purchases, stock, tables
+from .files import XLSX, excel_response
 from .serializers import (
     DashboardQuerySerializer,
     DashboardSerializer,
@@ -67,19 +68,11 @@ class DashboardView(APIView):
 
 View = TypeVar("View", bound=Callable[..., Any])
 
-XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-
 
 def _period(request: Request, serializer: type[DashboardQuerySerializer]) -> dict[str, Any]:
     query = serializer(data=request.query_params)
     query.is_valid(raise_exception=True)
     return dict(query.validated_data)
-
-
-def _excel(export: exports.Export, content: bytes) -> HttpResponse:
-    response = HttpResponse(content, content_type=XLSX)
-    response["Content-Disposition"] = f'attachment; filename="{export.filename}"'
-    return response
 
 
 def _export(request: Request, report: str) -> exports.Export:
@@ -141,7 +134,7 @@ class SalesSummaryExportView(APIView):
     def get(self, request: Request) -> HttpResponse:
         e = _export(request, "sales-summary")
         table = tables.sales_summary(e.tenant, e.first_day, e.last_day, e.by, e.calendar)
-        return _excel(e, exports.sales_summary(e, table.rows))
+        return excel_response(request, e, exports.sales_summary(e, table.rows))
 
 
 class PaymentsView(APIView):
@@ -169,7 +162,7 @@ class PaymentsExportView(APIView):
     def get(self, request: Request) -> HttpResponse:
         e = _export(request, "payments")
         table = tables.payments(e.tenant, e.first_day, e.last_day, e.by, e.calendar)
-        return _excel(e, exports.payments(e, table.rows))
+        return excel_response(request, e, exports.payments(e, table.rows))
 
 
 class ItemsView(APIView):
@@ -220,7 +213,7 @@ class ItemsExportView(APIView):
             language=q["language"],
         )
         table = tables.items(e.tenant, e.first_day, e.last_day, q["group"], show_cost=show_cost)
-        return _excel(e, exports.items(e, table.rows, q["group"], show_cost))
+        return excel_response(request, e, exports.items(e, table.rows, q["group"], show_cost))
 
 
 def _query(request: Request, serializer: type[Any]) -> dict[str, Any]:
@@ -284,7 +277,7 @@ class SlowMoversExportView(APIView):
         q = _query(request, SlowMoversExportQuerySerializer)
         e = _today_export(request, "slow-movers", q)
         found = stock.slow_movers(e.tenant, q["days"], show_cost=has_perm(request, COST_PRICE_VIEW))
-        return _excel(e, exports.slow_movers(e, found))
+        return excel_response(request, e, exports.slow_movers(e, found))
 
 
 class StockValueView(APIView):
@@ -312,8 +305,8 @@ class StockValueExportView(APIView):
     def get(self, request: Request) -> HttpResponse:
         q = _query(request, StockValueExportQuerySerializer)
         e = _today_export(request, "stock-value", q)
-        return _excel(
-            e, exports.stock_value(e, stock.stock_value(e.tenant, q["group"]), q["group"])
+        return excel_response(
+            request, e, exports.stock_value(e, stock.stock_value(e.tenant, q["group"]), q["group"])
         )
 
 
@@ -355,4 +348,4 @@ class PurchasesExportView(APIView):
             language=q["language"],
         )
         found = purchases.purchases(e.tenant, e.first_day, e.last_day)
-        return _excel(e, exports.purchases(e, found))
+        return excel_response(request, e, exports.purchases(e, found))

@@ -108,6 +108,7 @@ flowchart TB
     Staff -- "expense paid outside the drawer; a reversal with its reason" --> P7
     P7 -- "expenses (never in a drawer)" --> D11
     P7 -- "cash book: a row per counter-day, its steps; expenses by what for; Excel, A4" --> Staff
+    P7 -- "each Excel file downloaded (3A)" --> D3
     Staff -- "reason and pieces; counted pieces" --> P8
     D6 -- "on hand, the books when counting" --> P8
     P8 -- "ADJUSTMENT and COUNT_CORRECTION movements, the count and its lines" --> D6
