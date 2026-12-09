@@ -50,7 +50,7 @@ export function ReportPrint<Row>({
         </thead>
         <tbody>
           {view.rows.map((row) => (
-            <tr key={view.rowKey(row)}>
+            <tr key={view.rowKey(row)} data-struck={view.rowStruck?.(row) ? true : undefined}>
               <td>
                 {view.rowLabel(row)}
                 {view.rowDetail && <div className={classes.detail}>{view.rowDetail(row)}</div>}

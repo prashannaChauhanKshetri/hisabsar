@@ -1,18 +1,21 @@
-import { Card, Table, Text } from '@mantine/core';
+import { Card, Table, Text, UnstyledButton } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
 import type { MantineBreakpoint } from '@mantine/core';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { hs } from '@/app/tokens';
+import { useTouchMode } from '@/app/touch-mode';
 
-import { type FigureKind, useFigure } from './figures';
+import { type FigureKind, isNegative, useFigure } from './figures';
 import classes from './report.module.css';
 
 export interface ReportColumn<Row> {
   key: string;
   label: string;
   kind: FigureKind;
-  value: (row: Row) => number;
+  /** Null: none yet (shown as a dash). */
+  value: (row: Row) => number | null;
   /** The one figure a phone shows large on each card. */
   lead?: boolean;
   /** Left out of the table below this width (still on the phone's cards, the print and Excel). */
@@ -34,6 +37,10 @@ interface ReportTableProps<Row> {
   rowDetail?: ((row: Row) => string) | undefined;
   /** Rows over time: a phone shows the latest first. */
   latestFirst?: boolean | undefined;
+  /** A row's name opens it (a day's cash steps, an expense). */
+  onRowOpen?: ((row: Row) => void) | undefined;
+  /** A row that no longer counts (a reversed expense): struck through, out of the total. */
+  rowStruck?: ((row: Row) => boolean) | undefined;
 }
 
 /**
@@ -59,6 +66,8 @@ function Wide<Row>({
   rowKey,
   rowLabel,
   rowDetail,
+  onRowOpen,
+  rowStruck,
 }: ReportTableProps<Row>) {
   const { t } = useTranslation();
   const figure = useFigure();
@@ -82,9 +91,9 @@ function Wide<Row>({
           </Table.Thead>
           <Table.Tbody>
             {rows.map((row) => (
-              <Table.Tr key={rowKey(row)}>
+              <Table.Tr key={rowKey(row)} data-struck={rowStruck?.(row) ? true : undefined}>
                 <Table.Th scope="row" className={classes.rowHead}>
-                  {rowLabel(row)}
+                  <RowName row={row} rowLabel={rowLabel} onRowOpen={onRowOpen} />
                   {rowDetail && (
                     <Text size="xs" c={hs('text2')} className={classes.rowDetail}>
                       {rowDetail(row)}
@@ -96,7 +105,7 @@ function Wide<Row>({
                     key={c.key}
                     className={`${classes.num} hs-num`}
                     {...shownFrom(c)}
-                    data-negative={c.value(row) < 0 || undefined}
+                    data-negative={isNegative(c.value(row))}
                   >
                     {figure(c.kind, c.value(row))}
                   </Table.Td>
@@ -112,7 +121,7 @@ function Wide<Row>({
                   key={c.key}
                   className={`${classes.num} hs-num`}
                   {...shownFrom(c)}
-                  data-negative={c.value(total) < 0 || undefined}
+                  data-negative={isNegative(c.value(total))}
                 >
                   {c.noTotal ? '' : figure(c.kind, c.value(total))}
                 </Table.Td>
@@ -134,39 +143,76 @@ function Cards<Row>({
   rowLabel,
   rowDetail,
   latestFirst,
+  onRowOpen,
+  rowStruck,
 }: ReportTableProps<Row>) {
   const { t } = useTranslation();
   const lead = columns.find((c) => c.lead) ?? columns[0];
   const rest = columns.filter((c) => c !== lead);
-  const card = (key: string, label: string, detail: string, row: Row, isTotal = false) => (
-    <Card component="li" key={key} padding="md" className={isTotal ? classes.totalCard : undefined}>
-      <RowFigures
-        label={label}
-        detail={detail}
-        row={row}
-        lead={lead}
-        rest={isTotal ? rest.filter((c) => !c.noTotal) : rest}
-      />
-    </Card>
-  );
   return (
     <ul className={classes.cards} aria-label={caption}>
-      {card('total', t('reports.total'), '', total, true)}
-      {(latestFirst ? [...rows].reverse() : rows).map((row) =>
-        card(rowKey(row), rowLabel(row), rowDetail?.(row) ?? '', row),
-      )}
+      <Card component="li" padding="md" className={classes.totalCard}>
+        <RowFigures
+          name={t('reports.total')}
+          detail=""
+          row={total}
+          lead={lead?.noTotal ? undefined : lead}
+          rest={rest.filter((c) => !c.noTotal)}
+        />
+      </Card>
+      {(latestFirst ? [...rows].reverse() : rows).map((row) => (
+        <Card
+          component="li"
+          key={rowKey(row)}
+          padding="md"
+          data-struck={rowStruck?.(row) ? true : undefined}
+        >
+          <RowFigures
+            name={<RowName row={row} rowLabel={rowLabel} onRowOpen={onRowOpen} />}
+            detail={rowDetail?.(row) ?? ''}
+            row={row}
+            lead={lead}
+            rest={rest}
+          />
+        </Card>
+      ))}
     </ul>
   );
 }
 
+/** A row's name; a button when the row opens. */
+function RowName<Row>({
+  row,
+  rowLabel,
+  onRowOpen,
+}: {
+  row: Row;
+  rowLabel: (row: Row) => string;
+  onRowOpen?: ((row: Row) => void) | undefined;
+}) {
+  const touch = useTouchMode();
+  if (!onRowOpen) return <>{rowLabel(row)}</>;
+  return (
+    <UnstyledButton
+      className={classes.rowOpen}
+      data-touch={touch || undefined}
+      onClick={() => {
+        onRowOpen(row);
+      }}
+    >
+      {rowLabel(row)}
+    </UnstyledButton>
+  );
+}
+
 function RowFigures<Row>({
-  label,
+  name,
   detail,
   row,
   lead,
   rest,
 }: {
-  label: string;
+  name: ReactNode;
   detail: string;
   row: Row;
   lead: ReportColumn<Row> | undefined;
@@ -177,7 +223,7 @@ function RowFigures<Row>({
     <>
       <div className={classes.cardHead}>
         <div>
-          <Text fw={600}>{label}</Text>
+          <Text fw={600}>{name}</Text>
           {detail && (
             <Text size="xs" c={hs('text2')}>
               {detail}
@@ -189,7 +235,7 @@ function RowFigures<Row>({
             <Text size="xs" c={hs('text2')}>
               {lead.label}
             </Text>
-            <Text fw={700} className="hs-num" data-negative={lead.value(row) < 0 || undefined}>
+            <Text fw={700} className="hs-num" data-negative={isNegative(lead.value(row))}>
               {figure(lead.kind, lead.value(row))}
             </Text>
           </div>
@@ -199,7 +245,7 @@ function RowFigures<Row>({
         {rest.map((c) => (
           <div key={c.key} className={classes.pair}>
             <dt>{c.label}</dt>
-            <dd className="hs-num" data-negative={c.value(row) < 0 || undefined}>
+            <dd className="hs-num" data-negative={isNegative(c.value(row))}>
               {figure(c.kind, c.value(row))}
             </dd>
           </div>

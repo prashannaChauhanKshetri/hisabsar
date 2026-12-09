@@ -81,6 +81,40 @@
   }
 }
 
+/* A row that opens: its name reads as a link. */
+.rowOpen {
+  font: inherit;
+  color: var(--hs-primary-text);
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 3px;
+  transition: text-decoration-color 120ms;
+
+  &:hover,
+  &:focus-visible {
+    text-decoration-color: currentColor;
+  }
+
+  /* Touch mode: a 48 px target, as every control. */
+  &[data-touch] {
+    display: inline-flex;
+    align-items: center;
+    min-height: rem(48px);
+    min-width: rem(48px);
+  }
+}
+
+/* A reversed row stays listed, struck through: it no longer counts. */
+[data-struck] {
+  & td,
+  & dd,
+  & .lead > :last-child {
+    text-decoration: line-through;
+    color: var(--hs-text-2);
+  }
+}
+
 .rowDetail {
   max-width: 28rem;
   white-space: normal;

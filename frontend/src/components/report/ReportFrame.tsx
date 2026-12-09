@@ -37,6 +37,10 @@ export interface ReportView<Row> {
   /** What "nothing" means for this report, if not "nothing in this period". */
   emptyTitle?: string | undefined;
   emptyBody?: string | undefined;
+  /** A row's name opens it. */
+  onRowOpen?: ((row: Row) => void) | undefined;
+  /** A row that no longer counts: struck through. */
+  rowStruck?: ((row: Row) => boolean) | undefined;
 }
 
 interface ReportQuery {
@@ -57,6 +61,8 @@ interface ReportFrameProps<Row> {
   excelHref: string | null;
   /** Above the table, where a picture helps. */
   chart?: ReactNode;
+  /** Under the table and its note: a second, smaller list. */
+  below?: ReactNode;
   shopName: string;
   periodText: string;
   /** The period cannot be asked for: why, instead of figures. */
@@ -71,6 +77,7 @@ export function ReportFrame<Row>({
   view,
   excelHref,
   chart,
+  below,
   shopName,
   periodText,
   problem,
@@ -188,6 +195,7 @@ export function ReportFrame<Row>({
           <Text size="xs" c={hs('text2')} className={classes.note}>
             {t('reports.amountsIn')} {view.note}
           </Text>
+          {below}
         </div>
       )}
       {sheet}
