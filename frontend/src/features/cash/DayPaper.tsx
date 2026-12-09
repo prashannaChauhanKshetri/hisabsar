@@ -123,7 +123,9 @@ export function DayPaper({ day, shop, copy }: DayPaperProps) {
         </tbody>
       </table>
       {s.lateBills > 0 && (
-        <div className={bill.muted}>{t('cash.lateBills', { count: s.lateBills })}</div>
+        <div className={bill.muted}>
+          {t('cash.lateBills', { count: s.lateBills, latinDigits: true })}
+        </div>
       )}
       {day.movements.length > 0 && (
         <>

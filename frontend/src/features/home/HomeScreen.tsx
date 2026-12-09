@@ -24,25 +24,30 @@ import { MoneyText } from '@/components/ui/MoneyText';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { RouterAnchor } from '@/components/ui/RouterLinks';
 import { type Calendar, daysSince, formatDate, formatTime } from '@/lib/calendar';
-import { toNepaliDigits } from '@/lib/digits';
 import { localName } from '@/lib/local-name';
 import { formatNpr } from '@/lib/money';
 import { usePreferences } from '@/lib/preferences';
 
 import classes from './home.module.css';
 import { Kpis } from './Kpis';
-import { homePeriod, PERIOD_KEYS, PERIODS, type PeriodKey } from './periods';
+import { homePeriod, PERIOD_KEYS, PERIODS, type PeriodKey, WEEK_DAYS } from './periods';
 import { RankList } from './RankList';
 import { SalesTrend } from './SalesTrend';
+import { useDigits } from '@/lib/use-digits';
 
 const BUSY_HOURS = 5;
+/** Home's slow movers: in stock, no sale for this many days (SLOW_DAYS in reports/selectors/home.py). */
+const SLOW_DAYS = 30;
 
 /** Home: the owner's figures for a period, what sells and what does not, and the latest bills. */
 export function HomeScreen() {
   const { t } = useTranslation();
   const { calendarDisplay } = usePreferences();
   const [key, setKey] = useState<PeriodKey>('today');
-  const periods = PERIODS.map((value) => ({ value, label: t(`home.${value}`) }));
+  const periods = PERIODS.map((value) => ({
+    value,
+    label: t(`home.${value}`, { count: WEEK_DAYS }),
+  }));
   const now = new Date();
   const calendar = calendarDisplay === 'ad' ? 'ad' : 'bs';
   const period = homePeriod(key, now, calendar);
@@ -180,11 +185,6 @@ function Quiet({ children }: { children: React.ReactNode }) {
       {children}
     </Text>
   );
-}
-
-function useDigits() {
-  const { nepaliDigits } = usePreferences();
-  return (text: string) => (nepaliDigits ? toNepaliDigits(text) : text);
 }
 
 function variantDetail(item: { size: string; colour: string; code: string }): string {
@@ -360,9 +360,9 @@ function NotSelling({ data }: { data: Dashboard }) {
   const digits = useDigits();
   const more = data.slowMoverCount - data.slowMovers.length;
   return (
-    <Panel title={t('home.slowMovers')} help={t('home.slowMoversHelp')}>
+    <Panel title={t('home.slowMovers')} help={t('home.slowMoversHelp', { days: SLOW_DAYS })}>
       {data.slowMovers.length === 0 ? (
-        <Quiet>{t('home.slowMoversEmpty')}</Quiet>
+        <Quiet>{t('home.slowMoversEmpty', { days: SLOW_DAYS })}</Quiet>
       ) : (
         <RankList
           label={t('home.slowMovers')}

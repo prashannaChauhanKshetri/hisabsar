@@ -31,8 +31,10 @@ export function Label({ item, preset, shopName }: LabelProps) {
   const sizeColour = [item.size, item.colour].filter(Boolean).join(' · ');
   const line = { whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } as const;
 
+  // Printed in English, with English digits, whatever the screen's language (like bills).
   return (
     <div
+      lang="en"
       style={{
         width: `${String(preset.widthMm)}mm`,
         height: `${String(preset.heightMm)}mm`,

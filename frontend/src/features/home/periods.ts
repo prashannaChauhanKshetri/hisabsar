@@ -1,6 +1,9 @@
 import { type Calendar, type CalendarDate, isoDay, monthOf, nepalDateOf } from '@/lib/calendar';
 
 export const PERIODS = ['today', 'yesterday', 'week', 'month'] as const;
+
+/** The `week` period: today and the six days before it. */
+export const WEEK_DAYS = 7;
 export type PeriodKey = (typeof PERIODS)[number];
 
 /** Keys on a desktop keyboard: T, Y, W, M. */
@@ -30,7 +33,8 @@ export function homePeriod(key: PeriodKey, now: Date, calendar: Calendar): HomeP
   if (key === 'yesterday') {
     return { firstDay: isoDay(today, -1), lastDay: isoDay(today, -1), days: 1 };
   }
-  if (key === 'week') return { firstDay: isoDay(today, -6), lastDay: isoDay(today), days: 7 };
+  if (key === 'week')
+    return { firstDay: isoDay(today, 1 - WEEK_DAYS), lastDay: isoDay(today), days: WEEK_DAYS };
   // This month so far: the days to come have no sales yet and would halve the comparison.
   const { first } = monthOf(now, calendar);
   return {

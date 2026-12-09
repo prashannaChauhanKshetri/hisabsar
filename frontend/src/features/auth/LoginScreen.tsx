@@ -94,6 +94,7 @@ export function LoginScreen({ onLoggedIn, demo }: LoginScreenProps) {
                 <PasswordInput
                   label={t('auth.password')}
                   autoComplete="current-password"
+                  visibilityToggleButtonProps={{ 'aria-label': t('auth.showPassword') }}
                   required
                   description={capsLock ? t('auth.capsLock') : undefined}
                   onKeyUp={(e) => {
