@@ -75,6 +75,23 @@ export const palette = {
     '#4E211F',
     '#311210',
   ],
+  // Mantine's own dark scale, which its components use in dark mode: inputs (dark-6), hovers and
+  // the selected segment (dark-5), borders (dark-4), placeholders (dark-3). Mantine's default is a
+  // neutral grey that clashes with the teal-tinted dark tokens below, so it is replaced by the same
+  // values (3D). Text 0–2, control border 3, surface 6, page 7, sidebar 8. dark-5 (hovers, the
+  // selected segment) is a step above the cards' surface-2, as Mantine's grey was, so it shows.
+  dark: [
+    '#ECEAE4',
+    '#B5C6C2',
+    '#93A6A2',
+    '#5E7A75',
+    '#4A6461',
+    '#3A5250',
+    '#162424',
+    '#0F1A1A',
+    '#0B1515',
+    '#070F0F',
+  ],
 } as const satisfies Record<string, MantineColorsTuple>;
 
 /** Dark ink used for text on gold fills. White on gold is only 3.02:1; this is 5.47:1. */
