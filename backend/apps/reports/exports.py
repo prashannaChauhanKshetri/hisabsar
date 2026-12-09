@@ -7,7 +7,7 @@ so Excel can sort and filter them.
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime
-from typing import Any, Literal
+from typing import Any, ClassVar, Literal
 
 from django.utils import timezone
 
@@ -98,9 +98,10 @@ class Export:
     by: By
     calendar: Calendar
     language: Language
+    words: ClassVar[dict[str, tuple[str, str]]] = WORDS
 
     def word(self, key: str, **values: str) -> str:
-        en, ne = WORDS[key]
+        en, ne = self.words[key]
         return (ne if self.language == "ne" else en).format(**values)
 
     @property
@@ -122,24 +123,33 @@ class Export:
         about: str | None = None,
     ) -> bytes:
         """`about` replaces the period line, for today's stock."""
+        return xlsx(self.tab(self.report, columns, rows, totals, about))
+
+    def tab(
+        self,
+        name: str,
+        columns: list[Column],
+        rows: list[list[Any]],
+        totals: bool = True,
+        about: str | None = None,
+    ) -> Sheet:
+        """One sheet of a file; `name` is a word, as the report's."""
         made = timezone.now().astimezone(NEPAL)
-        return xlsx(
-            Sheet(
-                name=self.word(self.report),
-                title=f"{self.tenant.name} · {self.word(self.report)}",
-                lines=[
-                    about
-                    or self.word(
-                        "period",
-                        first=day_label(self.first_day, self.calendar, self.language),
-                        last=day_label(self.last_day, self.calendar, self.language),
-                    ),
-                    self.word("made", at=f"{self._day(made)} {made:%H:%M}"),
-                ],
-                columns=columns,
-                rows=rows,
-                totals_label=self.word("total") if totals else "",
-            )
+        return Sheet(
+            name=self.word(name),
+            title=f"{self.tenant.name} · {self.word(name)}",
+            lines=[
+                about
+                or self.word(
+                    "period",
+                    first=day_label(self.first_day, self.calendar, self.language),
+                    last=day_label(self.last_day, self.calendar, self.language),
+                ),
+                self.word("made", at=f"{self._day(made)} {made:%H:%M}"),
+            ],
+            columns=columns,
+            rows=rows,
+            totals_label=self.word("total") if totals else "",
         )
 
     def _day(self, instant: datetime) -> str:

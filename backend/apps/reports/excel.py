@@ -1,4 +1,4 @@
-"""One report as one Excel sheet (.xlsx), with openpyxl.
+"""A report as an Excel file (.xlsx), a sheet per table, with openpyxl.
 
 Money stays a number (whole rupees) so it can be added up in Excel; the cell format only shows it
 the Nepali way, 1,25,000. A totals row uses SUM formulas, so it stays right if the owner edits a
@@ -45,9 +45,18 @@ class Sheet:
     totals_label: str = ""  # empty: no totals row
 
 
-def xlsx(sheet: Sheet) -> bytes:
+def xlsx(*sheets: Sheet) -> bytes:
+    """One workbook: a tab per sheet, in order."""
     book = Workbook()
     book.remove(book.worksheets[0])
+    for sheet in sheets:
+        _write(book, sheet)
+    out = BytesIO()
+    book.save(out)
+    return out.getvalue()
+
+
+def _write(book: Workbook, sheet: Sheet) -> None:
     ws = book.create_sheet(sheet.name[:31])
     ws.cell(row=1, column=1, value=sheet.title).font = Font(bold=True, size=14)
     for n, line in enumerate(sheet.lines, start=2):
@@ -91,6 +100,3 @@ def xlsx(sheet: Sheet) -> bytes:
 
     ws.freeze_panes = ws.cell(row=heading_row + 1, column=1)
     ws.auto_filter.ref = f"A{heading_row}:{get_column_letter(len(sheet.columns))}{last}"
-    out = BytesIO()
-    book.save(out)
-    return out.getvalue()

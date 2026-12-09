@@ -1,7 +1,9 @@
 from typing import Any
 from uuid import UUID
 
-from drf_spectacular.utils import OpenApiParameter, extend_schema
+from django.http import HttpResponse
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -11,12 +13,16 @@ from apps.accounts.permissions import HasPerm
 from apps.core.pagination import DayCursorPagination
 from apps.core.problems import ProblemError
 from apps.core.schema import problems
+from apps.reports.api.serializers import DashboardQuerySerializer
 from apps.tenancy.models import Register, Tenant
 
-from .. import selectors, services
+from .. import exports, selectors, services
 from ..models import CashSession
-from ..services import CashStepIn, CloseIn
+from ..services import CashStepIn, CloseIn, ExpenseIn
 from .serializers import (
+    BookDaySerializer,
+    BookExportQuerySerializer,
+    CashBookSerializer,
     CashCloseSerializer,
     CashDayPageSerializer,
     CashDayQuerySerializer,
@@ -26,6 +32,10 @@ from .serializers import (
     CashDaysQuerySerializer,
     CashPushResponseSerializer,
     CashPushSerializer,
+    ExpenseInSerializer,
+    ExpenseReverseSerializer,
+    ExpenseRowSerializer,
+    ExpensesSerializer,
 )
 
 
@@ -76,6 +86,7 @@ class CashPushView(APIView):
                     amount_npr=raw["amountNpr"],
                     note=raw["note"].strip(),
                     at=raw["at"],
+                    what_for=raw["whatFor"],
                 )
                 for raw in data.validated_data["steps"]
             ],
@@ -208,3 +219,170 @@ class CashCloseView(APIView):
         )
         session = _found(selectors.day(tenant, day_id))
         return Response(CashDaySerializer(_day(tenant, session)).data)
+
+
+# --- The cash book and expenses (2F): for those who close days ---
+
+XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+FILE_RESPONSES = {(200, XLSX): OpenApiResponse(response=OpenApiTypes.BINARY), **problems(400, 403)}
+
+
+def _days(request: Request, serializer: type[DashboardQuerySerializer]) -> dict[str, Any]:
+    query = serializer(data=request.query_params)
+    query.is_valid(raise_exception=True)
+    return dict(query.validated_data)
+
+
+def _file(request: Request, report: str) -> exports.CashExport:
+    q = _days(request, BookExportQuerySerializer)
+    return exports.CashExport(
+        report=report,
+        tenant=_tenant(request),
+        first_day=q["firstDay"],
+        last_day=q["lastDay"],
+        by="day",
+        calendar=q["calendar"],
+        language=q["language"],
+    )
+
+
+def _excel(export: exports.CashExport, content: bytes) -> HttpResponse:
+    response = HttpResponse(content, content_type=XLSX)
+    response["Content-Disposition"] = f'attachment; filename="{export.filename}"'
+    return response
+
+
+class CashBookView(APIView):
+    """Every counter-day opened in the period: cash in and out of the drawer, counted, left at
+    close. And, apart, what was paid to suppliers (never from the drawer)."""
+
+    permission_classes = (HasPerm(CASH_CLOSE_SESSION),)
+
+    @extend_schema(
+        operation_id="cashBook",
+        tags=["cash"],
+        parameters=[DashboardQuerySerializer],
+        responses={200: CashBookSerializer, **problems(400, 403)},
+    )
+    def get(self, request: Request) -> Response:
+        q = _days(request, DashboardQuerySerializer)
+        found = selectors.cash_book(_tenant(request), q["firstDay"], q["lastDay"])
+        return Response(CashBookSerializer(found).data)
+
+
+class CashBookExportView(APIView):
+    permission_classes = (HasPerm(CASH_CLOSE_SESSION),)
+
+    @extend_schema(
+        operation_id="cashBookExport",
+        tags=["cash"],
+        parameters=[BookExportQuerySerializer],
+        responses=FILE_RESPONSES,
+    )
+    def get(self, request: Request) -> HttpResponse:
+        e = _file(request, "cash-book")
+        found = selectors.cash_book(e.tenant, e.first_day, e.last_day)
+        return _excel(e, exports.cash_book(e, found))
+
+
+class CashBookDayView(APIView):
+    """One counter-day's cash steps in time order, with what the drawer should hold after each."""
+
+    permission_classes = (HasPerm(CASH_CLOSE_SESSION),)
+
+    @extend_schema(
+        operation_id="cashBookDay",
+        tags=["cash"],
+        responses={200: BookDaySerializer, **problems(403, 404)},
+    )
+    def get(self, request: Request, day_id: UUID) -> Response:
+        tenant = _tenant(request)
+        session = _found(selectors.day(tenant, day_id))
+        return Response(BookDaySerializer(selectors.book_day(tenant, session)).data)
+
+
+class ExpensesView(APIView):
+    """Expenses paid in the period, from a drawer or outside it; add one paid outside it."""
+
+    permission_classes = (HasPerm(CASH_CLOSE_SESSION),)
+
+    @extend_schema(
+        operation_id="expensesList",
+        tags=["cash"],
+        parameters=[DashboardQuerySerializer],
+        responses={200: ExpensesSerializer, **problems(400, 403)},
+    )
+    def get(self, request: Request) -> Response:
+        q = _days(request, DashboardQuerySerializer)
+        found = selectors.expenses(_tenant(request), q["firstDay"], q["lastDay"])
+        return Response(ExpensesSerializer(found).data)
+
+    @extend_schema(
+        operation_id="expensesAdd",
+        tags=["cash"],
+        request=ExpenseInSerializer,
+        responses={200: ExpenseRowSerializer, **problems(400, 403)},
+        description=(
+            "An expense paid outside the drawer (bank, QR, the owner's pocket): it never changes "
+            "Day close. One paid from the drawer is a cash step (cash/push). Sending the same "
+            "clientUuid again is safe."
+        ),
+    )
+    def post(self, request: Request) -> Response:
+        data = ExpenseInSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        v = data.validated_data
+        expense = services.add_expense(
+            tenant=_tenant(request),
+            user=request.user,  # type: ignore[arg-type]
+            data=ExpenseIn(
+                client_uuid=v["clientUuid"],
+                spent_on=v["spentOn"],
+                amount_npr=v["amountNpr"],
+                paid_from=v["paidFrom"],
+                what_for=v["whatFor"],
+                note=v["note"],
+            ),
+        )
+        return Response(ExpenseRowSerializer(selectors.expense_row(expense)).data)
+
+
+class ExpenseReverseView(APIView):
+    permission_classes = (HasPerm(CASH_CLOSE_SESSION),)
+
+    @extend_schema(
+        operation_id="expensesReverse",
+        tags=["cash"],
+        request=ExpenseReverseSerializer,
+        responses={200: ExpenseRowSerializer, **problems(400, 403, 404)},
+        description="An expense entered wrongly: kept, marked reversed, and no longer counted.",
+    )
+    def post(self, request: Request, expense_id: UUID) -> Response:
+        data = ExpenseReverseSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        expense = services.reverse_expense(
+            tenant=_tenant(request),
+            user=request.user,  # type: ignore[arg-type]
+            expense_id=expense_id,
+            reason=data.validated_data["reason"],
+        )
+        if expense is None:
+            raise ProblemError(
+                status_code=404, code="not_found", title="This expense is not in the shop"
+            )
+        return Response(ExpenseRowSerializer(selectors.expense_row(expense)).data)
+
+
+class ExpensesExportView(APIView):
+    permission_classes = (HasPerm(CASH_CLOSE_SESSION),)
+
+    @extend_schema(
+        operation_id="expensesExport",
+        tags=["cash"],
+        parameters=[BookExportQuerySerializer],
+        responses=FILE_RESPONSES,
+    )
+    def get(self, request: Request) -> HttpResponse:
+        e = _file(request, "expenses")
+        found = selectors.expenses(e.tenant, e.first_day, e.last_day)
+        return _excel(e, exports.expenses(e, found))
