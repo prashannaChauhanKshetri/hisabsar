@@ -1,6 +1,6 @@
 # Phase 3 — Hardening
 
-Status: **approved 2026-12-09; 3A built.** Plan §16 Phase 3 (weeks 10–11), §10 (security), §12.5 (golden rules).
+Status: **approved 2026-12-09; 3A and 3B built.** Plan §16 Phase 3 (weeks 10–11), §10 (security), §12.5 (golden rules).
 Phase 2 is built (2A to 2F). As asked, everything is built before going online, so the server parts of
 this phase (Caddy headers live, the restore drill against R2) are written and tested locally now and
 run for real with 0c.
@@ -88,3 +88,25 @@ changed (the audit log's new actions, the logout flow).
 | Q25 | Minimum password length | 10 characters (plan §10.2) | 12 |
 | Q26 | Sign in again after a fixed time, even while in use? | No: 12 h idle only; a counter used all day stays in | A limit, e.g. 12 or 24 h |
 | Q27 | How long to keep customers' personal data (names, phones) | Kept; financial records are append-only | A stated rule; with the IRD rules (Q15) |
+
+### 3B Performance budget (2026-12-09)
+
+- **Measured first** on the built app (first visit, nothing cached, gzipped): Login 233 KB, Home 331,
+  Reports 347, Sell 360. The plan's 250 KB was out of reach without replacing React, Mantine or
+  Dexie. **Q28, owner:** make the cheap cuts, then cap each first screen at **350 KB** (ADR 0017).
+- **Cuts:** only the language in use is downloaded (`app/i18n.ts`; the app waits for it before
+  drawing). The camera decoder Sell readies after it is on screen is not counted. After: Login 212,
+  Home 320, Reports 326, Sell 338.
+- **Size check in CI:** `tests/e2e/performance.spec.ts` (phone project, built app).
+- **Lighthouse in CI:** `tests/e2e/lighthouse.spec.ts`, performance at least 90 on Lighthouse's phone
+  profile. Login scored first while logged out; Home, Sell and Reports as a counter in use; a fresh
+  browser per screen; best of three. Login 100, Home 100, Sell 97, Reports 100. `lighthouse` 13.7.0
+  added as a dev tool (audits: still none in shipped packages, 5 moderate in tools).
+- **Queries:** `backend/apps/core/tests/test_query_budget.py` calls all 50 GET endpoints, adds more
+  of everything, and fails if any needs more queries. It also fails when a GET endpoint is missing
+  from its table. Checked by removing a `select_related` on purpose: 10 to 14 queries, failed.
+- **Docs:** ADR 0017, `docs/how-it-works/performance.md`.
+
+| # | Question | Answer (owner, 2026-12-09) |
+| --- | --- | --- |
+| Q28 | The plan's 250 KB for Sell cannot be met with the chosen stack (measured 360) | Cut what is cheap, then hold every first screen to 350 KB in CI; Lighthouse 90 stays |
