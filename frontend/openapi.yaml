@@ -95,6 +95,151 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
           description: Problem
+  /cash/book:
+    get:
+      operationId: cashBook
+      description: |-
+        Every counter-day opened in the period: cash in and out of the drawer, counted, left at
+        close. And, apart, what was paid to suppliers (never from the drawer).
+      parameters:
+      - in: query
+        name: firstDay
+        schema:
+          type: string
+          format: date
+        description: Nepal day (AD), included
+        required: true
+      - in: query
+        name: lastDay
+        schema:
+          type: string
+          format: date
+        description: Nepal day (AD), included
+        required: true
+      tags:
+      - cash
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CashBook'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /cash/book/{day_id}:
+    get:
+      operationId: cashBookDay
+      description: One counter-day's cash steps in time order, with what the drawer
+        should hold after each.
+      parameters:
+      - in: path
+        name: day_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - cash
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookDay'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /cash/book:export:
+    get:
+      operationId: cashBookExport
+      parameters:
+      - in: query
+        name: calendar
+        schema:
+          enum:
+          - bs
+          - ad
+          type: string
+          default: bs
+          minLength: 1
+        description: |-
+          * `bs` - bs
+          * `ad` - ad
+      - in: query
+        name: firstDay
+        schema:
+          type: string
+          format: date
+        description: Nepal day (AD), included
+        required: true
+      - in: query
+        name: language
+        schema:
+          enum:
+          - en
+          - ne
+          type: string
+          default: en
+          minLength: 1
+        description: |-
+          * `en` - en
+          * `ne` - ne
+      - in: query
+        name: lastDay
+        schema:
+          type: string
+          format: date
+        description: Nepal day (AD), included
+        required: true
+      tags:
+      - cash
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
   /cash/day:
     get:
       operationId: cashDay
@@ -710,6 +855,196 @@ paths:
                 $ref: '#/components/schemas/Problem'
           description: Problem
         '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /expenses:
+    get:
+      operationId: expensesList
+      description: Expenses paid in the period, from a drawer or outside it; add one
+        paid outside it.
+      parameters:
+      - in: query
+        name: firstDay
+        schema:
+          type: string
+          format: date
+        description: Nepal day (AD), included
+        required: true
+      - in: query
+        name: lastDay
+        schema:
+          type: string
+          format: date
+        description: Nepal day (AD), included
+        required: true
+      tags:
+      - cash
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Expenses'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+    post:
+      operationId: expensesAdd
+      description: 'An expense paid outside the drawer (bank, QR, the owner''s pocket):
+        it never changes Day close. One paid from the drawer is a cash step (cash/push).
+        Sending the same clientUuid again is safe.'
+      tags:
+      - cash
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExpenseInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExpenseRow'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /expenses/{expense_id}/reverse:
+    post:
+      operationId: expensesReverse
+      description: 'An expense entered wrongly: kept, marked reversed, and no longer
+        counted.'
+      parameters:
+      - in: path
+        name: expense_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - cash
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExpenseReverseRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExpenseRow'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /expenses:export:
+    get:
+      operationId: expensesExport
+      parameters:
+      - in: query
+        name: calendar
+        schema:
+          enum:
+          - bs
+          - ad
+          type: string
+          default: bs
+          minLength: 1
+        description: |-
+          * `bs` - bs
+          * `ad` - ad
+      - in: query
+        name: firstDay
+        schema:
+          type: string
+          format: date
+        description: Nepal day (AD), included
+        required: true
+      - in: query
+        name: language
+        schema:
+          enum:
+          - en
+          - ne
+          type: string
+          default: en
+          minLength: 1
+        description: |-
+          * `en` - en
+          * `ne` - ne
+      - in: query
+        name: lastDay
+        schema:
+          type: string
+          format: date
+        description: Nepal day (AD), included
+        required: true
+      tags:
+      - cash
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
           content:
             application/problem+json:
               schema:
@@ -3379,6 +3714,140 @@ components:
       - salesNpr
       - size
       - variantId
+    BlankEnum:
+      enum:
+      - ''
+    BookDay:
+      type: object
+      properties:
+        row:
+          $ref: '#/components/schemas/BookRow'
+        steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/Step'
+      required:
+      - row
+      - steps
+    BookRow:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        day:
+          type: string
+          format: date
+          description: The Nepal day it opened (AD)
+        registerCode:
+          type: string
+        status:
+          $ref: '#/components/schemas/CashDayStatus'
+        floatNpr:
+          type: integer
+        cashSalesNpr:
+          type: integer
+        cashRefundsNpr:
+          type: integer
+        creditReceivedCashNpr:
+          type: integer
+        cashInNpr:
+          type: integer
+        cashOutNpr:
+          type: integer
+        expensesNpr:
+          type: integer
+          description: From the drawer
+        expectedCashNpr:
+          type: integer
+        countedCashNpr:
+          type:
+          - integer
+          - 'null'
+          description: Null while the day is open
+        differenceNpr:
+          type:
+          - integer
+          - 'null'
+          description: Counted less expected
+        cashReason:
+          type: string
+        leftNpr:
+          type:
+          - integer
+          - 'null'
+          description: Counted, less the next day's float at this counter; null until
+            it opens
+        closedBy:
+          type: string
+      required:
+      - cashInNpr
+      - cashOutNpr
+      - cashReason
+      - cashRefundsNpr
+      - cashSalesNpr
+      - closedBy
+      - countedCashNpr
+      - creditReceivedCashNpr
+      - day
+      - differenceNpr
+      - expectedCashNpr
+      - expensesNpr
+      - floatNpr
+      - id
+      - leftNpr
+      - registerCode
+      - status
+    BookTotal:
+      type: object
+      properties:
+        cashSalesNpr:
+          type: integer
+        cashRefundsNpr:
+          type: integer
+        creditReceivedCashNpr:
+          type: integer
+        cashInNpr:
+          type: integer
+        cashOutNpr:
+          type: integer
+        expensesNpr:
+          type: integer
+        differenceNpr:
+          type: integer
+        leftNpr:
+          type: integer
+      required:
+      - cashInNpr
+      - cashOutNpr
+      - cashRefundsNpr
+      - cashSalesNpr
+      - creditReceivedCashNpr
+      - differenceNpr
+      - expensesNpr
+      - leftNpr
+    CashBook:
+      type: object
+      properties:
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/BookRow'
+          description: Oldest first; an open day last
+        total:
+          $ref: '#/components/schemas/BookTotal'
+        supplierPayments:
+          type: array
+          items:
+            $ref: '#/components/schemas/SupplierPaid'
+          description: Never from the drawer (Q4, Q9)
+        supplierPaymentsNpr:
+          type: integer
+      required:
+      - rows
+      - supplierPayments
+      - supplierPaymentsNpr
+      - total
     CashCloseRequest:
       type: object
       properties:
@@ -3590,6 +4059,10 @@ components:
         occurredAt:
           type: string
           format: date-time
+        whatFor:
+          oneOf:
+          - $ref: '#/components/schemas/WhatForEnum'
+          - $ref: '#/components/schemas/BlankEnum'
         by:
           type: string
           default: ''
@@ -3600,6 +4073,7 @@ components:
       - kind
       - note
       - occurredAt
+      - whatFor
     CashMovementKind:
       enum:
       - CASH_IN
@@ -3686,6 +4160,21 @@ components:
           type: string
           format: date-time
           description: When, on the device's clock
+        whatFor:
+          default: ''
+          description: |-
+            What an expense was for; empty when not grouped
+
+            * `RENT` - Rent
+            * `ELECTRICITY` - Electricity
+            * `STAFF` - Staff
+            * `TRANSPORT` - Transport
+            * `TEA` - Tea and snacks
+            * `SUPPLIES` - Shop supplies
+            * `OTHER` - Other
+          oneOf:
+          - $ref: '#/components/schemas/WhatForEnum'
+          - $ref: '#/components/schemas/BlankEnum'
       required:
       - amountNpr
       - at
@@ -4483,6 +4972,139 @@ components:
       - lines
       - refundMethod
       - saleId
+    ExpenseInPaidFromEnum:
+      enum:
+      - BANK
+      - QR
+      - OWNER
+      type: string
+      description: |-
+        * `BANK` - Bank
+        * `QR` - Qr
+        * `OWNER` - Owner
+    ExpenseInRequest:
+      type: object
+      properties:
+        clientUuid:
+          type: string
+          format: uuid
+          description: Made by the device; sending it again is safe
+        spentOn:
+          type: string
+          format: date
+          description: The Nepal day it was paid (AD)
+        amountNpr:
+          type: integer
+          maximum: 100000000
+          minimum: 1
+        paidFrom:
+          $ref: '#/components/schemas/ExpenseInPaidFromEnum'
+        whatFor:
+          default: ''
+          oneOf:
+          - $ref: '#/components/schemas/WhatForEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        note:
+          type: string
+          default: ''
+          maxLength: 200
+      required:
+      - amountNpr
+      - clientUuid
+      - paidFrom
+      - spentOn
+    ExpenseReverseRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 200
+      required:
+      - reason
+    ExpenseRow:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        day:
+          type: string
+          format: date
+        paidFrom:
+          $ref: '#/components/schemas/ExpenseRowPaidFromEnum'
+        whatFor:
+          oneOf:
+          - $ref: '#/components/schemas/WhatForEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        amountNpr:
+          type: integer
+        note:
+          type: string
+        registerCode:
+          type: string
+          description: From a drawer only
+        by:
+          type: string
+        reversedAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        reversedBy:
+          type: string
+        reverseReason:
+          type: string
+      required:
+      - amountNpr
+      - by
+      - day
+      - id
+      - note
+      - paidFrom
+      - registerCode
+      - reverseReason
+      - reversedAt
+      - reversedBy
+      - whatFor
+    ExpenseRowPaidFromEnum:
+      enum:
+      - DRAWER
+      - BANK
+      - QR
+      - OWNER
+      type: string
+      description: |-
+        * `DRAWER` - DRAWER
+        * `BANK` - BANK
+        * `QR` - QR
+        * `OWNER` - OWNER
+    Expenses:
+      type: object
+      properties:
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExpenseRow'
+          description: Newest first; reversed ones too
+        totalNpr:
+          type: integer
+          description: Not reversed
+        drawerNpr:
+          type: integer
+        outsideNpr:
+          type: integer
+        byWhatFor:
+          type: array
+          items:
+            $ref: '#/components/schemas/WhatForTotal'
+          description: Largest first
+      required:
+      - byWhatFor
+      - drawerNpr
+      - outsideNpr
+      - rows
+      - totalNpr
     Group:
       type: object
       properties:
@@ -6849,6 +7471,53 @@ components:
       - onHand
       - parts
       - valueNpr
+    Step:
+      type: object
+      properties:
+        at:
+          type: string
+          format: date-time
+          description: When it happened, on the device's clock
+        kind:
+          $ref: '#/components/schemas/StepKindEnum'
+        detail:
+          type: string
+          description: The bill's number, the customer, or the note
+        whatFor:
+          oneOf:
+          - $ref: '#/components/schemas/WhatForEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        amountNpr:
+          type: integer
+          description: Negative when out
+        runningNpr:
+          type: integer
+          description: What the drawer should hold after it
+      required:
+      - amountNpr
+      - at
+      - detail
+      - kind
+      - runningNpr
+      - whatFor
+    StepKindEnum:
+      enum:
+      - OPEN
+      - SALE
+      - REFUND
+      - CREDIT_RECEIVED
+      - CASH_IN
+      - CASH_OUT
+      - EXPENSE
+      type: string
+      description: |-
+        * `OPEN` - OPEN
+        * `SALE` - SALE
+        * `REFUND` - REFUND
+        * `CREDIT_RECEIVED` - CREDIT_RECEIVED
+        * `CASH_IN` - CASH_IN
+        * `CASH_OUT` - CASH_OUT
+        * `EXPENSE` - EXPENSE
     StockFigures:
       type: object
       properties:
@@ -7136,6 +7805,30 @@ components:
       - next
       - previous
       - results
+    SupplierPaid:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        paidOn:
+          type: string
+          format: date
+        supplier:
+          type: string
+        method:
+          $ref: '#/components/schemas/MoneyMethod'
+        amountNpr:
+          type: integer
+        note:
+          type: string
+      required:
+      - amountNpr
+      - id
+      - method
+      - note
+      - paidOn
+      - supplier
     SupplierPaymentInRequest:
       type: object
       properties:
@@ -7559,6 +8252,36 @@ components:
         * `none` - None
         * `included` - Included
         * `added` - Added
+    WhatForEnum:
+      enum:
+      - RENT
+      - ELECTRICITY
+      - STAFF
+      - TRANSPORT
+      - TEA
+      - SUPPLIES
+      - OTHER
+      type: string
+      description: |-
+        * `RENT` - Rent
+        * `ELECTRICITY` - Electricity
+        * `STAFF` - Staff
+        * `TRANSPORT` - Transport
+        * `TEA` - Tea and snacks
+        * `SUPPLIES` - Shop supplies
+        * `OTHER` - Other
+    WhatForTotal:
+      type: object
+      properties:
+        whatFor:
+          oneOf:
+          - $ref: '#/components/schemas/WhatForEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        amountNpr:
+          type: integer
+      required:
+      - amountNpr
+      - whatFor
   securitySchemes:
     cookieAuth:
       type: apiKey
