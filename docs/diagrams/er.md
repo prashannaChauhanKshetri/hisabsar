@@ -63,6 +63,7 @@ erDiagram
         string full_name
         bool is_active
         bool is_platform_admin
+        int session_generation "raised by log out all devices (3A)"
     }
     ROLE {
         uuid id PK

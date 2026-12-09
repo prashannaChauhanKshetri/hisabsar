@@ -91,3 +91,21 @@ class LogoutView(APIView):
     def post(self, request: Request) -> Response:
         services.log_out(request._request, tenant=request.tenant)  # type: ignore[attr-defined]
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class LogoutEverywhereView(APIView):
+    permission_classes = (IsMember,)  # each person, for their own sessions (Q23)
+
+    @extend_schema(
+        operation_id="authLogoutEverywhere",
+        tags=["auth"],
+        summary="End every session of the logged-in user, on every device, this one too.",
+        request=None,
+        responses={
+            204: OpenApiResponse(description="Logged out everywhere."),
+            **problems(401, 403),
+        },
+    )
+    def post(self, request: Request) -> Response:
+        services.log_out_everywhere(request._request, tenant=request.tenant)  # type: ignore[attr-defined]
+        return Response(status=status.HTTP_204_NO_CONTENT)

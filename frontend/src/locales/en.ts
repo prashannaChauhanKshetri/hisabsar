@@ -174,7 +174,16 @@ export const en = {
     name: 'Name',
     email: 'Email',
     shop: 'Shop',
-    securityNote: 'Changing the password and two-factor settings comes with the server (phase 0b).',
+    securityNote: 'Changing the password comes later.',
+    everywhere: 'Log out all devices',
+    everywhereHelp:
+      'Log out all devices when a phone or laptop is lost, or when someone else may know the password.',
+    everywhereTitle: 'Log out all devices?',
+    everywhereBody:
+      'Every device signed in as you goes back to the login screen, this one too. Log in again with your password.',
+    everywhereKept:
+      'Each device keeps its counter, and bills waiting on a counter are kept: they are sent once someone logs in there again.',
+    everywhereKeep: 'Stay logged in',
     allSettings: 'All settings',
   },
   shop: {

@@ -11,6 +11,7 @@ class AuditLog(TenantModel):
     class Action(models.TextChoices):
         LOGIN = "login"
         LOGOUT = "logout"
+        LOGOUT_EVERYWHERE = "logout.everywhere"
         PRICE_CHANGED = "price.changed"
         SHOP_UPDATED = "shop.updated"
         SHOP_LOGO_CHANGED = "shop.logo_changed"

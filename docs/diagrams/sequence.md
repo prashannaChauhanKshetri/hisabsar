@@ -55,6 +55,35 @@ sequenceDiagram
     T->>DB: COMMIT
 ```
 
+## 1b. Log out all devices (built, 3A)
+
+Each session keeps a hash of the person's password and their *session generation*. Django checks it on
+every request, so raising the generation ends every session of that person at its next request.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor O as Owner
+    participant P as Browser (Settings, Account)
+    participant API as LogoutEverywhereView
+    participant S as accounts.services
+    participant DB as PostgreSQL
+    participant C as Another device (a counter)
+
+    O->>P: Log out all devices, then confirm
+    P->>P: bills waiting on this device? then stop and say so
+    P->>API: POST /auth/logout-everywhere (X-CSRFToken)
+    API->>S: log_out_everywhere (a member of this shop)
+    S->>DB: user.session_generation + 1
+    S->>DB: audit 'logout.everywhere' (IP, browser)
+    S->>DB: delete this session
+    API-->>P: 204
+    P->>P: forget the session, go to Login
+    C->>DB: next request: the session's hash no longer matches
+    DB-->>C: 401 not_authenticated
+    C->>C: Login screen, but the counter and its waiting bills stay on the device
+```
+
 ## 2. Offline sale, then sync (device store built in 1C.3; the Sell screen comes in 1C.4)
 
 ```mermaid

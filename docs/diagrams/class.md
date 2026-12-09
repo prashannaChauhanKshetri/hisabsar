@@ -51,8 +51,10 @@ classDiagram
         +full_name
         +is_active
         +is_platform_admin
+        +session_generation
         +set_password()
         +check_password()
+        +get_session_auth_hash() «password + generation»
     }
     class Role {
         +name
@@ -92,6 +94,7 @@ classDiagram
         <<module services.py>>
         +log_in(request, tenant, email, password) Membership
         +log_out(request, tenant)
+        +log_out_everywhere(request, tenant)  «3A»
     }
     class AccountsSelectors {
         <<module selectors.py>>

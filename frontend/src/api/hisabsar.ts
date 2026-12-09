@@ -328,6 +328,78 @@ export const useAuthLogout = <TError = ErrorType<unknown>,
       return useMutation(getAuthLogoutMutationOptions(options), queryClient);
     }
 
+export const getAuthLogoutEverywhereUrl = () => {
+
+
+
+
+  return `/auth/logout-everywhere`
+}
+
+/**
+ * @summary End every session of the logged-in user, on every device, this one too.
+ */
+export const authLogoutEverywhere = async ( options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getAuthLogoutEverywhereUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getAuthLogoutEverywhereMutationKey = () => ['authLogoutEverywhere'] as const;
+
+export const getAuthLogoutEverywhereMutationOptions = <TError = ErrorType<Problem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authLogoutEverywhere>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof authLogoutEverywhere>>, TError,void, TContext> => {
+
+const mutationKey = getAuthLogoutEverywhereMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof authLogoutEverywhere>>, void> = () => {
+
+
+          return  authLogoutEverywhere(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AuthLogoutEverywhereMutationResult = NonNullable<Awaited<ReturnType<typeof authLogoutEverywhere>>>
+
+    export type AuthLogoutEverywhereMutationError = ErrorType<Problem>
+
+
+    /** @summary End every session of the logged-in user, on every device, this one too. */
+export const useAuthLogoutEverywhere = <TError = ErrorType<Problem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof authLogoutEverywhere>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof authLogoutEverywhere>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getAuthLogoutEverywhereMutationOptions(options), queryClient);
+    }
+
 export const getAuthMeUrl = () => {
 
 

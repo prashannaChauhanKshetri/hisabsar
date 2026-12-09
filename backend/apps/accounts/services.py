@@ -1,6 +1,7 @@
 """Logging in and out (ADR 0011: email + password, no 2FA for now)."""
 
 from django.contrib.auth import authenticate, login, logout
+from django.db.models import F
 from django.http import HttpRequest
 
 from apps.audit.models import AuditLog
@@ -42,4 +43,18 @@ def log_out(request: HttpRequest, *, tenant: Tenant) -> None:
     user = request.user
     if isinstance(user, User):
         record(tenant=tenant, actor=user, action=AuditLog.Action.LOGOUT, request=request)
+    logout(request)
+
+
+def log_out_everywhere(request: HttpRequest, *, tenant: Tenant) -> None:
+    """End every session of this person, on every device, this one too (plan §10.2, Q23).
+
+    Raising the generation changes the check each session carries, so each one is refused at its
+    next request. A paired counter stays paired (that is the device, not the person), and bills
+    waiting on it are kept and sent once someone logs in there again.
+    """
+    user = request.user
+    assert isinstance(user, User)  # noqa: S101 (the view lets only members in)
+    User.objects.filter(pk=user.pk).update(session_generation=F("session_generation") + 1)
+    record(tenant=tenant, actor=user, action=AuditLog.Action.LOGOUT_EVERYWHERE, request=request)
     logout(request)

@@ -68,6 +68,30 @@ paths:
       responses:
         '204':
           description: Logged out (also when already logged out).
+  /auth/logout-everywhere:
+    post:
+      operationId: authLogoutEverywhere
+      summary: End every session of the logged-in user, on every device, this one
+        too.
+      tags:
+      - auth
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: Logged out everywhere.
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
   /auth/me:
     get:
       operationId: authMe
