@@ -13,6 +13,10 @@ export function printedBill(sale: SaleDetail): PrintedBill {
     })),
     changeNpr: sale.payments.reduce((sum, p) => sum + p.changeNpr, 0),
     cancelled: sale.status === 'CANCELLED',
+    givenBack: sale.givenBack,
+    customer: sale.customerName
+      ? { name: sale.customerName, phone: sale.customerPhone ?? '' }
+      : null,
   };
 }
 
@@ -36,7 +40,9 @@ export function returnSlip(sale: SaleDetail, returned: SaleReturn): PrintedBill 
     discountNpr: subtotalNpr + vatOnTop - returned.totalNpr,
     vatNpr: returned.vatNpr,
     totalNpr: returned.totalNpr,
-    payments: returned.refunds,
+    // What came off their credit is not money given back (Q12).
+    payments: returned.refunds.filter((r) => r.method !== 'CREDIT'),
     changeNpr: 0,
+    givenBack: returned.refunds.filter((r) => r.method === 'CREDIT'),
   };
 }

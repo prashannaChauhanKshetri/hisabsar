@@ -3,9 +3,8 @@ import { useTranslation } from 'react-i18next';
 
 import type { PaymentMethod, Shop, VatMode } from '@/api/model';
 import { formatBs, formatTime } from '@/lib/calendar';
-import { localName } from '@/lib/local-name';
 import { formatRupees } from '@/lib/money';
-import { usePreferences } from '@/lib/preferences';
+import { formatPhone } from '@/lib/phone';
 
 import classes from './bill.module.css';
 
@@ -31,11 +30,17 @@ export interface PrintedBill {
   totalNpr: number;
   payments: { method: PaymentMethod; amountNpr: number; tenderedNpr?: number | null }[];
   changeNpr: number;
+  /** An exchange: the difference given back, when the returned items were worth more. */
+  givenBack?: { method: PaymentMethod; amountNpr: number }[];
   /** Printed again later, from Bills. */
   copy?: boolean;
   cancelled?: boolean;
   /** A slip for items taken back from this bill. */
   returnOf?: string;
+  /** Printed from the hardware test: not a bill, never numbered or saved. */
+  test?: boolean;
+  /** Who the bill names (2D); printed so a bill on credit says whose it is. */
+  customer?: { name: string; phone: string } | null;
 }
 
 interface BillProps {
@@ -46,20 +51,23 @@ interface BillProps {
 /**
  * What is on the bill (plan §2a). With no VAT it is an Estimate that says it is not a tax invoice;
  * with VAT, a Tax invoice with the PAN/VAT number and the VAT line.
+ *
+ * Always in English, with English digits (H1): the paper is the same whoever is at the counter.
  */
 export function BillPaper({ bill, shop }: BillProps) {
-  const { t, i18n } = useTranslation();
-  const nepaliDigits = usePreferences((s) => s.nepaliDigits);
-  const rupees = (npr: number) => formatRupees(npr, { nepaliDigits });
+  const { t } = useTranslation(undefined, { lng: 'en' });
+  const rupees = (npr: number) => formatRupees(npr);
   const billedAt = new Date(bill.billedAt);
   const vatOn = bill.vatMode !== 'none';
   const vatRate = String(bill.vatRateBp / 100);
   const cash = bill.payments.find((p) => p.method === 'CASH');
   const qr = bill.payments.find((p) => p.method === 'QR_STATIC');
   const exchange = bill.payments.find((p) => p.method === 'EXCHANGE');
+  const credit = bill.payments.find((p) => p.method === 'CREDIT');
+  const counter = bill.billNo.split('-').at(-3); // none on a test print
 
   return (
-    <div className={classes.bill}>
+    <div className={classes.bill} lang="en">
       <div className={classes.center}>
         {shop.logoUrl && <img src={shop.logoUrl} alt="" className={classes.logo} />}
         <div className={classes.shopName}>{shop.name}</div>
@@ -77,6 +85,7 @@ export function BillPaper({ bill, shop }: BillProps) {
         {!vatOn && !bill.returnOf && <div className={classes.muted}>{t('bill.notTaxInvoice')}</div>}
         {bill.cancelled && <div className={classes.kind}>{t('bill.cancelled')}</div>}
         {bill.copy && <div className={classes.kind}>{t('bill.copy')}</div>}
+        {bill.test && <div className={classes.kind}>{t('bill.test')}</div>}
       </div>
       <table className={classes.pairs}>
         <tbody>
@@ -93,18 +102,31 @@ export function BillPaper({ bill, shop }: BillProps) {
           <tr>
             <td>{t('bill.date')}</td>
             <td className={classes.num}>
-              {formatBs(billedAt, {
-                language: i18n.language === 'ne' ? 'ne' : 'en',
-                nepaliDigits,
-              })}
+              {formatBs(billedAt, { language: 'en' })}
               {', '}
               {formatTime(billedAt)}
             </td>
           </tr>
-          <tr>
-            <td>{t('bill.counter')}</td>
-            <td className={classes.num}>{bill.billNo.split('-').at(-3)}</td>
-          </tr>
+          {counter && (
+            <tr>
+              <td>{t('bill.counter')}</td>
+              <td className={classes.num}>{counter}</td>
+            </tr>
+          )}
+          {bill.customer && (
+            <tr>
+              <td>{t('bill.customer')}</td>
+              <td className={classes.num}>
+                {bill.customer.name}
+                {bill.customer.phone && (
+                  <>
+                    <br />
+                    {formatPhone(bill.customer.phone)}
+                  </>
+                )}
+              </td>
+            </tr>
+          )}
         </tbody>
       </table>
 
@@ -125,7 +147,10 @@ export function BillPaper({ bill, shop }: BillProps) {
             <Fragment key={i}>
               <tr>
                 <td colSpan={4} className={classes.itemName}>
-                  {localName(line, i18n.language)} ({line.size}, {line.colour}) {line.code}
+                  {line.name}
+                  {(line.size || line.colour) &&
+                    ` (${[line.size, line.colour].filter(Boolean).join(', ')})`}{' '}
+                  {line.code}
                 </td>
               </tr>
               <tr>
@@ -196,6 +221,24 @@ export function BillPaper({ bill, shop }: BillProps) {
               <td className={classes.num}>{rupees(qr.amountNpr)}</td>
             </tr>
           )}
+          {credit && (
+            <tr>
+              <td>{t('bill.credit')}</td>
+              <td className={classes.num}>{rupees(credit.amountNpr)}</td>
+            </tr>
+          )}
+          {bill.givenBack?.map((back) => (
+            <tr key={back.method}>
+              <td>
+                {back.method === 'CREDIT'
+                  ? t('bill.offCredit')
+                  : t('bill.givenBackBy', {
+                      method: back.method === 'CASH' ? t('bill.cash') : t('bill.qr'),
+                    })}
+              </td>
+              <td className={classes.num}>{rupees(back.amountNpr)}</td>
+            </tr>
+          ))}
           {bill.changeNpr > 0 && (
             <tr>
               <td>{t('bill.change')}</td>

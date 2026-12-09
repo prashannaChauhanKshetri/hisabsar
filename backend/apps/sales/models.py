@@ -81,6 +81,14 @@ class Sale(TenantModel):
     vat_npr = models.BigIntegerField()
     total_npr = models.BigIntegerField()
     billed_at = models.DateTimeField(help_text="Device time, as printed on the bill")
+    customer = models.ForeignKey(
+        "parties.Customer",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="bills",
+        help_text="Required when part of the bill is on credit",
+    )
     # Cancelling changes only these and `status`: the number and every amount stay.
     cancelled_at = models.DateTimeField(null=True, blank=True)
     cancelled_by = models.ForeignKey(
@@ -154,6 +162,7 @@ class Payment(TenantModel):
         CASH = "CASH"
         QR_STATIC = "QR_STATIC"  # the shop's printed QR, a single tick (A12)
         EXCHANGE = "EXCHANGE"  # paid with items brought back from another bill (1D.4)
+        CREDIT = "CREDIT"  # owed by the bill's customer (2D); as a refund: taken off what they owe
 
     sale = models.ForeignKey(Sale, on_delete=models.PROTECT, related_name="payments")
     method = models.CharField(max_length=12, choices=Method.choices)

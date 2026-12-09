@@ -1,9 +1,19 @@
 """Reading the catalog (plan §11: reads in selectors, no N+1 queries)."""
 
-from django.db.models import IntegerField, Prefetch, Q, QuerySet, Sum, Value
-from django.db.models.functions import Coalesce
+from django.db.models import (
+    CharField,
+    IntegerField,
+    OuterRef,
+    Prefetch,
+    Q,
+    QuerySet,
+    Subquery,
+    Sum,
+    Value,
+)
+from django.db.models.functions import Cast, Coalesce
 
-from apps.inventory.models import StockMovement
+from apps.inventory.models import StockAdjustment, StockMovement
 from apps.tenancy.models import Tenant
 
 from .models import Category, OptionValue, PriceChange, Product, ProductPhoto, Variant
@@ -78,12 +88,24 @@ def variant_with_stock(tenant: Tenant, variant_id: str) -> Variant | None:
 
 
 def movements(tenant: Tenant, variant_id: str) -> QuerySet[StockMovement]:
-    """The ledger for one variant, newest first (plan §12.7.5 movement timeline)."""
-    return (
+    """The ledger for one variant, newest first (plan §12.7.5 movement timeline). A correction by
+    hand carries its reason code and note, so the UI can say it in the reader's language."""
+    # Compared as text: source_id is text, and is empty for movements with no source document.
+    adjustment = (
+        StockAdjustment.objects.for_tenant(tenant)
+        .annotate(id_text=Cast("id", output_field=CharField()))
+        .filter(id_text=OuterRef("source_id"))
+    )
+    found: QuerySet[StockMovement] = (
         StockMovement.objects.for_tenant(tenant)
         .filter(variant_id=variant_id)
+        .annotate(
+            adjustment_reason=Subquery(adjustment.values("reason")[:1]),
+            adjustment_note=Subquery(adjustment.values("note")[:1]),
+        )
         .order_by("-occurred_at", "-id")
     )
+    return found
 
 
 def price_changes(tenant: Tenant, variant_id: str) -> QuerySet[PriceChange]:

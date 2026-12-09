@@ -7,11 +7,12 @@ from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from apps.catalog.models import OptionValue
+from apps.parties.services import CUSTOMER_REFUSALS
 
 from ..models import Payment, Sale, SaleLine
 from ..pricing import MAX_VAT_RATE_BP
 from ..services import PUSH_STATUSES, REFUSAL_CODES
-from ..shop_settings import BILL_FOOTER_MAX, BILL_PREFIX
+from ..shop_settings import BILL_FOOTER_MAX, BILL_PREFIX, MAX_OVERDUE_DAYS
 
 MAX_SALES_PER_PUSH = 50
 MAX_LINES_PER_SALE = 200
@@ -86,13 +87,38 @@ class SaleInSerializer(serializers.Serializer[Any]):
         allow_null=True,
         help_text="Set when items brought back from another bill pay for this one",
     )
+    customerId = serializers.UUIDField(
+        required=False,
+        allow_null=True,
+        default=None,
+        help_text="The bill's customer; required for a CREDIT payment",
+    )
+
+
+class CustomerPushInSerializer(serializers.Serializer[Any]):
+    """A customer added at the counter, perhaps offline: the counter chose the id."""
+
+    id = serializers.UUIDField()
+    name = serializers.CharField(max_length=120)
+    phone = serializers.CharField(max_length=20)
+    address = serializers.CharField(max_length=250, allow_blank=True, default="")
+    note = serializers.CharField(max_length=250, allow_blank=True, default="")
 
 
 class SyncPushSerializer(serializers.Serializer[Any]):
     registerId = serializers.UUIDField()
-    sales = serializers.ListField(
-        child=SaleInSerializer(), min_length=1, max_length=MAX_SALES_PER_PUSH
+    customers = serializers.ListField(
+        child=CustomerPushInSerializer(),
+        max_length=MAX_SALES_PER_PUSH,
+        default=list,
+        help_text="Saved before the bills, so a bill can name a customer made with it",
     )
+    sales = serializers.ListField(child=SaleInSerializer(), max_length=MAX_SALES_PER_PUSH)
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        if not attrs["customers"] and not attrs["sales"]:
+            raise serializers.ValidationError("Nothing to send")
+        return attrs
 
 
 class PushResultSerializer(serializers.Serializer[Any]):
@@ -105,7 +131,25 @@ class PushResultSerializer(serializers.Serializer[Any]):
     )
 
 
+class CustomerPushResultSerializer(serializers.Serializer[Any]):
+    id = serializers.UUIDField(help_text="As the counter sent it")
+    status = serializers.ChoiceField(choices=list(PUSH_STATUSES))
+    customerId = serializers.UUIDField(
+        source="customer.id",
+        allow_null=True,
+        default=None,
+        help_text="Who it is now: another customer when the phone was already known",
+    )
+    balanceNpr = serializers.IntegerField(
+        source="customer.balance_npr", allow_null=True, default=None
+    )
+    code = serializers.ChoiceField(
+        choices=CUSTOMER_REFUSALS, allow_null=True, help_text="Why a customer was refused"
+    )
+
+
 class SyncPushResponseSerializer(serializers.Serializer[Any]):
+    customers = CustomerPushResultSerializer(many=True)
     results = PushResultSerializer(many=True)
 
 
@@ -183,6 +227,8 @@ class SaleSummarySerializer(serializers.Serializer[Any]):
     totalNpr = serializers.IntegerField(source="total_npr")
     payments = SalePaymentSerializer(many=True)
     soldBy = serializers.CharField(source="created_by.full_name", default="")
+    customerId = serializers.UUIDField(source="customer_id", allow_null=True)
+    customerName = serializers.CharField(source="customer.name", default="")
     returnedNpr = serializers.SerializerMethodField(help_text="Given back for returned items")
 
     def get_returnedNpr(self, sale: Sale) -> int:  # camelCase is the wire name
@@ -241,6 +287,12 @@ class ShopSerializer(serializers.Serializer[Any]):
         source="bill_prefix_locked", help_text="True once a bill exists: the prefix is fixed"
     )
     billFooter = serializers.CharField(source="bill_footer")
+    purchaseVatInCost = serializers.BooleanField(
+        source="purchase_vat_in_cost", help_text="Supplier VAT is counted in cost prices"
+    )
+    creditOverdueDays = serializers.IntegerField(
+        source="credit_overdue_days", help_text="Credit older than this many days is overdue"
+    )
     logoUrl = serializers.CharField(source="logo_url", allow_null=True)
 
 
@@ -252,12 +304,18 @@ class SaleDetailSerializer(SaleSummarySerializer):
     subtotalNpr = serializers.IntegerField(source="subtotal_npr")
     discountNpr = serializers.IntegerField(source="discount_npr")
     vatNpr = serializers.IntegerField(source="vat_npr")
+    customerPhone = serializers.CharField(source="customer.phone", default="")
     lines = SaleLineSerializer(many=True)
     cancelledAt = serializers.DateTimeField(source="cancelled_at", allow_null=True)
     cancelledBy = serializers.CharField(source="cancelled_by.full_name", default="")
     cancelReason = serializers.CharField(source="cancel_reason")
     refunds = RefundSerializer(many=True, help_text="Given back when the bill was cancelled")
     returns = SaleReturnSerializer(many=True)
+    givenBack = RefundSerializer(
+        many=True,
+        source="exchange_given_back",
+        help_text="An exchange: the difference given back, when the returned items were worth more",
+    )
     shop = serializers.SerializerMethodField(help_text="As the shop is now")
 
     @extend_schema_field(ShopSerializer)
@@ -277,6 +335,10 @@ class ShopUpdateSerializer(serializers.Serializer[Any]):
     vatRateBp = serializers.IntegerField(min_value=0, max_value=MAX_VAT_RATE_BP, required=False)
     billPrefix = serializers.CharField(max_length=6, required=False)
     billFooter = serializers.CharField(max_length=BILL_FOOTER_MAX, required=False, allow_blank=True)
+    purchaseVatInCost = serializers.BooleanField(required=False)
+    creditOverdueDays = serializers.IntegerField(
+        min_value=1, max_value=MAX_OVERDUE_DAYS, required=False
+    )
 
     def validate_billPrefix(self, value: str) -> str:  # camelCase: DRF names it after the field
         prefix = value.upper()
@@ -358,6 +420,16 @@ class SyncStockSerializer(serializers.Serializer[Any]):
     onHand = serializers.IntegerField(source="on_hand", help_text="May be below zero (P8)")
 
 
+class SyncCustomerSerializer(serializers.Serializer[Any]):
+    """For finding a customer at the counter, and what they owe as the server last knew it."""
+
+    id = serializers.UUIDField()
+    name = serializers.CharField()
+    phone = serializers.CharField()
+    balanceNpr = serializers.IntegerField(source="balance_npr")
+    isActive = serializers.BooleanField(source="is_active", help_text="False: not offered")
+
+
 class SyncBillSequenceSerializer(serializers.Serializer[Any]):
     fiscalYearBs = serializers.CharField(source="fiscal_year_bs", help_text="8384 = 2083/84")
     lastSeq = serializers.IntegerField(source="last_seq")
@@ -374,6 +446,7 @@ class SyncPullSerializer(serializers.Serializer[Any]):
     products = SyncProductSerializer(many=True)
     variants = SyncVariantSerializer(many=True)
     stock = SyncStockSerializer(many=True)
+    customers = SyncCustomerSerializer(many=True)
     billSequences = SyncBillSequenceSerializer(
         many=True, source="bill_sequences", help_text="This register's highest bill numbers"
     )

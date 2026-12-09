@@ -4,6 +4,7 @@ from typing import Any
 
 import pytest
 from axes.models import AccessAttempt
+from django.contrib.sessions.backends.db import SessionStore
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from django.urls import URLPattern, URLResolver, get_resolver
@@ -107,6 +108,50 @@ def test_logout_ends_the_session_and_is_recorded(shops: tuple[Tenant, Tenant]) -
     assert browser.post("/auth/logout").status_code == 204  # twice is fine
     with tenant_context(femina):
         assert AuditLog.objects.for_tenant(femina).filter(action="logout").count() == 1
+
+
+def test_login_gives_a_new_session_id(shops: Any) -> None:
+    """Session fixation: an id planted before login (a known cookie) is not the one logged in."""
+    planted = SessionStore()
+    planted["seen"] = True
+    planted.create()
+    key = str(planted.session_key)
+    browser = Browser()
+    browser.client.cookies["sessionid"] = key
+    assert browser.log_in().status_code == 200
+    assert browser.client.cookies["sessionid"].value != key
+    assert not SessionStore().exists(key)
+
+
+def test_log_out_everywhere_ends_every_session_of_that_person(
+    shops: tuple[Tenant, Tenant],
+) -> None:
+    femina, _ = shops
+    laptop, phone = Browser(), Browser(ip="10.0.0.2")
+    assert laptop.log_in().status_code == 200
+    assert phone.log_in().status_code == 200
+    someone_else = Browser("other")
+    assert someone_else.log_in(email="x@other.test").status_code == 200
+
+    assert phone.post("/auth/logout-everywhere").status_code == 204
+    assert phone.me().status_code == 401
+    assert laptop.me().status_code == 401  # the other device, at its next request
+    assert someone_else.me().status_code == 200  # another person is not touched
+    with tenant_context(femina):
+        entry = AuditLog.objects.for_tenant(femina).get(action="logout.everywhere")
+    assert entry.ip == "10.0.0.2"
+
+    assert laptop.log_in().status_code == 200  # logging in again works as before
+    assert laptop.me().status_code == 200
+
+
+def test_log_out_everywhere_needs_a_session_and_the_csrf_token(shops: Any) -> None:
+    assert Browser().post("/auth/logout-everywhere").status_code == 401
+    browser = Browser()
+    browser.log_in()
+    forged = browser.client.post("/api/v1/auth/logout-everywhere")  # no X-CSRFToken header
+    assert forged.status_code == 403
+    assert browser.me().status_code == 200
 
 
 def test_who_am_i_stays_cheap(shops: Any) -> None:

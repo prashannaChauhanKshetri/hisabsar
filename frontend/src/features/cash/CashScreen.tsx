@@ -6,6 +6,7 @@ import {
   Kbd,
   Skeleton,
   Stack,
+  Tabs,
   Text,
   Title,
   UnstyledButton,
@@ -18,7 +19,9 @@ import {
   IconDeviceDesktop,
   IconLock,
   IconReceipt2,
+  IconUserDollar,
 } from '@tabler/icons-react';
+import { notifications } from '@mantine/notifications';
 import { useQueryClient } from '@tanstack/react-query';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useState } from 'react';
@@ -28,6 +31,8 @@ import { getCashDayQueryKey, getCashDaysQueryKey, useCashDay } from '@/api/hisab
 import type { CashDay, CashDayRow, CashMovement, CashMovementKind } from '@/api/model';
 import { hs } from '@/app/tokens';
 import { useTouchMode } from '@/app/touch-mode';
+import { PeriodPicker } from '@/components/report/PeriodPicker';
+import { usePeriod } from '@/components/report/use-period';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { DateText } from '@/components/ui/DateText';
 import { ErrorAlert } from '@/components/ui/ErrorAlert';
@@ -41,24 +46,121 @@ import { type DeviceRegister, useDevice } from '@/lib/device';
 import { formatNpr } from '@/lib/money';
 import { dismissCashStep, saveCashStep } from '@/lib/offline/cash';
 import { deviceDb } from '@/lib/offline/db';
+import { dismissPayment, savePayment } from '@/lib/offline/payments';
 import { usePreferences } from '@/lib/preferences';
 import { useSyncState } from '@/lib/sync-status';
 
 import { useDayPages } from './api';
+import { CashBook } from './CashBook';
+import type { CashSearch, CashTab } from './cash-search';
 import classes from './cash.module.css';
 import { CloseDayDialog } from './CloseDayDialog';
 import { differenceOf } from './count';
 import { type DayView, dayView } from './day';
 import { DayDialog } from './DayDialog';
+import { ExpensesTab } from './ExpensesTab';
 import { MoveCashDialog } from './MoveCashDialog';
+import { ReceiveCreditDialog } from './ReceiveCreditDialog';
 
-/** Cash & Day close (plan §12.7.9, 1E): the counter's drawer, today. */
-export function CashScreen({ canUse, canClose }: { canUse: boolean; canClose: boolean }) {
+/**
+ * Cash & Day close (plan §12.7.9): the counter's drawer today (1E); for those who close days, the
+ * cash book across days and the shop's expenses (2F).
+ */
+interface CashScreenProps {
+  canUse: boolean;
+  canClose: boolean;
+  /** Receive credit paid back (payments.receive, 2D). */
+  canReceive: boolean;
+  /** Add a customer while receiving (customers.manage). */
+  canAddCustomers: boolean;
+  shopName: string;
+  search: CashSearch;
+  onSearch: (next: CashSearch) => void;
+}
+
+export function CashScreen({
+  canUse,
+  canClose,
+  canReceive,
+  canAddCustomers,
+  shopName,
+  search,
+  onSearch,
+}: CashScreenProps) {
+  const { t } = useTranslation();
+  // The cash book and expenses are for those who close days; everyone else sees today only.
+  const tab: CashTab = canClose ? (search.tab ?? 'today') : 'today';
+  return (
+    <>
+      <PageHeader title={t('nav.cash')} />
+      {canClose && (
+        <Tabs
+          value={tab}
+          onChange={(value) => {
+            const next = value === 'book' || value === 'expenses' ? value : undefined;
+            onSearch({ ...search, tab: next });
+          }}
+          className={classes.tabs}
+        >
+          <Tabs.List>
+            <Tabs.Tab value="today">{t('cashBook.tab_today')}</Tabs.Tab>
+            <Tabs.Tab value="book">{t('cashBook.tab_book')}</Tabs.Tab>
+            <Tabs.Tab value="expenses">{t('cashBook.tab_expenses')}</Tabs.Tab>
+          </Tabs.List>
+        </Tabs>
+      )}
+      {tab === 'today' ? (
+        <Today
+          canUse={canUse}
+          canClose={canClose}
+          canReceive={canReceive}
+          canAddCustomers={canAddCustomers}
+        />
+      ) : (
+        <AcrossDays tab={tab} shopName={shopName} search={search} onSearch={onSearch} />
+      )}
+    </>
+  );
+}
+
+/** The cash book or the expenses, for a period kept in the address (as Reports keep theirs). */
+function AcrossDays({
+  tab,
+  shopName,
+  search,
+  onSearch,
+}: {
+  tab: 'book' | 'expenses';
+  shopName: string;
+  search: CashSearch;
+  onSearch: (next: CashSearch) => void;
+}) {
+  const period = usePeriod(search);
+  const controls = (
+    <PeriodPicker
+      period={period}
+      onChange={(next) => {
+        onSearch({ ...search, ...next });
+      }}
+    />
+  );
+  return tab === 'book' ? (
+    <CashBook period={period} controls={controls} shopName={shopName} />
+  ) : (
+    <ExpensesTab period={period} controls={controls} shopName={shopName} />
+  );
+}
+
+function Today({
+  canUse,
+  canClose,
+  canReceive,
+  canAddCustomers,
+}: Pick<CashScreenProps, 'canUse' | 'canClose' | 'canReceive' | 'canAddCustomers'>) {
   const { t } = useTranslation();
   const register = useDevice((s) => s.register);
   return (
     <>
-      <PageHeader title={t('nav.cash')} />
       {!canUse ? (
         <EmptyState
           icon={IconLock}
@@ -66,7 +168,12 @@ export function CashScreen({ canUse, canClose }: { canUse: boolean; canClose: bo
           description={t('cash.notAllowedBody')}
         />
       ) : register ? (
-        <Drawer register={register} canClose={canClose} />
+        <Drawer
+          register={register}
+          canClose={canClose}
+          canReceive={canReceive}
+          canAddCustomers={canAddCustomers}
+        />
       ) : (
         <EmptyState
           icon={IconDeviceDesktop}
@@ -83,7 +190,14 @@ export function CashScreen({ canUse, canClose }: { canUse: boolean; canClose: bo
   );
 }
 
-function Drawer({ register, canClose }: { register: DeviceRegister; canClose: boolean }) {
+interface DrawerProps {
+  register: DeviceRegister;
+  canClose: boolean;
+  canReceive: boolean;
+  canAddCustomers: boolean;
+}
+
+function Drawer({ register, canClose, canReceive, canAddCustomers }: DrawerProps) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [shown, setShown] = useState<{ id: string; justClosed: boolean } | null>(null);
@@ -94,7 +208,13 @@ function Drawer({ register, canClose }: { register: DeviceRegister; canClose: bo
     () => deviceDb.cashOutbox.where('registerId').equals(register.id).sortBy('createdAt'),
     [register.id],
   );
-  const waiting = steps?.filter((s) => s.status === 'pending').length ?? 0;
+  const payments = useLiveQuery(
+    () => deviceDb.paymentOutbox.where('registerId').equals(register.id).sortBy('createdAt'),
+    [register.id],
+  );
+  const waiting =
+    (steps?.filter((s) => s.status === 'pending').length ?? 0) +
+    (payments?.filter((p) => p.status === 'pending').length ?? 0);
   const { refetch } = day;
 
   useEffect(() => {
@@ -105,12 +225,13 @@ function Drawer({ register, canClose }: { register: DeviceRegister; canClose: bo
     void refetch();
   }, [waiting, refetch]);
 
-  if (steps === undefined || (day.isPending && !cached)) {
+  if (steps === undefined || payments === undefined || (day.isPending && !cached)) {
     return <Skeleton h="20rem" radius="lg" />;
   }
   const server = day.data ? day.data.day : (cached?.day ?? null);
-  const view = dayView(server, steps);
+  const view = dayView(server, steps, payments);
   const refused = steps.filter((s) => s.status === 'refused');
+  const refusedPayments = payments.filter((p) => p.status === 'refused');
 
   return (
     <Stack gap="lg">
@@ -131,6 +252,19 @@ function Drawer({ register, canClose }: { register: DeviceRegister; canClose: bo
           </Group>
         </ErrorAlert>
       ))}
+      {refusedPayments.map((p) => (
+        <ErrorAlert key={p.clientUuid}>
+          <Group justify="space-between" gap="sm">
+            <span>
+              {t('cash.refused_payment', { amount: formatNpr(p.amountNpr) })}{' '}
+              {t(`errors.${p.refusedCode ?? 'unknown'}`, { defaultValue: t('cash.reason_other') })}
+            </span>
+            <Button variant="default" onClick={() => void dismissPayment(deviceDb, p.clientUuid)}>
+              {t('cash.dismiss')}
+            </Button>
+          </Group>
+        </ErrorAlert>
+      ))}
       {view ? (
         <OpenDay
           view={view}
@@ -139,6 +273,8 @@ function Drawer({ register, canClose }: { register: DeviceRegister; canClose: bo
           movements={server?.movements ?? []}
           staleSince={day.isError ? (cached?.at ?? null) : null}
           canClose={canClose}
+          canReceive={canReceive}
+          canAddCustomers={canAddCustomers}
           onStale={() => void refetch()}
           onClosed={(closed) => {
             remember(register.id, null);
@@ -217,6 +353,8 @@ interface OpenDayProps {
   /** The server could not be reached: its figures are from this time (ISO). */
   staleSince: string | null;
   canClose: boolean;
+  canReceive: boolean;
+  canAddCustomers: boolean;
   onStale: () => void;
   onClosed: (day: CashDay) => void;
 }
@@ -228,13 +366,18 @@ const KINDS: { kind: CashMovementKind; key: string; icon: typeof IconCashPlus }[
 ];
 
 function OpenDay(props: OpenDayProps) {
-  const { view, server, register, movements, staleSince, canClose } = props;
+  const { view, server, register, movements, staleSince, canClose, canReceive } = props;
   const { t } = useTranslation();
   const touch = useTouchMode();
   const nepaliDigits = usePreferences((s) => s.nepaliDigits);
   const npr = (amount: number) => formatNpr(amount, { nepaliDigits });
   const [moving, setMoving] = useState<CashMovementKind | null>(null);
   const [closing, setClosing] = useState(false);
+  const [receiving, setReceiving] = useState(false);
+  const names = useLiveQuery(
+    () => deviceDb.customers.bulkGet(view.payments.map((p) => p.customerId)),
+    [view.payments],
+  );
   const { online } = useNetwork();
   const billsWaiting = useSyncState((s) => s.pending);
   const s = view.summary;
@@ -242,7 +385,7 @@ function OpenDay(props: OpenDayProps) {
   const blocked =
     !online || staleSince
       ? 'closeOffline'
-      : billsWaiting > 0 || view.pending.length > 0 || !server
+      : billsWaiting > 0 || view.pending.length > 0 || view.payments.length > 0 || !server
         ? 'closeWaiting'
         : null;
   useHotkeys([
@@ -258,24 +401,50 @@ function OpenDay(props: OpenDayProps) {
         if (canClose && !blocked) setClosing(true);
       },
     ],
+    [
+      'F10',
+      () => {
+        if (canReceive) setReceiving(true);
+      },
+    ],
   ]);
 
   const rows: [string, number, '+' | '−' | ''][] = [
     [t('cash.floatRow'), s.floatNpr, ''],
     [t('cash.cashSales'), s.cashSalesNpr, '+'],
+    ...(s.creditReceivedCashNpr > 0
+      ? [[t('cash.creditReceived'), s.creditReceivedCashNpr, '+'] as [string, number, '+']]
+      : []),
     [t('cash.cashRefunds'), s.cashRefundsNpr, '−'],
     [t('cash.CASH_IN'), s.cashInNpr, '+'],
     [t('cash.CASH_OUT'), s.cashOutNpr, '−'],
     [t('cash.EXPENSE'), s.expensesNpr, '−'],
   ];
   const list = [
-    ...movements.map((m) => ({ ...m, waiting: false })),
+    ...movements.map((m) => ({
+      ...m,
+      label: t(`cash.${m.kind}`),
+      sign: m.kind === 'CASH_IN' ? '+' : '−',
+      waiting: false,
+    })),
     ...view.pending.map((p) => ({
       id: p.clientUuid,
-      kind: p.step.kind as CashMovementKind,
+      label: t(`cash.${p.step.kind as CashMovementKind}`),
+      sign: p.step.kind === 'CASH_IN' ? '+' : '−',
       amountNpr: p.step.amountNpr,
       note: p.step.note ?? '',
       occurredAt: p.step.at,
+      by: '',
+      waiting: true,
+    })),
+    // Credit paid back here, until the server has it (then it is in "Credit received" above).
+    ...view.payments.map((p, i) => ({
+      id: p.clientUuid,
+      label: p.method === 'CASH' ? t('cash.creditReceived') : t('cash.creditReceivedQr'),
+      sign: '+',
+      amountNpr: p.amountNpr,
+      note: names?.[i]?.name ?? '',
+      occurredAt: p.receivedAt,
       by: '',
       waiting: true,
     })),
@@ -320,6 +489,19 @@ function OpenDay(props: OpenDayProps) {
                   {t(`cash.${kind}`)}
                 </Button>
               ))}
+              {canReceive && (
+                <Button
+                  variant="default"
+                  size={touch ? 'lg' : 'sm'}
+                  leftSection={<IconUserDollar size={18} stroke={1.75} />}
+                  rightSection={touch ? null : <Kbd size="xs">F10</Kbd>}
+                  onClick={() => {
+                    setReceiving(true);
+                  }}
+                >
+                  {t('cash.receiveCredit')}
+                </Button>
+              )}
             </div>
           </div>
           <dl className={classes.rows}>
@@ -361,6 +543,8 @@ function OpenDay(props: OpenDayProps) {
           <MoneyText value={s.qrNpr} className={classes.kpi} c={hs('text')} />
           <Text size="sm" c={hs('text2')}>
             {t('cash.qrHelp', { taken: npr(s.qrSalesNpr), back: npr(s.qrRefundsNpr) })}
+            {s.creditReceivedQrNpr > 0 &&
+              ` ${t('cash.qrCreditHelp', { amount: npr(s.creditReceivedQrNpr) })}`}
           </Text>
           <Text size="sm" c={hs('text2')} mt="lg">
             {t('cash.bills')}
@@ -371,6 +555,11 @@ function OpenDay(props: OpenDayProps) {
           {s.lateBills > 0 && (
             <Text size="sm" c={hs('text2')}>
               {t('cash.lateBills', { count: s.lateBills })}
+            </Text>
+          )}
+          {s.creditSalesNpr > 0 && (
+            <Text size="sm" c={hs('text2')}>
+              {t('cash.creditSalesHelp', { amount: npr(s.creditSalesNpr) })}
             </Text>
           )}
         </Card>
@@ -395,13 +584,13 @@ function OpenDay(props: OpenDayProps) {
                   <Text size="sm" c={hs('text2')}>
                     <span className="hs-num">{formatTime(new Date(m.occurredAt))}</span>
                     {' · '}
-                    {t(`cash.${m.kind}`)}
+                    {m.label}
                     {m.by && ` · ${m.by}`}
                   </Text>
                 </div>
                 <Stack gap={2} align="flex-end">
                   <Text size="sm" fw={600} className="hs-num">
-                    {m.kind === 'CASH_IN' ? '+ ' : '− '}
+                    {m.sign}&nbsp;
                     {npr(m.amountNpr)}
                   </Text>
                   {m.waiting && (
@@ -429,13 +618,28 @@ function OpenDay(props: OpenDayProps) {
           }}
         />
       )}
+      {receiving && (
+        <ReceiveCreditDialog
+          registerId={register.id}
+          canAddCustomers={props.canAddCustomers}
+          onClose={() => {
+            setReceiving(false);
+          }}
+          onSave={(payment) => {
+            setReceiving(false);
+            void savePayment(deviceDb, payment).then(() => {
+              notifications.show({ message: t('cash.receivedSaved'), withCloseButton: false });
+            });
+          }}
+        />
+      )}
       {moving && (
         <MoveCashDialog
           kind={moving}
           onClose={() => {
             setMoving(null);
           }}
-          onSave={(amountNpr, note) => {
+          onSave={(amountNpr, note, whatFor) => {
             setMoving(null);
             void saveCashStep(deviceDb, {
               registerId: register.id,
@@ -443,6 +647,7 @@ function OpenDay(props: OpenDayProps) {
               dayUuid: view.dayUuid,
               amountNpr,
               note,
+              whatFor,
             });
           }}
         />

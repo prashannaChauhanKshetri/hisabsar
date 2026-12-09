@@ -27,6 +27,9 @@ export interface SaleDetail {
   totalNpr: number;
   payments: SalePayment[];
   soldBy?: string;
+  /** @nullable */
+  customerId: string | null;
+  customerName?: string;
   /** Given back for returned items */
   readonly returnedNpr: number;
   vatMode: VatMode;
@@ -34,6 +37,7 @@ export interface SaleDetail {
   subtotalNpr: number;
   discountNpr: number;
   vatNpr: number;
+  customerPhone?: string;
   lines: SaleLine[];
   /** @nullable */
   cancelledAt: string | null;
@@ -42,6 +46,8 @@ export interface SaleDetail {
   /** Given back when the bill was cancelled */
   refunds: Refund[];
   returns: SaleReturn[];
+  /** An exchange: the difference given back, when the returned items were worth more */
+  givenBack: Refund[];
   /** As the shop is now */
   readonly shop: Shop;
 }

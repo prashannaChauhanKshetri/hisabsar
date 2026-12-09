@@ -84,3 +84,57 @@ describe('exchanges', () => {
     expect(settleByExchange(800, 200, { method: 'QR_STATIC', sent: true })).toEqual(paid);
   });
 });
+
+describe('credit (2D)', () => {
+  const credit = (
+    cashNpr: number | null,
+    paidNowBy: 'cash' | 'qr' = 'cash',
+    qrConfirmed = false,
+  ) => ({
+    method: 'credit' as const,
+    cashNpr,
+    qrConfirmed,
+    paidNowBy,
+  });
+
+  it('needs a named customer', () => {
+    expect(settle(5500, credit(null))).toEqual({ ready: false, reason: 'credit_needs_customer' });
+  });
+
+  it('puts the whole bill on credit when nothing is paid now', () => {
+    expect(settle(5500, credit(null), true)).toEqual({
+      ready: true,
+      payments: [{ method: 'CREDIT', amountNpr: 5500 }],
+      changeNpr: 0,
+    });
+  });
+
+  it('splits: a part paid now in cash, the rest on credit', () => {
+    expect(settle(5500, credit(2000), true)).toEqual({
+      ready: true,
+      payments: [
+        { method: 'CASH', amountNpr: 2000, tenderedNpr: 2000 },
+        { method: 'CREDIT', amountNpr: 3500 },
+      ],
+      changeNpr: 0,
+    });
+  });
+
+  it('a part paid now by QR waits for the tick', () => {
+    expect(settle(5500, credit(2000, 'qr'), true)).toEqual({
+      ready: false,
+      reason: 'qr_unconfirmed',
+    });
+    expect(settle(5500, credit(2000, 'qr', true), true)).toMatchObject({
+      ready: true,
+      payments: [
+        { method: 'QR_STATIC', amountNpr: 2000 },
+        { method: 'CREDIT', amountNpr: 3500 },
+      ],
+    });
+  });
+
+  it('paying it all now is not credit', () => {
+    expect(settle(5500, credit(5500), true)).toEqual({ ready: false, reason: 'credit_invalid' });
+  });
+});

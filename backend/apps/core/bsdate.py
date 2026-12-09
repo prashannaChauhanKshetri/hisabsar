@@ -55,3 +55,41 @@ def fiscal_year_of(instant: datetime) -> FiscalYear:
     start = bs.year if bs.month >= SHRAWAN else bs.year - 1
     end = start + 1
     return FiscalYear(start, f"{start}/{end % 100:02d}", f"{start % 100:02d}{end % 100:02d}")
+
+
+# Names as the app shows them (frontend src/lib/calendar.ts), for files made on the server.
+BS_MONTHS = {
+    "en": (
+        "Baisakh", "Jestha", "Ashadh", "Shrawan", "Bhadra", "Ashwin",
+        "Kartik", "Mangsir", "Poush", "Magh", "Falgun", "Chaitra",
+    ),
+    "ne": (
+        "बैशाख", "जेठ", "असार", "साउन", "भदौ", "असोज",
+        "कात्तिक", "मंसिर", "पुस", "माघ", "फागुन", "चैत",
+    ),
+}  # fmt: skip
+AD_MONTHS = {
+    "en": ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"),
+    "ne": (
+        "जनवरी", "फेब्रुअरी", "मार्च", "अप्रिल", "मे", "जुन",
+        "जुलाई", "अगस्ट", "सेप्टेम्बर", "अक्टोबर", "नोभेम्बर", "डिसेम्बर",
+    ),
+}  # fmt: skip
+
+
+def day_label(day: date, calendar: str, language: str) -> str:
+    """`2083 Mangsir 15`, `1 Dec 2026`: as the app shows a day (AD is day first in English)."""
+    if calendar == "bs":
+        bs = to_bs(day)
+        return f"{bs.year} {BS_MONTHS[language][bs.month - 1]} {bs.day}"
+    name = AD_MONTHS[language][day.month - 1]
+    return f"{day.day} {name} {day.year}" if language == "en" else f"{day.year} {name} {day.day}"
+
+
+def month_label(day: date, calendar: str, language: str) -> str:
+    """The month `day` is in: `2083 Mangsir`, `Dec 2026`."""
+    if calendar == "bs":
+        bs = to_bs(day)
+        return f"{bs.year} {BS_MONTHS[language][bs.month - 1]}"
+    name = AD_MONTHS[language][day.month - 1]
+    return f"{name} {day.year}" if language == "en" else f"{day.year} {name}"

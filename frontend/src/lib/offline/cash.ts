@@ -6,6 +6,7 @@ import type {
   CashPushResponse,
   CashStepInRequest,
   CashStepKind,
+  WhatForEnum,
 } from '@/api/model';
 
 import type { DeviceDb, OutboxCashStep } from './db';
@@ -23,6 +24,8 @@ export interface NewCashStep {
   dayUuid?: string;
   amountNpr: number;
   note?: string;
+  /** What an expense was for (2F); empty: not grouped. */
+  whatFor?: WhatForEnum | '';
   at?: Date;
 }
 
@@ -36,6 +39,7 @@ export async function saveCashStep(db: DeviceDb, input: NewCashStep): Promise<Ou
     dayUuid: input.dayUuid ?? clientUuid,
     amountNpr: input.amountNpr,
     note: input.note?.trim() ?? '',
+    whatFor: input.whatFor ?? '',
     at: at.toISOString(),
   };
   const row: OutboxCashStep = {

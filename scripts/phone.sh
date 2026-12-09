@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# `make phone`: try the app on a real phone on the same Wi-Fi. Starts everything (Docker, database,
+# `make phone`: try the app on phones and other laptops on the same Wi-Fi. Starts everything (Docker, database,
 # API, app over HTTPS, which browsers require for the camera) and stops it all on Ctrl+C.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -28,12 +28,16 @@ fi
 echo "Starting the database…"
 make db-up migrate seed >/dev/null
 
-# A certificate made on this computer for this address; the phone warns about it once.
-cert=".certs/$ip"
+# The shop's own address: femina.192-168-1-32.sslip.io points at this computer (sslip.io is a public
+# name service; the name only says which IP to use). The bare IP works too and opens Femina.
+name="${ip//./-}.sslip.io"
+
+# A certificate made on this computer for these addresses; each device warns about it once.
+cert=".certs/$name"
 if [ ! -f "$cert.pem" ]; then
   mkdir -p .certs
   openssl req -x509 -newkey rsa:2048 -nodes -days 365 -subj "/CN=Hisabsar on $ip" \
-    -addext "subjectAltName=IP:$ip" -addext "extendedKeyUsage=serverAuth" \
+    -addext "subjectAltName=IP:$ip,DNS:*.$name,DNS:$name" -addext "extendedKeyUsage=serverAuth" \
     -keyout "$cert.key" -out "$cert.pem" 2>/dev/null
 fi
 
@@ -51,8 +55,12 @@ done
 
 cat <<MSG
 
-  On the phone (same Wi-Fi), open:   https://$ip:5174
-  The browser warns once: choose Advanced, then Proceed (iPhone: Show Details, then visit).
+  On any phone, tablet or laptop on this Wi-Fi, open:
+
+      https://femina.$name:5174
+
+  (If that name does not open, the router blocks it: use https://$ip:5174, also Femina.)
+  The browser warns once: choose Advanced, then Proceed (iPhone, Safari: Show Details, then visit).
   Log in:  owner@femina.test  /  femina-demo-2083
 
   Anyone on this Wi-Fi can open it while it runs. Press Ctrl+C to stop everything.

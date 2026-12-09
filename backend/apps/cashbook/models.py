@@ -15,6 +15,18 @@ from apps.tenancy.models import Register, TenantModel
 NOTES_NPR = (1000, 500, 100, 50, 20, 10, 5)
 
 
+class WhatFor(models.TextChoices):
+    """What an expense was for (2F, Q18). Optional: empty is "Not grouped", like older ones."""
+
+    RENT = "RENT"
+    ELECTRICITY = "ELECTRICITY"
+    STAFF = "STAFF"
+    TRANSPORT = "TRANSPORT"
+    TEA = "TEA", "Tea and snacks"
+    SUPPLIES = "SUPPLIES", "Shop supplies"  # bags, tags, thread
+    OTHER = "OTHER"
+
+
 class CashSession(TenantModel):
     """One day at one counter, from opening (with the float) to closing (1E.2).
 
@@ -104,7 +116,7 @@ class CashMovement(TenantModel):
     class Kind(models.TextChoices):
         CASH_IN = "CASH_IN"
         CASH_OUT = "CASH_OUT"
-        EXPENSE = "EXPENSE"  # paid from the drawer; a note, no groups (C3)
+        EXPENSE = "EXPENSE"  # paid from the drawer; grouped by what_for since 2F (Q18)
 
     session = models.ForeignKey(CashSession, on_delete=models.PROTECT, related_name="movements")
     client_uuid = models.UUIDField(help_text="Made by the device; the idempotency key")
@@ -112,6 +124,13 @@ class CashMovement(TenantModel):
     amount_npr = models.BigIntegerField()
     note = models.CharField(max_length=200)
     occurred_at = models.DateTimeField(help_text="On the device's clock")
+    what_for = models.CharField(
+        max_length=12,
+        choices=WhatFor.choices,
+        blank=True,
+        db_default="",
+        help_text="Expenses only; empty when not grouped",
+    )
 
     class Meta:
         constraints: ClassVar = [
@@ -119,7 +138,52 @@ class CashMovement(TenantModel):
                 fields=["tenant", "client_uuid"], name="cash_movement_client_uuid"
             ),
             models.CheckConstraint(condition=Q(amount_npr__gt=0), name="cash_movement_positive"),
+            models.CheckConstraint(
+                condition=Q(kind="EXPENSE") | Q(what_for=""),
+                name="cash_movement_what_for_expense",
+            ),
         ]
 
     def __str__(self) -> str:
         return f"{self.kind} {self.amount_npr}"
+
+
+class Expense(TenantModel):
+    """An expense paid outside the drawer: rent by bank, a bill paid by QR or from the owner's
+    pocket (2F, Q20). It never changes Day close. One paid from the drawer is a CashMovement.
+
+    A wrong one is reversed with a reason, never edited or deleted (Q21): it stays listed and its
+    amount no longer counts.
+    """
+
+    class PaidFrom(models.TextChoices):
+        BANK = "BANK"
+        QR = "QR"  # the owner's wallet or the shop's QR account
+        OWNER = "OWNER"  # the owner's pocket
+
+    client_uuid = models.UUIDField(help_text="Made by the device; the idempotency key")
+    spent_on = models.DateField(help_text="The Nepal day it was paid")
+    amount_npr = models.BigIntegerField()
+    paid_from = models.CharField(max_length=5, choices=PaidFrom.choices)
+    what_for = models.CharField(max_length=12, choices=WhatFor.choices, blank=True)
+    note = models.CharField(max_length=200, blank=True)
+    reversed_at = models.DateTimeField(null=True, blank=True)
+    reversed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    reverse_reason = models.CharField(max_length=200, blank=True)
+
+    class Meta:
+        constraints: ClassVar = [
+            models.UniqueConstraint(fields=["tenant", "client_uuid"], name="expense_client_uuid"),
+            models.CheckConstraint(condition=Q(amount_npr__gt=0), name="expense_positive"),
+            models.CheckConstraint(
+                condition=Q(reversed_at__isnull=True)
+                | Q(reversed_by__isnull=False) & ~Q(reverse_reason=""),
+                name="expense_reversed_with_reason",
+            ),
+        ]
+        indexes: ClassVar = [models.Index(fields=["tenant", "spent_on"])]
+
+    def __str__(self) -> str:
+        return f"{self.paid_from} {self.amount_npr}"

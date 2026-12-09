@@ -1,7 +1,7 @@
 # Entity–relationship diagrams
 
 ## What it shows
-Every table, its key fields, and how tables relate. Diagrams 1 and 1b are **built** (they
+Every table, its key fields, and how tables relate. Diagrams 1 to 1f are **built** (they
 match the Django models in `backend/apps`). Diagram 2 is the **planned** full schema from plan §7.2.
 
 ## Why it matters
@@ -63,6 +63,7 @@ erDiagram
         string full_name
         bool is_active
         bool is_platform_admin
+        int session_generation "raised by log out all devices (3A)"
     }
     ROLE {
         uuid id PK
@@ -95,7 +96,7 @@ and a shop has several people, each with one role per shop.
 Not shown: Django's `session` table and django-axes' login-attempt tables (both global, no
 `tenant_id`).
 
-## 1b. Built (Phase 1A: catalog and stock)
+## 1b. Built (Phase 1A: catalog and stock; 2B: corrections and counts)
 
 ```mermaid
 erDiagram
@@ -113,6 +114,16 @@ erDiagram
     OUTLET ||--o{ STOCK_LEVEL : "holds"
     OUTLET ||--o{ STOCK_MOVEMENT : "where it happened"
     USER |o--o{ PRICE_CHANGE : "changed by (0..1–N)"
+    TENANT ||--o{ IMPORT_BATCH : "product files imported (1G)"
+    IMPORT_BATCH |o--o{ STOCK_MOVEMENT : "source of its OPENING movements"
+    USER ||--o{ IMPORT_BATCH : "imported by (created_by)"
+    VARIANT ||--o{ STOCK_ADJUSTMENT : "corrected by hand (0–N)"
+    STOCK_ADJUSTMENT ||--|| STOCK_MOVEMENT : "one ADJUSTMENT movement (source)"
+    STOCK_COUNT ||--|{ STOCK_COUNT_LINE : "items counted (1–N)"
+    VARIANT ||--o{ STOCK_COUNT_LINE : "counted (0–N, once per count)"
+    STOCK_COUNT ||--o{ STOCK_MOVEMENT : "COUNT_CORRECTION for each item that differed (0–N)"
+    USER ||--o{ STOCK_ADJUSTMENT : "made by (created_by)"
+    USER ||--o{ STOCK_COUNT : "posted by (created_by)"
 
     CATEGORY {
         uuid id PK
@@ -166,7 +177,21 @@ erDiagram
         int qty_delta "+ in, - out, never 0"
         string kind "OPENING | SALE | RETURN | ..."
         string reason "required for ADJUSTMENT"
+        string source_type "e.g. catalog.importbatch, sales.sale"
+        string source_id
         timestamptz occurred_at
+    }
+    IMPORT_BATCH {
+        uuid id PK
+        uuid tenant_id FK "RLS, append-only"
+        uuid client_uuid UK "idempotency key, unique per tenant"
+        string file_name
+        string sha256 "of the file"
+        int rows
+        int products "new products"
+        int variants "new sizes and colours"
+        int stock_units "opening stock, in pieces"
+        uuid created_by FK
     }
     STOCK_LEVEL {
         uuid id PK
@@ -189,7 +214,38 @@ erDiagram
         uuid tenant_id FK "RLS, one row per shop"
         bigint last_value "locked while taking barcodes"
     }
+    STOCK_ADJUSTMENT {
+        uuid id PK
+        uuid tenant_id FK "RLS, append-only"
+        uuid client_uuid UK "idempotency key, unique per tenant"
+        uuid variant_id FK
+        int qty_delta "never 0; DAMAGED and LOST < 0, FOUND > 0"
+        string reason "DAMAGED | LOST | FOUND | OTHER"
+        string note "required for OTHER"
+        uuid created_by FK
+    }
+    STOCK_COUNT {
+        uuid id PK
+        uuid tenant_id FK "RLS, append-only"
+        uuid client_uuid UK "idempotency key, unique per tenant"
+        string note "e.g. Front shelf"
+        uuid created_by FK
+        timestamptz created_at "posted at"
+    }
+    STOCK_COUNT_LINE {
+        uuid id PK
+        uuid tenant_id FK "RLS, append-only"
+        uuid count_id FK "unique with variant_id"
+        uuid variant_id FK
+        int expected_qty "the books when posted"
+        int counted_qty ">= 0"
+    }
 ```
+
+**Corrections and counts (2B)** never change a stock movement: they add new ones. An adjustment
+writes one `ADJUSTMENT` movement; a count writes one `COUNT_CORRECTION` per item whose count
+differed from the books (counted − expected), and keeps every line, so a count that matched is still
+on record. The app's database role may not `UPDATE` or `DELETE` these three tables.
 
 **Why sizes and colours are text on the variant:** a bill must show what was sold even if the shop
 later renames an option. `OPTION_VALUE` only lists choices and their order.
@@ -260,7 +316,7 @@ erDiagram
         uuid id PK
         uuid tenant_id FK "RLS, append-only"
         uuid sale_id FK
-        string method "CASH | QR_STATIC | EXCHANGE; unique with sale_id"
+        string method "CASH | QR_STATIC | EXCHANGE | CREDIT; unique with sale_id"
         bigint amount_npr
         bigint tendered_npr "cash handed over"
         bigint change_npr
@@ -289,7 +345,7 @@ erDiagram
         uuid tenant_id FK "RLS, append-only"
         uuid sale_id FK
         uuid sale_return_id FK "empty: the bill was cancelled"
-        string method "CASH | QR_STATIC | EXCHANGE; unique with sale_id"
+        string method "CASH | QR_STATIC | EXCHANGE | CREDIT; unique with sale_id"
         bigint amount_npr
         timestamptz created_at "the day the money went back"
     }
@@ -364,6 +420,199 @@ saved, and closing holds it alone, so each is wholly before the close or wholly 
 **Expected cash** = float + CASH payments − CASH refunds + cash in − cash out − expenses. Exchange payments
 and refunds are not money and are left out (ADR 0015).
 
+## 1e. Built (Phase 2C: suppliers and purchases)
+
+```mermaid
+erDiagram
+    TENANT ||--o{ SUPPLIER : "buys from (0–N)"
+    SUPPLIER ||--o{ PURCHASE : "bills (0–N)"
+    OUTLET ||--o{ PURCHASE : "received at"
+    PURCHASE ||--|{ PURCHASE_LINE : "lines (1–500)"
+    VARIANT ||--o{ PURCHASE_LINE : "bought (once per purchase)"
+    SUPPLIER ||--o{ SUPPLIER_PAYMENT : "paid (0–N)"
+    PURCHASE |o--o{ SUPPLIER_PAYMENT : "paid with the bill"
+    SUPPLIER ||--o{ SUPPLIER_LEDGER_ENTRY : "statement (append-only)"
+    PURCHASE |o--o{ SUPPLIER_LEDGER_ENTRY : "PURCHASE, PURCHASE_CANCELLED"
+    SUPPLIER_PAYMENT |o--o{ SUPPLIER_LEDGER_ENTRY : "PAYMENT, PAYMENT_REVERSED"
+    PURCHASE ||--o{ STOCK_MOVEMENT : "source of PURCHASE and CANCEL_REVERSAL (one per line)"
+
+    SUPPLIER {
+        uuid id PK
+        uuid tenant_id FK "RLS; never deleted"
+        string name UK "unique per shop, case ignored"
+        string phone
+        string address
+        string pan_no "nine digits, or empty"
+        bool is_active "inactive: no new purchases"
+        bigint balance_npr "what the shop owes; below 0 = owes the shop"
+    }
+    PURCHASE {
+        uuid id PK
+        uuid tenant_id FK "RLS; only status and cancel fields can change"
+        uuid client_uuid UK "made by the device; idempotency key"
+        uuid outlet_id FK
+        uuid supplier_id FK
+        string ref_no "supplier's bill number; unique per supplier while POSTED"
+        date billed_on
+        bool with_vat
+        int vat_rate_bp "1300 = 13 %; 0 without VAT"
+        bool vat_in_cost "the shop setting when entered (Q5)"
+        bigint subtotal_npr "before VAT"
+        bigint vat_npr "sum of per-line VAT"
+        bigint total_npr "= subtotal + VAT (check)"
+        bigint paid_npr "0 to total (check)"
+        string note
+        string status "POSTED | CANCELLED"
+        timestamptz cancelled_at
+        uuid cancelled_by_id FK
+        string cancel_reason "required to cancel"
+    }
+    PURCHASE_LINE {
+        uuid id PK
+        uuid tenant_id FK "RLS, append-only"
+        uuid purchase_id FK
+        uuid variant_id FK "unique with purchase"
+        int qty "1 to 10,000"
+        bigint unit_cost_npr "before VAT"
+        bigint line_total_npr "qty x unit cost"
+        bigint vat_npr "half up per line"
+        bigint cost_set_npr "the cost it gave the item"
+        bigint cost_before_npr "nullable; restored on cancel"
+    }
+    SUPPLIER_PAYMENT {
+        uuid id PK
+        uuid tenant_id FK "RLS; only reverse fields can change"
+        uuid client_uuid UK "idempotency key"
+        uuid supplier_id FK
+        uuid purchase_id FK "nullable: paid with that bill"
+        bigint amount_npr "more than 0"
+        string method "CASH | BANK | QR"
+        date paid_on
+        string note "e.g. cheque number"
+        timestamptz reversed_at
+        uuid reversed_by_id FK
+        string reverse_reason
+    }
+    SUPPLIER_LEDGER_ENTRY {
+        uuid id PK
+        uuid tenant_id FK "RLS, append-only"
+        uuid supplier_id FK
+        string kind "PURCHASE | PAYMENT | PURCHASE_CANCELLED | PAYMENT_REVERSED"
+        bigint amount_npr "+ owed more, - owed less; never 0"
+        bigint balance_after_npr "the supplier's balance after this entry"
+        uuid purchase_id FK "nullable"
+        uuid payment_id FK "nullable"
+    }
+```
+
+**The balance is kept twice on purpose.** `supplier.balance_npr` is what the lists show without adding
+up the ledger; each ledger entry keeps `balance_after_npr`, so the statement reads like a bank
+passbook. Both change in one transaction with the supplier row locked, so they cannot disagree.
+
+**Supplier payments never touch the drawer** (Q9). If the notes came from the drawer, the owner
+records a cash out on Cash, as for any other money taken out.
+
+## 1f. Built (Phase 2D: customers and credit)
+
+```mermaid
+erDiagram
+    TENANT ||--o{ CUSTOMER : "sells to (0–N)"
+    CUSTOMER |o--o{ SALE : "named on (0–N); a CREDIT payment needs one"
+    CUSTOMER ||--o{ CUSTOMER_ALIAS : "other ids from counters (0–N)"
+    CUSTOMER ||--o{ CUSTOMER_PAYMENT : "pays back (0–N)"
+    REGISTER |o--o{ CUSTOMER_PAYMENT : "received at (required for cash)"
+    CUSTOMER ||--o{ CUSTOMER_LEDGER_ENTRY : "statement (append-only)"
+    SALE |o--o{ CUSTOMER_LEDGER_ENTRY : "CREDIT, BILL_CANCELLED"
+    SALE_RETURN |o--o{ CUSTOMER_LEDGER_ENTRY : "RETURN"
+    CUSTOMER_PAYMENT |o--o{ CUSTOMER_LEDGER_ENTRY : "PAYMENT, PAYMENT_REVERSED"
+
+    CUSTOMER {
+        uuid id PK "may be chosen by the counter, offline"
+        uuid tenant_id FK "RLS; never deleted"
+        string name
+        string phone UK "digits only, unique per shop"
+        string address
+        string note
+        bool is_active
+        bigint balance_npr "what they owe; below 0 = paid ahead"
+        timestamptz updated_at "so the counter pulls the new balance"
+    }
+    CUSTOMER_ALIAS {
+        uuid id PK "the id a second counter made for the same phone"
+        uuid tenant_id FK "RLS"
+        uuid customer_id FK "the customer it stands for"
+    }
+    CUSTOMER_PAYMENT {
+        uuid id PK
+        uuid tenant_id FK "RLS; only reverse fields can change"
+        uuid client_uuid UK "made by the device; idempotency key"
+        uuid customer_id FK
+        bigint amount_npr "more than 0; never more than owed"
+        string method "CASH | QR | BANK"
+        uuid register_id FK "nullable; required for CASH (check)"
+        timestamptz received_at "on the device's clock"
+        string note
+        timestamptz reversed_at
+        uuid reversed_by_id FK
+        string reverse_reason
+    }
+    CUSTOMER_LEDGER_ENTRY {
+        uuid id PK
+        uuid tenant_id FK "RLS, append-only"
+        uuid customer_id FK
+        string kind "CREDIT | RETURN | BILL_CANCELLED | PAYMENT | PAYMENT_REVERSED"
+        bigint amount_npr "+ owes more, - owes less; never 0 (check)"
+        bigint balance_after_npr "the customer's balance after this entry"
+        uuid sale_id FK "nullable"
+        uuid sale_return_id FK "nullable"
+        uuid payment_id FK "nullable"
+    }
+```
+
+**Credit is a payment on the bill.** A bill's payments still add up to its total; the `CREDIT` part
+is what the customer owes for it, and the same amount goes on their statement. **Overdue** is not
+stored: it is what they owe less the credit of the last *N* days (the shop's setting), worked out
+when read.
+
+**Cash paid back goes into a drawer** (Q8): it names the counter, and that counter's Day close shows
+it as *Credit received*. QR goes into the day's QR check; bank into neither.
+
+## 1g. Built (Phase 2F: cash book and expenses)
+
+```mermaid
+erDiagram
+    TENANT ||--o{ EXPENSE : "paid outside the drawer (0–N)"
+    USER ||--o{ EXPENSE : "entered by (created_by)"
+    USER |o--o{ EXPENSE : "reversed by"
+    CASH_SESSION ||--o{ CASH_MOVEMENT : "an EXPENSE from the drawer"
+
+    EXPENSE {
+        uuid id PK
+        uuid tenant_id FK "RLS; only reverse fields can change"
+        uuid client_uuid UK "made by the device; idempotency key"
+        date spent_on "Nepal day it was paid; not after today"
+        bigint amount_npr "more than 0"
+        string paid_from "BANK | QR | OWNER"
+        string what_for "RENT | ELECTRICITY | STAFF | TRANSPORT | TEA | SUPPLIES | OTHER, or empty"
+        string note
+        timestamptz reversed_at "nullable"
+        uuid reversed_by_id FK "nullable; set with a reason (check)"
+        string reverse_reason
+    }
+    CASH_MOVEMENT {
+        string what_for "new: EXPENSE only (check); empty = not grouped"
+    }
+```
+
+**Two kinds of expense, one list.** One paid from a drawer is a `CASH_MOVEMENT` of kind `EXPENSE`
+and counts at that day's close; one paid by bank, QR or from the owner's pocket is an `EXPENSE` and
+never touches a drawer (Q20). The Expenses tab and its Excel file list both.
+
+**The cash book has no table of its own.** Each row is a `CASH_SESSION` with its figures summed from
+payments, refunds, credit received and cash movements over the day's window, as Day close sums them.
+*Left the drawer at close* is the count less the opening float of the counter's next day, found as
+the day whose `counts_from` is this day's `closed_at` (Q19).
+
 ## 2. Planned full schema (plan §7.2; key fields only)
 
 ```mermaid
@@ -396,7 +645,7 @@ erDiagram
     PURCHASE ||--|{ PURCHASE_LINE : lines
     VARIANT ||--o{ PURCHASE_LINE : bought
 
-    CUSTOMER ||--o{ PARTY_LEDGER_ENTRY : "udhaaro ledger"
+    CUSTOMER ||--o{ PARTY_LEDGER_ENTRY : "credit ledger"
     SUPPLIER ||--o{ PARTY_LEDGER_ENTRY : "payables ledger"
 
     REGISTER ||--o{ CASH_SESSION : shifts

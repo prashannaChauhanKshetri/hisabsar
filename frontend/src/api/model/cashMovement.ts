@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { CashMovementKind } from './cashMovementKind';
+import type { CashMovementWhatFor } from './cashMovementWhatFor';
 
 export interface CashMovement {
   id: string;
@@ -14,5 +15,6 @@ export interface CashMovement {
   amountNpr: number;
   note: string;
   occurredAt: string;
+  whatFor: typeof CashMovementWhatFor[keyof typeof CashMovementWhatFor];
   by?: string;
 }

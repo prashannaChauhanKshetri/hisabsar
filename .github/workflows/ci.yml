@@ -42,6 +42,12 @@ jobs:
       - name: Install (lock file must be up to date)
         run: pnpm install --frozen-lockfile
 
+      - name: Known vulnerabilities in dependencies
+        # Any in what ships to the browser fails; in the build and test tools, high and critical.
+        run: |
+          pnpm audit --prod
+          pnpm audit --audit-level high
+
       - name: Lint and formatting
         run: |
           pnpm lint

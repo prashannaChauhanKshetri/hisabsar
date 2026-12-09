@@ -13,6 +13,7 @@ from uuid import UUID
 from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
 from django.db import IntegrityError, transaction
+from django.db.models import Sum
 from django.utils import timezone
 from uuid_utils.compat import uuid7
 
@@ -26,6 +27,8 @@ from apps.core.locks import hold_drawer
 from apps.core.problems import ProblemError
 from apps.inventory.models import StockMovement
 from apps.inventory.services import MovementLine, record_movements
+from apps.parties.models import CustomerLedgerEntry
+from apps.parties.services import find_customer, locked_customer, post_to_ledger
 from apps.tenancy.models import Register, Tenant
 
 from .models import (
@@ -58,6 +61,10 @@ RefusalCode = Literal[
     "payments_mismatch",
     "exchange_invalid",
     "exchange_bill_changed",
+    "unknown_customer",
+    "credit_needs_customer",
+    "credit_not_allowed",
+    "exchange_credit_bill",
 ]
 REFUSAL_CODES: tuple[RefusalCode, ...] = (
     "bill_number_invalid",
@@ -68,6 +75,10 @@ REFUSAL_CODES: tuple[RefusalCode, ...] = (
     "payments_mismatch",
     "exchange_invalid",
     "exchange_bill_changed",
+    "unknown_customer",
+    "credit_needs_customer",
+    "credit_not_allowed",
+    "exchange_credit_bill",
 )
 
 
@@ -119,6 +130,7 @@ class SaleIn:
     payments: list[PaymentIn]
     totals: TotalsIn
     exchange: "ExchangeIn | None" = None
+    customer_id: UUID | None = None  # required for a CREDIT payment (2D)
 
 
 @dataclass(frozen=True)
@@ -152,10 +164,12 @@ def push_sales(
     register: Register,
     sales: list[SaleIn],
     may_return: bool = False,
+    may_give_credit: bool = False,
 ) -> list[PushResult]:
     """Record each bill in its own savepoint: one refused bill does not block the others.
 
     `may_return`: the user may take items back, so their bills may be exchanges.
+    `may_give_credit`: the user may leave part of a bill on credit (2D).
     """
     highest_seq = max((data.seq for data in sales), default=0)
     return [
@@ -166,6 +180,7 @@ def push_sales(
             data=data,
             highest_seq=highest_seq,
             may_return=may_return,
+            may_give_credit=may_give_credit,
         )
         for data in sales
     ]
@@ -184,11 +199,14 @@ def _push_one(
     data: SaleIn,
     highest_seq: int,
     may_return: bool,
+    may_give_credit: bool,
 ) -> PushResult:
     found = _existing(tenant, data.client_uuid)
     if found is not None:
         return PushResult(data.client_uuid, "duplicate", found)
     try:
+        if not may_give_credit and any(p.method == Payment.Method.CREDIT for p in data.payments):
+            raise SaleRefused("credit_not_allowed", "Not allowed to give credit")
         with transaction.atomic():
             sale = record_sale(
                 tenant=tenant, user=user, register=register, data=data, highest_seq=highest_seq
@@ -288,6 +306,12 @@ def record_sale(
 
     bill = _compute(data)
     payments = _check_payments(data.payments, bill.total_npr, exchange=data.exchange is not None)
+    customer = find_customer(tenant, data.customer_id) if data.customer_id else None
+    if data.customer_id and customer is None:
+        raise SaleRefused("unknown_customer", "The bill's customer is not in this shop")
+    credit = sum(p.amount_npr for p in payments if p.method == Payment.Method.CREDIT)
+    if credit and customer is None:
+        raise SaleRefused("credit_needs_customer", "Credit is given to a named customer")
 
     BillSequence.objects.bulk_create(
         [BillSequence(tenant=tenant, register=register, fiscal_year_bs=fiscal_year.code)],
@@ -325,6 +349,7 @@ def record_sale(
         vat_npr=bill.vat_npr,
         total_npr=bill.total_npr,
         billed_at=data.billed_at,
+        customer=customer,
     )
     SaleLine.objects.bulk_create(
         SaleLine(
@@ -372,6 +397,16 @@ def record_sale(
 
     sequence.last_seq = max(sequence.last_seq, seq)
     sequence.save(update_fields=["last_seq", "updated_at"])
+    if credit and customer is not None:
+        # No limit to check (Q10): credit never stops a bill.
+        post_to_ledger(
+            tenant=tenant,
+            user=user,
+            customer=locked_customer(tenant, customer.pk),
+            kind=CustomerLedgerEntry.Kind.CREDIT,
+            amount_npr=credit,
+            sale=sale,
+        )
     return sale
 
 
@@ -420,15 +455,28 @@ def cancel_sale(
 
     payments = Payment.objects.for_tenant(tenant).filter(sale=sale)
     amounts = {p.method: p.amount_npr for p in payments}
+    credit = amounts.get(Payment.Method.CREDIT, 0)
     if Payment.Method.EXCHANGE in amounts:
         # The returned items were worth that money: the whole bill goes back as money (R5).
         refund_method = refund_method or Payment.Method.CASH
     if refund_method and amounts:
-        amounts = {refund_method: sale.total_npr}
+        # What was left on credit comes off what they owe; only what was paid goes back as money.
+        amounts = {Payment.Method.CREDIT: credit, refund_method: sale.total_npr - credit}
     Refund.objects.bulk_create(
         Refund(tenant=tenant, created_by=user, sale=sale, method=method, amount_npr=amount)
         for method, amount in amounts.items()
+        if amount > 0
     )
+    if credit and sale.customer_id is not None:
+        # If they had paid it already, they are now paid ahead (2D §6.4).
+        post_to_ledger(
+            tenant=tenant,
+            user=user,
+            customer=locked_customer(tenant, sale.customer_id),
+            kind=CustomerLedgerEntry.Kind.BILL_CANCELLED,
+            amount_npr=-credit,
+            sale=sale,
+        )
     audit(
         tenant=tenant,
         actor=user,
@@ -468,16 +516,54 @@ def return_items(
         return sale
     hold_drawer(sale.register_id)  # the refund belongs wholly to one day
     returned = _take_back(tenant=tenant, user=user, sale=sale, client_uuid=client_uuid, lines=lines)
-    if returned.total_npr:
-        Refund.objects.create(
+    off_credit = _take_off_credit(tenant=tenant, user=user, sale=sale, returned=returned)
+    refunds = {Payment.Method.CREDIT: off_credit, refund_method: returned.total_npr - off_credit}
+    Refund.objects.bulk_create(
+        Refund(
             tenant=tenant,
             created_by=user,
             sale=sale,
             sale_return=returned,
-            method=refund_method,
-            amount_npr=returned.total_npr,
+            method=method,
+            amount_npr=amount,
         )
+        for method, amount in refunds.items()
+        if amount > 0
+    )
     return sale
+
+
+def _take_off_credit(*, tenant: Tenant, user: User, sale: Sale, returned: SaleReturn) -> int:
+    """Q12: items back from a bill left on credit come off what the customer owes first, up to the
+    bill's credit not already taken off, and never below 0. Returns how much came off."""
+    if sale.customer_id is None:
+        return 0
+    given = (
+        Payment.objects.for_tenant(tenant)
+        .filter(sale=sale, method=Payment.Method.CREDIT)
+        .aggregate(total=Sum("amount_npr"))["total"]
+        or 0
+    )
+    if not given:
+        return 0
+    taken = (
+        Refund.objects.for_tenant(tenant)
+        .filter(sale=sale, method=Payment.Method.CREDIT)
+        .aggregate(total=Sum("amount_npr"))["total"]
+        or 0
+    )
+    customer = locked_customer(tenant, sale.customer_id)
+    off = max(0, min(returned.total_npr, given - taken, customer.balance_npr))
+    post_to_ledger(
+        tenant=tenant,
+        user=user,
+        customer=customer,
+        kind=CustomerLedgerEntry.Kind.RETURN,
+        amount_npr=-off,
+        sale=sale,
+        sale_return=returned,
+    )
+    return off
 
 
 def _take_back(
@@ -589,6 +675,9 @@ def _exchange(
     )
     if old is None:
         raise SaleRefused("exchange_invalid", "The bill the items came from is not in this shop")
+    if Payment.objects.for_tenant(tenant).filter(sale=old, method=Payment.Method.CREDIT).exists():
+        # Q12 would take the items off what is owed, not pay the new bill with them.
+        raise SaleRefused("exchange_credit_bill", "Return the items, then sell the new ones")
     if old.register_id != new_sale.register_id:
         hold_drawer(old.register_id)  # the difference given back counts on the old bill's counter
     try:
@@ -629,7 +718,16 @@ def _exchange(
 # Tenant columns and `Tenant.settings` keys the owner may change. Everything else (slug, status)
 # belongs to the platform.
 SHOP_FIELDS = frozenset({"name", "legal_name", "pan_vat_no", "phone", "address"})
-BILL_SETTINGS = frozenset({"vat_mode", "vat_rate_bp", "bill_prefix", "bill_footer"})
+BILL_SETTINGS = frozenset(
+    {
+        "vat_mode",
+        "vat_rate_bp",
+        "bill_prefix",
+        "bill_footer",
+        "purchase_vat_in_cost",
+        "credit_overdue_days",
+    }
+)
 
 
 @transaction.atomic

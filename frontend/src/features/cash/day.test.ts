@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { CashDay } from '@/api/model';
-import type { OutboxCashStep } from '@/lib/offline/db';
+import type { OutboxCashStep, OutboxPayment } from '@/lib/offline/db';
 
 import { dayView } from './day';
 
@@ -42,6 +42,9 @@ const SERVER: CashDay = {
     cashInNpr: 0,
     cashOutNpr: 0,
     expensesNpr: 0,
+    creditSalesNpr: 0,
+    creditReceivedCashNpr: 0,
+    creditReceivedQrNpr: 0,
     expectedCashNpr: 4450,
     qrNpr: 0,
     bills: 1,
@@ -69,5 +72,56 @@ describe('the day on this device', () => {
     ]);
     expect(day?.summary).toMatchObject({ cashInNpr: 1000, cashOutNpr: 300, expectedCashNpr: 5150 });
     expect(day?.pending).toHaveLength(2);
+  });
+
+  it('does not count a step twice once the server has it, while the device still lists it', () => {
+    const sent = step('CASH_IN', 500);
+    const server: CashDay = {
+      ...SERVER,
+      summary: { ...SERVER.summary, cashInNpr: 500, expectedCashNpr: 4950 },
+      movements: [
+        {
+          id: 'm1',
+          clientUuid: sent.clientUuid,
+          kind: 'CASH_IN',
+          amountNpr: 500,
+          note: 'x',
+          occurredAt: sent.step.at,
+          whatFor: '',
+          by: 'Sunita Thapa',
+        },
+      ],
+    };
+    const day = dayView(server, [sent]);
+    expect(day?.pending).toEqual([]);
+    expect(day?.summary).toMatchObject({ cashInNpr: 500, expectedCashNpr: 4950 });
+  });
+
+  it('counts credit paid back here and not sent yet: cash in the drawer, QR in the check', () => {
+    const payment = (method: 'CASH' | 'QR', amountNpr: number, status = 'pending') =>
+      ({
+        clientUuid: crypto.randomUUID(),
+        customerId: 'c1',
+        registerId: 'r1',
+        amountNpr,
+        method,
+        receivedAt: '2026-12-07T05:00:00Z',
+        note: '',
+        status,
+        refusedCode: null,
+        createdAt: '2026-12-07T05:00:00Z',
+      }) as OutboxPayment;
+    const view = dayView(
+      SERVER,
+      [],
+      [payment('CASH', 1500), payment('QR', 300), payment('CASH', 9000, 'refused')],
+    );
+    expect(view?.summary).toMatchObject({
+      creditReceivedCashNpr: 1500,
+      creditReceivedQrNpr: 300,
+      expectedCashNpr: 4450 + 1500,
+      qrNpr: 300,
+    });
+    expect(view?.payments).toHaveLength(2);
   });
 });

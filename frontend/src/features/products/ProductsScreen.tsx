@@ -9,7 +9,7 @@ import {
   TextInput,
 } from '@mantine/core';
 import { useDebouncedValue } from '@mantine/hooks';
-import { IconCloudOff, IconPlus, IconSearch, IconShirt } from '@tabler/icons-react';
+import { IconCloudOff, IconFileImport, IconPlus, IconSearch, IconShirt } from '@tabler/icons-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -45,9 +45,18 @@ export function ProductsScreen() {
       <PageHeader
         title={t('products.title')}
         actions={
-          <RouterButton to="/products/new" leftSection={<IconPlus size={18} stroke={1.75} />}>
-            {t('products.add')}
-          </RouterButton>
+          <Group gap="sm" wrap="nowrap">
+            <RouterButton
+              to="/products/import"
+              variant="default"
+              leftSection={<IconFileImport size={18} stroke={1.75} />}
+            >
+              {t('productImport.open')}
+            </RouterButton>
+            <RouterButton to="/products/new" leftSection={<IconPlus size={18} stroke={1.75} />}>
+              {t('products.add')}
+            </RouterButton>
+          </Group>
         }
       />
       <Group mb="md" gap="sm" wrap="wrap">

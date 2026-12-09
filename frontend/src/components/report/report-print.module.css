@@ -1,0 +1,83 @@
+/* A report on A4 paper, on its side: black on white, whatever the screen's theme. */
+.paper {
+  color: black;
+  font-family: var(--mantine-font-family);
+  font-size: 9pt;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+
+  & h1 {
+    margin: 0;
+    font-size: 15pt;
+  }
+
+  & h2 {
+    margin: 1mm 0 0;
+    font-size: 11pt;
+    font-weight: 600;
+  }
+}
+
+.head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8mm;
+  padding-bottom: 3mm;
+  margin-bottom: 4mm;
+  border-bottom: 0.4mm solid black;
+}
+
+.meta {
+  text-align: right;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+
+  & th,
+  & td {
+    padding: 1.2mm 2mm;
+    border-bottom: 0.2mm solid rgb(0 0 0 / 35%);
+    text-align: left;
+    vertical-align: top;
+  }
+
+  & thead th {
+    font-weight: 600;
+  }
+
+  & .num {
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  & thead {
+    display: table-header-group;
+  }
+
+  & tfoot th,
+  & tfoot td {
+    font-weight: 700;
+    border-top: 0.4mm solid black;
+    border-bottom: 0;
+  }
+
+  & tr {
+    break-inside: avoid;
+  }
+}
+
+.detail {
+  font-size: 7.5pt;
+  color: rgb(0 0 0 / 70%);
+}
+
+.foot {
+  margin-top: 4mm;
+  font-size: 8pt;
+}
+
+[data-struck] td {
+  text-decoration: line-through;
+}

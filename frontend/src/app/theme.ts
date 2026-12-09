@@ -130,6 +130,14 @@ export const theme = createTheme({
 
 /** Emits every semantic token as a CSS variable, with separate light and dark values. */
 export const cssVariablesResolver: CSSVariablesResolver = () => {
+  const shared = (scheme: 'light' | 'dark') => ({
+    // A plain primary button (no `color`) takes its hover from these, not from the variant
+    // resolver: Mantine's default goes a shade darker, where ink is 4.47:1 (ADR 0006).
+    '--mantine-primary-color-filled-hover': semanticTokens[scheme].primaryHover,
+    '--mantine-color-brand-filled-hover': semanticTokens[scheme].primaryHover,
+    // Field errors: Mantine's stock red is 3.3:1 on white.
+    '--mantine-color-error': semanticTokens[scheme].dangerText,
+  });
   const toVars = (scheme: 'light' | 'dark') =>
     Object.fromEntries(
       (Object.keys(semanticTokens[scheme]) as SemanticToken[]).map((k) => [
@@ -149,6 +157,7 @@ export const cssVariablesResolver: CSSVariablesResolver = () => {
       '--mantine-color-default-border': semanticTokens.light.controlBorder,
       // Links: Mantine defaults to brand-5, which is 2.94:1 on white (ADR 0006).
       '--mantine-color-anchor': semanticTokens.light.primaryText,
+      ...shared('light'),
     },
     dark: {
       ...toVars('dark'),
@@ -158,6 +167,7 @@ export const cssVariablesResolver: CSSVariablesResolver = () => {
       '--mantine-color-default': semanticTokens.dark.surface,
       '--mantine-color-default-border': semanticTokens.dark.controlBorder,
       '--mantine-color-anchor': semanticTokens.dark.primaryText,
+      ...shared('dark'),
     },
   };
 };

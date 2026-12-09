@@ -32,6 +32,8 @@ const SHOP: Shop = {
   billPrefix: 'FEM',
   billPrefixLocked: false,
   billFooter: '',
+  purchaseVatInCost: false,
+  creditOverdueDays: 30,
   logoUrl: null,
 };
 
@@ -63,6 +65,7 @@ function page(overrides: Partial<SyncPull> = {}): SyncPull {
     products: [],
     variants: [],
     stock: [],
+    customers: [],
     billSequences: [],
     ...overrides,
   };
@@ -170,6 +173,7 @@ describe('pushing bills', () => {
     const push = (body: SyncPushRequest): Promise<SyncPushResponse> => {
       sent.push(body);
       return Promise.resolve({
+        customers: [],
         results: body.sales.map((s) => {
           const status = statuses[s.billNo] ?? 'saved';
           return {
@@ -192,7 +196,7 @@ describe('pushing bills', () => {
       'FEM-R1-8384-000002': 'duplicate',
     });
 
-    expect(await pushOutbox(db, push)).toEqual({ sent: 2, refused: 1 });
+    expect(await pushOutbox(db, push)).toEqual({ sent: 2, refused: 1, customersChanged: false });
     expect(sent[0]?.sales.map((s) => s.billNo)).toEqual([
       'FEM-R1-8384-000002',
       'FEM-R1-8384-000001',
@@ -201,7 +205,7 @@ describe('pushing bills', () => {
     const [kept] = await db.outbox.toArray();
     expect(kept).toMatchObject({ status: 'refused', refusedCode: 'totals_mismatch' });
     // A refused bill is not sent again until someone deals with it.
-    expect(await pushOutbox(db, push)).toEqual({ sent: 0, refused: 0 });
+    expect(await pushOutbox(db, push)).toEqual({ sent: 0, refused: 0, customersChanged: false });
   });
 
   it('keeps every bill when the network fails', async () => {
@@ -216,6 +220,7 @@ describe('a bill that got a new number', () => {
     const bill = await saveSale(db, sale());
     await pushOutbox(db, ({ sales }) =>
       Promise.resolve({
+        customers: [],
         results: sales.map((s) => ({
           clientUuid: s.clientUuid,
           status: 'saved',
@@ -251,6 +256,7 @@ describe('the sync engine', () => {
       registerId: 'r1',
       isOnline: () => online,
       pull: () => Promise.resolve(page()),
+      receive: () => Promise.resolve({ saved: true }),
       pushCash: (body) => {
         pushed.push(...body.steps.map((s) => s.kind));
         return Promise.resolve(answer(body));
@@ -258,6 +264,7 @@ describe('the sync engine', () => {
       push: (body) => {
         pushed.push(...body.sales.map((s) => s.billNo));
         return Promise.resolve({
+          customers: [],
           results: body.sales.map((s) => ({
             clientUuid: s.clientUuid,
             status: 'saved',

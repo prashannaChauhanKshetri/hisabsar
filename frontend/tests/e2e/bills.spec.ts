@@ -26,11 +26,18 @@ async function sellNew(page: Page) {
   return { code, name, billNo: results[0]?.billNo ?? '' };
 }
 
+/** The Bills list, narrowed to one bill: the test server is shared by every run, so the list may
+ * start with other runs' bills. */
+async function openBills(page: Page, billNo: string, search = 'Search by bill number') {
+  await page.goto('/bills');
+  await page.getByRole('textbox', { name: search }).fill(billNo);
+}
+
 test('find a bill, read it as it was printed, print a copy', async ({ page }) => {
   test.slow(); // creates a product and waits for the device to pull it
   const { code, name, billNo } = await sellNew(page);
 
-  await page.goto('/bills');
+  await openBills(page, billNo);
   const row = page.getByRole('button', { name: new RegExp(billNo) });
   await expect(row).toBeVisible();
   await expect(page.getByRole('heading', { name: /^Today, / })).toBeVisible();
@@ -88,7 +95,7 @@ test('find a bill, read it as it was printed, print a copy', async ({ page }) =>
       JSON.stringify({ version: 1, ...saved, state: { ...saved.state, language: 'ne' } }),
     );
   });
-  await page.goto('/bills');
+  await openBills(page, billNo, 'बिल नम्बरले खोज्नुहोस्');
   await expect(page.getByRole('heading', { name: 'बिलहरू' })).toBeVisible();
   await expect(page.getByRole('button', { name: new RegExp(billNo) })).toBeVisible();
   await screenshot(page, 'bills-ne');
@@ -98,7 +105,7 @@ test('cancel a bill: it stays in the list, marked, with its number', async ({ pa
   test.slow();
   const { billNo, code } = await sellNew(page);
 
-  await page.goto('/bills');
+  await openBills(page, billNo);
   const row = page.getByRole('button', { name: new RegExp(billNo) });
   await row.click();
   const bill = page.getByRole('dialog', { name: billNo, exact: true });
@@ -144,7 +151,7 @@ test('take an item back: the money, the stock and a slip', async ({ page }) => {
   test.slow();
   const { billNo, code, name } = await sellNew(page);
 
-  await page.goto('/bills');
+  await openBills(page, billNo);
   const row = page.getByRole('button', { name: new RegExp(billNo) });
   await row.click();
   const bill = page.getByRole('dialog', { name: billNo, exact: true });
@@ -207,7 +214,7 @@ test('exchange: bring one back, take two, pay the difference', async ({ page }) 
   test.slow();
   const { billNo, code, name } = await sellNew(page);
 
-  await page.goto('/bills');
+  await openBills(page, billNo);
   const row = page.getByRole('button', { name: new RegExp(billNo) });
   await row.click();
   const bill = page.getByRole('dialog', { name: billNo, exact: true });
@@ -251,8 +258,9 @@ test('exchange: bring one back, take two, pay the difference', async ({ page }) 
   await expect(banner).toBeHidden();
 
   // The old bill shows the return; the new one, paid partly by the exchange.
-  await page.goto('/bills');
+  await openBills(page, billNo);
   await expect(row).toContainText('Returned NPR 1,000');
+  await openBills(page, results[0]?.billNo ?? '-');
   await page.getByRole('button', { name: new RegExp(results[0]?.billNo ?? '-') }).click();
   const exchanged = page.getByRole('dialog', { name: results[0]?.billNo ?? '-', exact: true });
   await expect(exchanged.getByText('Exchange', { exact: true })).toBeVisible();

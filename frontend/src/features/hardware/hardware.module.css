@@ -1,0 +1,31 @@
+/* What the last scan read: on a lighter surface, so it stands apart from the box. */
+.result {
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  border-radius: var(--mantine-radius-md);
+  background: var(--hs-surface-2);
+}
+
+/* The 80 mm test bill as it will print: black on white, like the paper. */
+.paper {
+  display: flex;
+  justify-content: center;
+  padding: var(--mantine-spacing-md) 0;
+  border: 1px solid var(--hs-border);
+  border-radius: var(--mantine-radius-md);
+  background: white;
+  overflow-x: auto;
+}
+
+/* The test label at real size, on a cream "desk" so the white label stands out (as on Labels). */
+.labelDesk {
+  display: flex;
+  justify-content: center;
+  padding: var(--mantine-spacing-lg);
+  background: var(--hs-bg);
+  border-radius: var(--mantine-radius-md);
+  overflow-x: auto;
+}
+
+.labelPaper {
+  box-shadow: 0 0 0 1px var(--hs-border);
+}

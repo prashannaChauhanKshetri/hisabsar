@@ -12,7 +12,7 @@ import {
 import { useForm } from '@mantine/form';
 import { useTranslation } from 'react-i18next';
 
-import { LIMITS, type LabelFields, type LabelPreset } from './presets';
+import { LIMITS, type LabelFields, type LabelPreset } from '@/components/ui/labels/presets';
 
 interface PresetDialogProps {
   /** The custom size to edit, or a starting point for a new one. */

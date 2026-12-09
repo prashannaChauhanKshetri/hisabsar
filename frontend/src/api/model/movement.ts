@@ -5,7 +5,9 @@
  * Generated from the Django code (make schema). Do not edit by hand.
  * OpenAPI spec version: 0.1.0
  */
+import type { AdjustmentReason } from './adjustmentReason';
 import type { MovementKind } from './movementKind';
+import type { NullEnum } from './nullEnum';
 
 export interface Movement {
   id: string;
@@ -14,4 +16,18 @@ export interface Movement {
   reason: string;
   sourceType: string;
   occurredAt: string;
+  /**
+     * For ADJUSTMENT: why, as a code the UI translates
+     *
+     * * `DAMAGED` - Damaged
+     * * `LOST` - Lost
+     * * `FOUND` - Found
+     * * `OTHER` - Other
+     */
+  adjustmentReason: AdjustmentReason | NullEnum;
+  /**
+     * For ADJUSTMENT: what was written
+     * @nullable
+     */
+  note: string | null;
 }

@@ -13,4 +13,5 @@ export const SalesListMethod = {
   CASH: 'CASH',
   QR_STATIC: 'QR_STATIC',
   EXCHANGE: 'EXCHANGE',
+  CREDIT: 'CREDIT',
 } as const;

@@ -51,8 +51,10 @@ classDiagram
         +full_name
         +is_active
         +is_platform_admin
+        +session_generation
         +set_password()
         +check_password()
+        +get_session_auth_hash() «password + generation»
     }
     class Role {
         +name
@@ -92,6 +94,7 @@ classDiagram
         <<module services.py>>
         +log_in(request, tenant, email, password) Membership
         +log_out(request, tenant)
+        +log_out_everywhere(request, tenant)  «3A»
     }
     class AccountsSelectors {
         <<module selectors.py>>
@@ -174,6 +177,23 @@ classDiagram
     class StockLevel {
         +on_hand
     }
+    class StockAdjustment {
+        <<append-only>>
+        +client_uuid  «idempotency key»
+        +qty_delta
+        +reason  «DAMAGED, LOST, FOUND, OTHER»
+        +note
+    }
+    class StockCount {
+        <<append-only>>
+        +client_uuid  «idempotency key»
+        +note
+    }
+    class StockCountLine {
+        <<append-only>>
+        +expected_qty
+        +counted_qty
+    }
 
     Category "0..1" --> "*" Product
     Product "1" --> "1..*" Variant
@@ -181,6 +201,9 @@ classDiagram
     Variant "1" --> "*" PriceChange
     Variant "1" --> "*" StockMovement
     Variant "1" --> "*" StockLevel
+    Variant "1" --> "*" StockAdjustment
+    StockCount "1" --> "1..*" StockCountLine
+    Variant "1" --> "*" StockCountLine
 
     class CatalogServices {
         <<module catalog/services.py>>
@@ -191,13 +214,34 @@ classDiagram
         +update_variant(tenant, user, variant, ...) Variant
         +create_category(tenant, user, name) Category
         +create_option(tenant, user, kind, value) OptionValue
-        +next_barcodes(tenant, count) list~str~
+        +next_barcodes(tenant, count, also_taken) list~str~  «skips numbers in use»
+        +plan_import(tenant, parsed) ImportPlan  «saves nothing»
+        +import_products(tenant, user, parsed, data) ImportBatch  «all or nothing»
         +add_photo(tenant, user, product, upload, size, colour) ProductPhoto
         +delete_photo(tenant, photo)
     }
     class Photos {
         <<module catalog/photos.py>>
         +prepare_photo(upload, size) PreparedPhoto
+    }
+    class ImportFile {
+        <<module catalog/import_file.py>>
+        +read_file(name, data) ParsedFile  «CSV or XLSX, 5 MB, 10,000 rows»
+        +template(kind) bytes
+    }
+    class ImportPlan {
+        +rows
+        +lines  «ImportLine per good row»
+        +problems  «ImportProblem: row, column, code»
+        +new_products
+        +new_categories, new_sizes, new_colours
+    }
+    class ImportBatch {
+        <<append-only>>
+        +client_uuid  «idempotency key»
+        +file_name
+        +sha256
+        +rows, products, variants, stock_units
     }
     class CatalogSelectors {
         <<module catalog/selectors.py>>
@@ -212,7 +256,17 @@ classDiagram
     class InventoryServices {
         <<module inventory/services.py>>
         +record_movement(tenant, user, outlet, variant, qty_delta, kind, ...) StockMovement
+        +record_movements(tenant, user, outlet, lines, kind, source, occurred_at)
         +default_outlet(tenant) Outlet
+        +adjust_stock(tenant, user, data) StockAdjustment  «reason fits the direction»
+        +post_count(tenant, user, client_uuid, note, lines) StockCount  «books locked»
+    }
+    class InventorySelectors {
+        <<module inventory/selectors.py>>
+        +stock(tenant, search, category_id, show) QuerySet  «on_hand, size order»
+        +summary(tenant, show_cost) StockSummary
+        +counts(tenant) QuerySet
+        +count(tenant, count_id) StockCount
     }
 
     class AuditServices {
@@ -223,7 +277,16 @@ classDiagram
     CatalogServices ..> AuditServices : price.changed
     CatalogServices ..> PriceChange : writes
     CatalogServices ..> Photos : check, rotate, WebP
+    CatalogServices ..> ImportFile : read_file
+    CatalogServices ..> ImportPlan : plan_import
+    CatalogServices ..> ImportBatch : import_products writes
+    ImportBatch "0..1" --> "*" StockMovement : source of OPENING
     CatalogSelectors ..> StockLevel : sums on_hand
+    InventoryServices ..> StockAdjustment : writes
+    InventoryServices ..> StockCount : writes
+    StockAdjustment "1" --> "1" StockMovement : source of ADJUSTMENT
+    StockCount "1" --> "*" StockMovement : source of COUNT_CORRECTION
+    InventorySelectors ..> StockLevel : sums on_hand
 ```
 
 ## Sales (Phase 1C.1, built)
@@ -352,6 +415,7 @@ classDiagram
         +amount_npr
         +note
         +occurred_at
+        +what_for  «WhatFor, expenses only (2F)»
     }
     class DaySummary {
         <<dataclass>>
@@ -406,4 +470,273 @@ classDiagram
     CashSelectors ..> DaySummary : 4 aggregate queries
     CashSelectors ..> Payment : sums CASH and QR
     CashSelectors ..> Refund : sums CASH and QR
+```
+
+## Cash book and expenses (Phase 2F, built)
+
+```mermaid
+classDiagram
+    direction LR
+    class Expense {
+        <<only reversal fields change>>
+        +client_uuid
+        +spent_on
+        +amount_npr
+        +paid_from  «BANK | QR | OWNER»
+        +what_for  «WhatFor or empty»
+        +note
+        +reversed_at, reversed_by, reverse_reason
+    }
+    class WhatFor {
+        <<enumeration>>
+        RENT
+        ELECTRICITY
+        STAFF
+        TRANSPORT
+        TEA
+        SUPPLIES
+        OTHER
+    }
+    class ExpenseServices {
+        <<module cashbook/services.py>>
+        +add_expense(tenant, user, data) Expense
+        +reverse_expense(tenant, user, expense_id, reason) Expense?
+    }
+    class BookSelectors {
+        <<module cashbook/selectors.py>>
+        +cash_book(tenant, first, last) CashBook
+        +book_day(tenant, day) BookDay
+        +expenses(tenant, first, last) Expenses
+    }
+    class BookRow {
+        <<dataclass>>
+        +float, cash_sales, cash_refunds, credit_received_cash
+        +cash_in, cash_out, expenses, expected_cash
+        +counted_cash?, difference?, left?
+        +cash_reason, closed_by
+    }
+    class Step {
+        <<dataclass>>
+        +at, kind, detail, what_for
+        +amount_npr, running_npr
+    }
+    class CashExport {
+        <<cashbook/exports.py>>
+        +words  «reports' words + cash words»
+    }
+    Expense --> WhatFor
+    CashMovement --> WhatFor
+    ExpenseServices ..> Expense : adds, reverses
+    BookSelectors ..> CashSession : one query, a subquery per figure
+    BookSelectors ..> BookRow
+    BookSelectors ..> Step : time order, running balance
+    BookSelectors ..> SupplierPayment : listed apart
+    BookSelectors ..> Expense
+    BookSelectors ..> CashMovement : EXPENSE from a drawer
+    CashExport --|> Export
+```
+
+## Suppliers and purchases (Phase 2C, built)
+
+```mermaid
+classDiagram
+    direction TB
+
+    class Supplier {
+        +name
+        +phone
+        +address
+        +pan_no
+        +is_active
+        +balance_npr
+    }
+    class Purchase {
+        <<only status and cancel fields change>>
+        +client_uuid
+        +ref_no
+        +billed_on
+        +with_vat
+        +vat_rate_bp
+        +vat_in_cost
+        +subtotal_npr
+        +vat_npr
+        +total_npr
+        +paid_npr
+        +status  «POSTED | CANCELLED»
+        +cancel_reason
+    }
+    class PurchaseLine {
+        <<append-only>>
+        +qty
+        +unit_cost_npr
+        +line_total_npr
+        +vat_npr
+        +cost_set_npr
+        +cost_before_npr
+    }
+    class SupplierPayment {
+        <<only reverse fields change>>
+        +client_uuid
+        +amount_npr
+        +method  «CASH | BANK | QR»
+        +paid_on
+        +note
+        +reverse_reason
+    }
+    class SupplierLedgerEntry {
+        <<append-only>>
+        +kind  «PURCHASE | PAYMENT | PURCHASE_CANCELLED | PAYMENT_REVERSED»
+        +amount_npr
+        +balance_after_npr
+    }
+    class PurchasingServices {
+        <<module purchasing/services.py>>
+        +create_supplier(tenant, user, fields) Supplier
+        +update_supplier(tenant, supplier_id, changes) Supplier
+        +post_purchase(tenant, user, data) Purchase
+        +cancel_purchase(tenant, user, purchase_id, reason) Purchase?
+        +pay_supplier(tenant, user, data) SupplierPayment
+        +reverse_payment(tenant, user, payment_id, reason) SupplierPayment?
+    }
+    class PurchasingSelectors {
+        <<module purchasing/selectors.py>>
+        +suppliers(tenant, show, search) QuerySet~Supplier~
+        +supplier(tenant, supplier_id) Supplier?
+        +ledger(tenant, supplier_id) QuerySet~SupplierLedgerEntry~
+        +purchases(tenant, supplier_id, search, first_day, last_day) QuerySet~Purchase~
+        +purchase(tenant, purchase_id) Purchase?
+    }
+    Supplier "1" --> "0..*" Purchase
+    Purchase "1" --> "1..500" PurchaseLine
+    PurchaseLine "0..*" --> "1" Variant
+    Supplier "1" --> "0..*" SupplierPayment
+    Purchase "0..1" --> "0..*" SupplierPayment : paid with the bill
+    Supplier "1" --> "0..*" SupplierLedgerEntry
+    PurchasingServices ..> InventoryServices : record_movements PURCHASE, CANCEL_REVERSAL
+    PurchasingServices ..> Variant : sets cost_npr to the latest cost
+    PurchasingServices ..> SupplierLedgerEntry : every money change, balance after
+```
+
+## Customers and credit (Phase 2D, built)
+
+```mermaid
+classDiagram
+    direction TB
+
+    class Customer {
+        +name
+        +phone  «digits, unique per shop»
+        +address
+        +note
+        +is_active
+        +balance_npr  «below 0 = paid ahead»
+    }
+    class CustomerAlias {
+        +customer  «the same phone, added on another counter»
+    }
+    class CustomerPayment {
+        <<only reverse fields change>>
+        +client_uuid
+        +amount_npr
+        +method  «CASH | QR | BANK»
+        +register  «required for cash»
+        +received_at
+        +note
+        +reverse_reason
+    }
+    class CustomerLedgerEntry {
+        <<append-only>>
+        +kind  «CREDIT | RETURN | BILL_CANCELLED | PAYMENT | PAYMENT_REVERSED»
+        +amount_npr
+        +balance_after_npr
+    }
+    class PartiesServices {
+        <<module parties/services.py>>
+        +normalise_phone(raw) str
+        +create_customer(tenant, user, fields, customer_id) Customer
+        +update_customer(tenant, customer_id, changes) Customer
+        +post_to_ledger(tenant, user, customer, kind, amount_npr, ...) CustomerLedgerEntry
+        +receive_payment(tenant, user, data) CustomerPayment
+        +reverse_payment(tenant, user, payment_id, reason) CustomerPayment?
+        +push_customers(tenant, user, customers) list~CustomerPushResult~
+    }
+    class PartiesSelectors {
+        <<module parties/selectors.py>>
+        +customers(tenant, search, show) QuerySet~Customer~  «with overdue_npr»
+        +customer(tenant, customer_id) Customer?
+        +ledger(tenant, customer_id) QuerySet~CustomerLedgerEntry~
+        +bills(tenant, customer_id) QuerySet~Sale~
+        +credit_totals(tenant, start, end) CreditTotals
+    }
+    Customer "1" --> "0..*" CustomerAlias
+    Customer "0..1" <-- "0..*" Sale : names
+    Customer "1" --> "0..*" CustomerPayment
+    Customer "1" --> "0..*" CustomerLedgerEntry
+    CustomerPayment "0..*" --> "0..1" Register : cash into its drawer
+    SalesServices ..> PartiesServices : CREDIT on push, RETURN, BILL_CANCELLED
+    PartiesServices ..> CustomerLedgerEntry : every money change, balance after
+    ReportsSelectors ..> PartiesSelectors : credit_totals for Home
+    CashbookSelectors ..> CustomerPayment : credit received at Day close
+```
+
+## Reports (Phase 2A Home and 2E, built)
+
+The `reports` app has no tables: selectors read the other apps, and `exports` writes the Excel file.
+Its one write is the audit entry for each file downloaded (Phase 3A), also used by the cash book.
+Every report counts with the same pieces as Home (`item_flows`, `in_stock`, `slow_levels`), so the
+figures agree.
+
+```mermaid
+classDiagram
+    direction LR
+    class ReportsSelectors {
+        <<package reports/selectors>>
+        +dashboard(tenant, first, last, show_cost, show_credit) Dashboard  «home.py»
+        +item_flows(tenant, start, end) dict~key, Flow~  «flows.py»
+        +sales_summary(tenant, first, last, by, calendar) Table~SalesRow~  «tables.py»
+        +payments(tenant, first, last, by, calendar) Table~PaymentsRow~
+        +items(tenant, first, last, group, show_cost) Table~ItemsRow~
+        +in_stock(tenant) QuerySet~StockLevel~  «stock.py»
+        +slow_levels(tenant, since) QuerySet~StockLevel~
+        +slow_movers(tenant, days, show_cost) SlowMovers
+        +stock_value(tenant, group) StockValue
+        +purchases(tenant, first, last) Purchases  «purchases.py»
+    }
+    class Flow {
+        +sold_qty, sold_npr
+        +back_qty, back_npr
+        +net_known_npr, cost_npr, no_cost_qty
+        +qty() int
+        +sales_npr() int
+        +profit_npr() int
+    }
+    class Table~Row~ {
+        +rows list~Row~
+        +total Row
+    }
+    class Export {
+        <<reports/exports.py>>
+        +report, tenant, first_day, last_day, by, calendar, language
+        +filename() str
+        +sheet(columns, rows, totals, about) bytes
+    }
+    class Sheet {
+        <<reports/excel.py>>
+        +name, title, lines, columns, rows, totals_label
+    }
+    ReportsSelectors ..> Sale : bills, lines, refunds, returns
+    ReportsSelectors ..> StockLevel : today's stock
+    ReportsSelectors ..> Purchase : supplier bills, payments
+    ReportsSelectors ..> Flow : pieces and money per item
+    ReportsSelectors ..> Table~Row~ : rows and the total
+    Export ..> Sheet : xlsx(*sheets) with openpyxl
+    class ReportsServices {
+        <<module reports/services.py>>
+        +record_download(request, export)
+    }
+    class AuditLog {
+        +action report.downloaded
+    }
+    ReportsServices ..> Export : file, days, language
+    ReportsServices ..> AuditLog : one entry per file
 ```

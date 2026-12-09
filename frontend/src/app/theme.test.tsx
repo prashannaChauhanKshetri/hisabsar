@@ -3,7 +3,7 @@ import { Button } from '@mantine/core';
 
 import postcssConfig from '../../postcss.config.cjs?raw';
 
-import { relativeLuminance } from '@/lib/contrast';
+import { contrastRatio, relativeLuminance } from '@/lib/contrast';
 
 import { Providers } from './providers';
 import { cssVariablesResolver, theme } from './theme';
@@ -54,6 +54,16 @@ describe('semantic tokens', () => {
     expect(Object.keys(vars.light).filter((k) => k.startsWith('--hs-'))).toHaveLength(
       Object.keys(semanticTokens.light).length,
     );
+  });
+
+  it('keeps ink readable on a hovered primary button and field errors readable (AA)', () => {
+    const vars = cssVariablesResolver(theme as never);
+    for (const scheme of ['light', 'dark'] as const) {
+      const hover = vars[scheme]['--mantine-primary-color-filled-hover'] ?? '';
+      expect(contrastRatio(semanticTokens[scheme].onPrimary, hover)).toBeGreaterThanOrEqual(4.5);
+      const error = vars[scheme]['--mantine-color-error'] ?? '';
+      expect(contrastRatio(error, semanticTokens[scheme].surface)).toBeGreaterThanOrEqual(4.5);
+    }
   });
 });
 

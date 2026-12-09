@@ -68,6 +68,30 @@ paths:
       responses:
         '204':
           description: Logged out (also when already logged out).
+  /auth/logout-everywhere:
+    post:
+      operationId: authLogoutEverywhere
+      summary: End every session of the logged-in user, on every device, this one
+        too.
+      tags:
+      - auth
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: Logged out everywhere.
+        '401':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
   /auth/me:
     get:
       operationId: authMe
@@ -90,6 +114,151 @@ paths:
                 $ref: '#/components/schemas/Problem'
           description: Problem
         '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /cash/book:
+    get:
+      operationId: cashBook
+      description: |-
+        Every counter-day opened in the period: cash in and out of the drawer, counted, left at
+        close. And, apart, what was paid to suppliers (never from the drawer).
+      parameters:
+      - in: query
+        name: firstDay
+        schema:
+          type: string
+          format: date
+        description: Nepal day (AD), included
+        required: true
+      - in: query
+        name: lastDay
+        schema:
+          type: string
+          format: date
+        description: Nepal day (AD), included
+        required: true
+      tags:
+      - cash
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CashBook'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /cash/book/{day_id}:
+    get:
+      operationId: cashBookDay
+      description: One counter-day's cash steps in time order, with what the drawer
+        should hold after each.
+      parameters:
+      - in: path
+        name: day_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - cash
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookDay'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /cash/book:export:
+    get:
+      operationId: cashBookExport
+      parameters:
+      - in: query
+        name: calendar
+        schema:
+          enum:
+          - bs
+          - ad
+          type: string
+          default: bs
+          minLength: 1
+        description: |-
+          * `bs` - bs
+          * `ad` - ad
+      - in: query
+        name: firstDay
+        schema:
+          type: string
+          format: date
+        description: Nepal day (AD), included
+        required: true
+      - in: query
+        name: language
+        schema:
+          enum:
+          - en
+          - ne
+          type: string
+          default: en
+          minLength: 1
+        description: |-
+          * `en` - en
+          * `ne` - ne
+      - in: query
+        name: lastDay
+        schema:
+          type: string
+          format: date
+        description: Nepal day (AD), included
+        required: true
+      tags:
+      - cash
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
           content:
             application/problem+json:
               schema:
@@ -338,6 +507,568 @@ paths:
                 $ref: '#/components/schemas/Problem'
           description: Problem
         '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /customers:
+    get:
+      operationId: customersList
+      description: Customers, those who owe most first, with what is overdue.
+      parameters:
+      - in: query
+        name: limit
+        schema:
+          type: integer
+      - in: query
+        name: offset
+        schema:
+          type: integer
+      - in: query
+        name: search
+        schema:
+          type: string
+          maxLength: 100
+        description: Name or phone
+      - in: query
+        name: show
+        schema:
+          enum:
+          - all
+          - owes
+          - overdue
+          type: string
+          default: all
+          minLength: 1
+        description: |-
+          owes: owes something; overdue: part of it is older than the shop's limit
+
+          * `all` - all
+          * `owes` - owes
+          * `overdue` - overdue
+      tags:
+      - customers
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerPage'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+    post:
+      operationId: customersCreate
+      description: A phone number belongs to one customer (phone_taken otherwise).
+      tags:
+      - customers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomerInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Customer'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /customers/{customer_id}:
+    get:
+      operationId: customersDetail
+      parameters:
+      - in: path
+        name: customer_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - customers
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Customer'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+    patch:
+      operationId: customersUpdate
+      description: 'Send only what changed. isActive false: hidden from the counter.'
+      parameters:
+      - in: path
+        name: customer_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - customers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedCustomerInRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Customer'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /customers/{customer_id}/bills:
+    get:
+      operationId: customersBills
+      description: The bills that named this customer, newest first.
+      parameters:
+      - in: query
+        name: cursor
+        schema:
+          type: string
+      - in: path
+        name: customer_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: limit
+        schema:
+          type: integer
+      tags:
+      - customers
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerBillPage'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /customers/{customer_id}/ledger:
+    get:
+      operationId: customersLedger
+      description: The customer's statement, newest first, with the balance after
+        each line.
+      parameters:
+      - in: query
+        name: cursor
+        schema:
+          type: string
+      - in: path
+        name: customer_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: limit
+        schema:
+          type: integer
+      tags:
+      - customers
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerLedgerPage'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /customers/{customer_id}/payments:
+    post:
+      operationId: customersReceive
+      description: Receive what the customer owes, in part or in full (more_than_owed
+        otherwise). Cash goes into the drawer of registerId and counts at its Day
+        close; QR in its QR check. Answers with the customer as they are now.
+      parameters:
+      - in: path
+        name: customer_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - customers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomerPaymentInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Customer'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /customers/{customer_id}/payments/{payment_id}/reverse:
+    post:
+      operationId: customersPaymentReverse
+      description: 'A payment entered wrongly: kept, marked reversed, and owed again.
+        Cash leaves the expected cash of its counter''s day only while that day is
+        open.'
+      parameters:
+      - in: path
+        name: customer_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: payment_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - customers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomerReasonInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Customer'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /expenses:
+    get:
+      operationId: expensesList
+      description: Expenses paid in the period, from a drawer or outside it; add one
+        paid outside it.
+      parameters:
+      - in: query
+        name: firstDay
+        schema:
+          type: string
+          format: date
+        description: Nepal day (AD), included
+        required: true
+      - in: query
+        name: lastDay
+        schema:
+          type: string
+          format: date
+        description: Nepal day (AD), included
+        required: true
+      tags:
+      - cash
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Expenses'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+    post:
+      operationId: expensesAdd
+      description: 'An expense paid outside the drawer (bank, QR, the owner''s pocket):
+        it never changes Day close. One paid from the drawer is a cash step (cash/push).
+        Sending the same clientUuid again is safe.'
+      tags:
+      - cash
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExpenseInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExpenseRow'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /expenses/{expense_id}/reverse:
+    post:
+      operationId: expensesReverse
+      description: 'An expense entered wrongly: kept, marked reversed, and no longer
+        counted.'
+      parameters:
+      - in: path
+        name: expense_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - cash
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExpenseReverseRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExpenseRow'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /expenses:export:
+    get:
+      operationId: expensesExport
+      parameters:
+      - in: query
+        name: calendar
+        schema:
+          enum:
+          - bs
+          - ad
+          type: string
+          default: bs
+          minLength: 1
+        description: |-
+          * `bs` - bs
+          * `ad` - ad
+      - in: query
+        name: firstDay
+        schema:
+          type: string
+          format: date
+        description: Nepal day (AD), included
+        required: true
+      - in: query
+        name: language
+        schema:
+          enum:
+          - en
+          - ne
+          type: string
+          default: en
+          minLength: 1
+        description: |-
+          * `en` - en
+          * `ne` - ne
+      - in: query
+        name: lastDay
+        schema:
+          type: string
+          format: date
+        description: Nepal day (AD), included
+        required: true
+      tags:
+      - cash
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
           content:
             application/problem+json:
               schema:
@@ -649,6 +1380,302 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
           description: Problem
+  /products/import:
+    post:
+      operationId: catalogImport
+      description: The same checks as the preview; any problem refuses the whole file
+        (import_has_problems). Sending the same clientUuid again returns the first
+        import.
+      tags:
+      - catalog
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ImportRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportBatch'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '413':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /products/import/preview:
+    post:
+      operationId: catalogImportPreview
+      description: What the file would add, and every problem in it. Saves nothing.
+      tags:
+      - catalog
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ImportFileRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportPreview'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '413':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /products/import/template:
+    get:
+      operationId: catalogImportTemplate
+      description: The file to fill in, with the headers Hisabsar reads.
+      parameters:
+      - in: query
+        name: kind
+        schema:
+          type: string
+          enum:
+          - csv
+          - xlsx
+        required: true
+      tags:
+      - catalog
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /purchases:
+    get:
+      operationId: purchasesList
+      parameters:
+      - in: query
+        name: cursor
+        schema:
+          type: string
+      - in: query
+        name: firstDay
+        schema:
+          type: string
+          format: date
+        description: Nepal day (AD), included
+      - in: query
+        name: lastDay
+        schema:
+          type: string
+          format: date
+        description: Nepal day (AD), included
+      - in: query
+        name: limit
+        schema:
+          type: integer
+      - in: query
+        name: search
+        schema:
+          type: string
+          maxLength: 100
+        description: Bill number or supplier
+      - in: query
+        name: supplierId
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - purchasing
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchasePage'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+    post:
+      operationId: purchasesCreate
+      description: 'Save a supplier''s bill: stock goes up, each item''s cost becomes
+        this bill''s, and what is not paid now is owed to the supplier. The server
+        adds it up again. The same supplier bill number twice is refused (supplier_bill_exists).'
+      tags:
+      - purchasing
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PurchaseInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseDetail'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /purchases/{purchase_id}:
+    get:
+      operationId: purchasesDetail
+      parameters:
+      - in: path
+        name: purchase_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - purchasing
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseDetail'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /purchases/{purchase_id}/cancel:
+    post:
+      operationId: purchasesCancel
+      description: 'Cancel a purchase entered wrongly: its pieces go back out and
+        its amount comes off the supplier''s balance. It stays, marked cancelled;
+        enter it again correctly.'
+      parameters:
+      - in: path
+        name: purchase_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - purchasing
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReasonInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseDetail'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
   /registers:
     get:
       operationId: registersList
@@ -666,6 +1693,845 @@ paths:
                 items:
                   $ref: '#/components/schemas/Register'
           description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /reports/dashboard:
+    get:
+      operationId: reportsDashboard
+      description: |-
+        The owner's Home: sales, cash and QR, what sells (designs, categories, sizes, colours,
+        hours), what does not (slow movers, low stock), the latest bills, profit for those who may see
+        costs, and what customers owe for those who may see their statements.
+      parameters:
+      - in: query
+        name: firstDay
+        schema:
+          type: string
+          format: date
+        description: Nepal day (AD), included
+        required: true
+      - in: query
+        name: lastDay
+        schema:
+          type: string
+          format: date
+        description: Nepal day (AD), included
+        required: true
+      tags:
+      - reports
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dashboard'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /reports/items:
+    get:
+      operationId: reportsItems
+      description: 'R2: pieces sold and brought back, and net sales, per design, size,
+        colour or category.'
+      parameters:
+      - in: query
+        name: firstDay
+        schema:
+          type: string
+          format: date
+        description: Nepal day (AD), included
+        required: true
+      - in: query
+        name: group
+        schema:
+          enum:
+          - product
+          - size
+          - colour
+          - category
+          type: string
+          default: product
+          minLength: 1
+        description: |-
+          One row per design, size, colour or category
+
+          * `product` - product
+          * `size` - size
+          * `colour` - colour
+          * `category` - category
+      - in: query
+        name: lastDay
+        schema:
+          type: string
+          format: date
+        description: Nepal day (AD), included
+        required: true
+      tags:
+      - reports
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Items'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /reports/items:export:
+    get:
+      operationId: reportsItemsExport
+      parameters:
+      - in: query
+        name: calendar
+        schema:
+          enum:
+          - bs
+          - ad
+          type: string
+          default: bs
+          minLength: 1
+        description: |-
+          * `bs` - bs
+          * `ad` - ad
+      - in: query
+        name: firstDay
+        schema:
+          type: string
+          format: date
+        description: Nepal day (AD), included
+        required: true
+      - in: query
+        name: group
+        schema:
+          enum:
+          - product
+          - size
+          - colour
+          - category
+          type: string
+          default: product
+          minLength: 1
+        description: |-
+          One row per design, size, colour or category
+
+          * `product` - product
+          * `size` - size
+          * `colour` - colour
+          * `category` - category
+      - in: query
+        name: language
+        schema:
+          enum:
+          - en
+          - ne
+          type: string
+          default: en
+          minLength: 1
+        description: |-
+          * `en` - en
+          * `ne` - ne
+      - in: query
+        name: lastDay
+        schema:
+          type: string
+          format: date
+        description: Nepal day (AD), included
+        required: true
+      tags:
+      - reports
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /reports/payments:
+    get:
+      operationId: reportsPayments
+      description: 'R3: per day or month, money by how it was paid: cash, QR, credit,
+        given back, received.'
+      parameters:
+      - in: query
+        name: by
+        schema:
+          enum:
+          - day
+          - month
+          type: string
+          default: day
+          minLength: 1
+        description: |-
+          One row per day or per month
+
+          * `day` - day
+          * `month` - month
+      - in: query
+        name: calendar
+        schema:
+          enum:
+          - bs
+          - ad
+          type: string
+          default: bs
+          minLength: 1
+        description: |-
+          Whose months the rows follow
+
+          * `bs` - bs
+          * `ad` - ad
+      - in: query
+        name: firstDay
+        schema:
+          type: string
+          format: date
+        description: Nepal day (AD), included
+        required: true
+      - in: query
+        name: lastDay
+        schema:
+          type: string
+          format: date
+        description: Nepal day (AD), included
+        required: true
+      tags:
+      - reports
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentMethods'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /reports/payments:export:
+    get:
+      operationId: reportsPaymentsExport
+      parameters:
+      - in: query
+        name: by
+        schema:
+          enum:
+          - day
+          - month
+          type: string
+          default: day
+          minLength: 1
+        description: |-
+          One row per day or per month
+
+          * `day` - day
+          * `month` - month
+      - in: query
+        name: calendar
+        schema:
+          enum:
+          - bs
+          - ad
+          type: string
+          default: bs
+          minLength: 1
+        description: |-
+          Whose months the rows follow
+
+          * `bs` - bs
+          * `ad` - ad
+      - in: query
+        name: firstDay
+        schema:
+          type: string
+          format: date
+        description: Nepal day (AD), included
+        required: true
+      - in: query
+        name: language
+        schema:
+          enum:
+          - en
+          - ne
+          type: string
+          default: en
+          minLength: 1
+        description: |-
+          Headings and names of months
+
+          * `en` - en
+          * `ne` - ne
+      - in: query
+        name: lastDay
+        schema:
+          type: string
+          format: date
+        description: Nepal day (AD), included
+        required: true
+      tags:
+      - reports
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /reports/purchases:
+    get:
+      operationId: reportsPurchases
+      description: |-
+        R6: per supplier, purchases dated in the period, what was paid in it, and what is owed now.
+        Purchase amounts are cost prices: only for those who may see them.
+      parameters:
+      - in: query
+        name: firstDay
+        schema:
+          type: string
+          format: date
+        description: Nepal day (AD), included
+        required: true
+      - in: query
+        name: lastDay
+        schema:
+          type: string
+          format: date
+        description: Nepal day (AD), included
+        required: true
+      tags:
+      - reports
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Purchases'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /reports/purchases:export:
+    get:
+      operationId: reportsPurchasesExport
+      parameters:
+      - in: query
+        name: calendar
+        schema:
+          enum:
+          - bs
+          - ad
+          type: string
+          default: bs
+          minLength: 1
+        description: |-
+          * `bs` - bs
+          * `ad` - ad
+      - in: query
+        name: firstDay
+        schema:
+          type: string
+          format: date
+        description: Nepal day (AD), included
+        required: true
+      - in: query
+        name: language
+        schema:
+          enum:
+          - en
+          - ne
+          type: string
+          default: en
+          minLength: 1
+        description: |-
+          * `en` - en
+          * `ne` - ne
+      - in: query
+        name: lastDay
+        schema:
+          type: string
+          format: date
+        description: Nepal day (AD), included
+        required: true
+      tags:
+      - reports
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /reports/sales-summary:
+    get:
+      operationId: reportsSalesSummary
+      description: 'R1: per day or month, bills, sales, discounts, what was given
+        back, net sales and VAT.'
+      parameters:
+      - in: query
+        name: by
+        schema:
+          enum:
+          - day
+          - month
+          type: string
+          default: day
+          minLength: 1
+        description: |-
+          One row per day or per month
+
+          * `day` - day
+          * `month` - month
+      - in: query
+        name: calendar
+        schema:
+          enum:
+          - bs
+          - ad
+          type: string
+          default: bs
+          minLength: 1
+        description: |-
+          Whose months the rows follow
+
+          * `bs` - bs
+          * `ad` - ad
+      - in: query
+        name: firstDay
+        schema:
+          type: string
+          format: date
+        description: Nepal day (AD), included
+        required: true
+      - in: query
+        name: lastDay
+        schema:
+          type: string
+          format: date
+        description: Nepal day (AD), included
+        required: true
+      tags:
+      - reports
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SalesSummary'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /reports/sales-summary:export:
+    get:
+      operationId: reportsSalesSummaryExport
+      parameters:
+      - in: query
+        name: by
+        schema:
+          enum:
+          - day
+          - month
+          type: string
+          default: day
+          minLength: 1
+        description: |-
+          One row per day or per month
+
+          * `day` - day
+          * `month` - month
+      - in: query
+        name: calendar
+        schema:
+          enum:
+          - bs
+          - ad
+          type: string
+          default: bs
+          minLength: 1
+        description: |-
+          Whose months the rows follow
+
+          * `bs` - bs
+          * `ad` - ad
+      - in: query
+        name: firstDay
+        schema:
+          type: string
+          format: date
+        description: Nepal day (AD), included
+        required: true
+      - in: query
+        name: language
+        schema:
+          enum:
+          - en
+          - ne
+          type: string
+          default: en
+          minLength: 1
+        description: |-
+          Headings and names of months
+
+          * `en` - en
+          * `ne` - ne
+      - in: query
+        name: lastDay
+        schema:
+          type: string
+          format: date
+        description: Nepal day (AD), included
+        required: true
+      tags:
+      - reports
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /reports/slow-movers:
+    get:
+      operationId: reportsSlowMovers
+      description: 'R4: designs in stock that sold nothing for 30, 60 or 90 days,
+        the longest unsold first.'
+      parameters:
+      - in: query
+        name: days
+        schema:
+          enum:
+          - 30
+          - 60
+          - 90
+          type: integer
+          default: 30
+        description: |-
+          Nothing sold for at least this many days
+
+          * `30` - 30
+          * `60` - 60
+          * `90` - 90
+      tags:
+      - reports
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SlowMovers'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /reports/slow-movers:export:
+    get:
+      operationId: reportsSlowMoversExport
+      parameters:
+      - in: query
+        name: calendar
+        schema:
+          enum:
+          - bs
+          - ad
+          type: string
+          default: bs
+          minLength: 1
+        description: |-
+          * `bs` - bs
+          * `ad` - ad
+      - in: query
+        name: days
+        schema:
+          enum:
+          - 30
+          - 60
+          - 90
+          type: integer
+          default: 30
+        description: |-
+          Nothing sold for at least this many days
+
+          * `30` - 30
+          * `60` - 60
+          * `90` - 90
+      - in: query
+        name: language
+        schema:
+          enum:
+          - en
+          - ne
+          type: string
+          default: en
+          minLength: 1
+        description: |-
+          * `en` - en
+          * `ne` - ne
+      tags:
+      - reports
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /reports/stock-value:
+    get:
+      operationId: reportsStockValue
+      description: |-
+        R5: today's stock at cost and at selling price, per design, size, colour or category.
+        Only for those who may see cost prices.
+      parameters:
+      - in: query
+        name: group
+        schema:
+          enum:
+          - product
+          - size
+          - colour
+          - category
+          type: string
+          default: product
+          minLength: 1
+        description: |-
+          One row per design, size, colour or category
+
+          * `product` - product
+          * `size` - size
+          * `colour` - colour
+          * `category` - category
+      tags:
+      - reports
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockValue'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /reports/stock-value:export:
+    get:
+      operationId: reportsStockValueExport
+      parameters:
+      - in: query
+        name: calendar
+        schema:
+          enum:
+          - bs
+          - ad
+          type: string
+          default: bs
+          minLength: 1
+        description: |-
+          * `bs` - bs
+          * `ad` - ad
+      - in: query
+        name: group
+        schema:
+          enum:
+          - product
+          - size
+          - colour
+          - category
+          type: string
+          default: product
+          minLength: 1
+        description: |-
+          One row per design, size, colour or category
+
+          * `product` - product
+          * `size` - size
+          * `colour` - colour
+          * `category` - category
+      - in: query
+        name: language
+        schema:
+          enum:
+          - en
+          - ne
+          type: string
+          default: en
+          minLength: 1
+        description: |-
+          * `en` - en
+          * `ne` - ne
+      tags:
+      - reports
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
         '403':
           content:
             application/problem+json:
@@ -704,6 +2570,7 @@ paths:
           - CASH
           - QR_STATIC
           - EXCHANGE
+          - CREDIT
           type: string
           minLength: 1
         description: |-
@@ -712,6 +2579,7 @@ paths:
           * `CASH` - Cash
           * `QR_STATIC` - Qr Static
           * `EXCHANGE` - Exchange
+          * `CREDIT` - Credit
       - in: query
         name: search
         schema:
@@ -1034,6 +2902,577 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
           description: Problem
+  /stock:
+    get:
+      operationId: stockList
+      description: Every size and colour with what is on hand, by design (2B).
+      parameters:
+      - in: query
+        name: categoryId
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: limit
+        schema:
+          type: integer
+      - in: query
+        name: offset
+        schema:
+          type: integer
+      - in: query
+        name: search
+        schema:
+          type: string
+          maxLength: 100
+      - in: query
+        name: show
+        schema:
+          enum:
+          - all
+          - low
+          - out
+          - below
+          type: string
+          default: all
+          minLength: 1
+        description: |-
+          * `all` - all
+          * `low` - low
+          * `out` - out
+          * `below` - below
+      tags:
+      - stock
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockPage'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /stock/adjustments:
+    post:
+      operationId: stockAdjust
+      description: 'Correct one item''s stock with a reason: DAMAGED and LOST take
+        out, FOUND puts back, OTHER goes either way and needs a note. Answers with
+        the item as it is now.'
+      tags:
+      - stock
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdjustmentInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockItem'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /stock/counts:
+    get:
+      operationId: stockCountsList
+      parameters:
+      - in: query
+        name: cursor
+        schema:
+          type: string
+      - in: query
+        name: limit
+        schema:
+          type: integer
+      tags:
+      - stock
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CountPage'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+    post:
+      operationId: stockCountsPost
+      description: 'Post a count: each item counted is compared with the books, and
+        the differences are corrected. Items not in the count are left alone.'
+      tags:
+      - stock
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CountInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CountDetail'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /stock/counts/{count_id}:
+    get:
+      operationId: stockCountsDetail
+      parameters:
+      - in: path
+        name: count_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - stock
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CountDetail'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /stock/counts/preview:
+    post:
+      operationId: stockCountsPreview
+      description: What the books say now for the items counted, to show the differences
+        before posting.
+      tags:
+      - stock
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CountPreviewInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CountPreview'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /stock/summary:
+    get:
+      operationId: stockSummary
+      tags:
+      - stock
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockSummary'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /suppliers:
+    get:
+      operationId: suppliersList
+      parameters:
+      - in: query
+        name: limit
+        schema:
+          type: integer
+      - in: query
+        name: offset
+        schema:
+          type: integer
+      - in: query
+        name: search
+        schema:
+          type: string
+          maxLength: 100
+      - in: query
+        name: show
+        schema:
+          enum:
+          - active
+          - owed
+          - all
+          type: string
+          default: active
+          minLength: 1
+        description: |-
+          owed: a balance either way
+
+          * `active` - active
+          * `owed` - owed
+          * `all` - all
+      tags:
+      - purchasing
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplierPage'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+    post:
+      operationId: suppliersCreate
+      tags:
+      - purchasing
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SupplierInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Supplier'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /suppliers/{supplier_id}:
+    get:
+      operationId: suppliersDetail
+      parameters:
+      - in: path
+        name: supplier_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - purchasing
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Supplier'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+    patch:
+      operationId: suppliersUpdate
+      description: 'Send only what changed. isActive false: no new purchases from
+        it.'
+      parameters:
+      - in: path
+        name: supplier_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - purchasing
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedSupplierInRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Supplier'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /suppliers/{supplier_id}/ledger:
+    get:
+      operationId: suppliersLedger
+      description: The supplier's statement, newest first, with the balance after
+        each line.
+      parameters:
+      - in: query
+        name: cursor
+        schema:
+          type: string
+      - in: query
+        name: limit
+        schema:
+          type: integer
+      - in: path
+        name: supplier_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - purchasing
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LedgerPage'
+          description: ''
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /suppliers/{supplier_id}/payments:
+    post:
+      operationId: suppliersPay
+      description: Pay what the shop owes, in part or in full (more_than_owed otherwise).
+        Never from the counter's drawer. Answers with the supplier as it is now.
+      parameters:
+      - in: path
+        name: supplier_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - purchasing
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SupplierPaymentInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Supplier'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+  /suppliers/{supplier_id}/payments/{payment_id}/reverse:
+    post:
+      operationId: suppliersPaymentReverse
+      description: 'A payment entered wrongly: kept, marked reversed, and owed again.'
+      parameters:
+      - in: path
+        name: payment_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: supplier_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - purchasing
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReasonInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Supplier'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
   /sync/pull:
     get:
       operationId: syncPull
@@ -1227,6 +3666,212 @@ paths:
           description: Problem
 components:
   schemas:
+    AdjustmentInRequest:
+      type: object
+      properties:
+        clientUuid:
+          type: string
+          format: uuid
+          description: Made by the device; sending it again is safe
+        variantId:
+          type: string
+          format: uuid
+        qtyDelta:
+          type: integer
+          maximum: 10000
+          minimum: -10000
+          description: Positive in, negative out
+        reason:
+          $ref: '#/components/schemas/AdjustmentReason'
+        note:
+          type: string
+          default: ''
+          maxLength: 200
+      required:
+      - clientUuid
+      - qtyDelta
+      - reason
+      - variantId
+    AdjustmentReason:
+      enum:
+      - DAMAGED
+      - LOST
+      - FOUND
+      - OTHER
+      type: string
+      description: |-
+        * `DAMAGED` - Damaged
+        * `LOST` - Lost
+        * `FOUND` - Found
+        * `OTHER` - Other
+    BestSeller:
+      type: object
+      properties:
+        variantId:
+          type: string
+          format: uuid
+        productId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        nameNe:
+          type: string
+        code:
+          type: string
+        size:
+          type: string
+        colour:
+          type: string
+        qty:
+          type: integer
+          description: Sold, less brought back
+        salesNpr:
+          type: integer
+      required:
+      - code
+      - colour
+      - name
+      - nameNe
+      - productId
+      - qty
+      - salesNpr
+      - size
+      - variantId
+    BlankEnum:
+      enum:
+      - ''
+    BookDay:
+      type: object
+      properties:
+        row:
+          $ref: '#/components/schemas/BookRow'
+        steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/Step'
+      required:
+      - row
+      - steps
+    BookRow:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        day:
+          type: string
+          format: date
+          description: The Nepal day it opened (AD)
+        registerCode:
+          type: string
+        status:
+          $ref: '#/components/schemas/CashDayStatus'
+        floatNpr:
+          type: integer
+        cashSalesNpr:
+          type: integer
+        cashRefundsNpr:
+          type: integer
+        creditReceivedCashNpr:
+          type: integer
+        cashInNpr:
+          type: integer
+        cashOutNpr:
+          type: integer
+        expensesNpr:
+          type: integer
+          description: From the drawer
+        expectedCashNpr:
+          type: integer
+        countedCashNpr:
+          type:
+          - integer
+          - 'null'
+          description: Null while the day is open
+        differenceNpr:
+          type:
+          - integer
+          - 'null'
+          description: Counted less expected
+        cashReason:
+          type: string
+        leftNpr:
+          type:
+          - integer
+          - 'null'
+          description: Counted, less the next day's float at this counter; null until
+            it opens
+        closedBy:
+          type: string
+      required:
+      - cashInNpr
+      - cashOutNpr
+      - cashReason
+      - cashRefundsNpr
+      - cashSalesNpr
+      - closedBy
+      - countedCashNpr
+      - creditReceivedCashNpr
+      - day
+      - differenceNpr
+      - expectedCashNpr
+      - expensesNpr
+      - floatNpr
+      - id
+      - leftNpr
+      - registerCode
+      - status
+    BookTotal:
+      type: object
+      properties:
+        cashSalesNpr:
+          type: integer
+        cashRefundsNpr:
+          type: integer
+        creditReceivedCashNpr:
+          type: integer
+        cashInNpr:
+          type: integer
+        cashOutNpr:
+          type: integer
+        expensesNpr:
+          type: integer
+        differenceNpr:
+          type: integer
+        leftNpr:
+          type: integer
+      required:
+      - cashInNpr
+      - cashOutNpr
+      - cashRefundsNpr
+      - cashSalesNpr
+      - creditReceivedCashNpr
+      - differenceNpr
+      - expensesNpr
+      - leftNpr
+    CashBook:
+      type: object
+      properties:
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/BookRow'
+          description: Oldest first; an open day last
+        total:
+          $ref: '#/components/schemas/BookTotal'
+        supplierPayments:
+          type: array
+          items:
+            $ref: '#/components/schemas/SupplierPaid'
+          description: Never from the drawer (Q4, Q9)
+        supplierPaymentsNpr:
+          type: integer
+      required:
+      - rows
+      - supplierPayments
+      - supplierPaymentsNpr
+      - total
     CashCloseRequest:
       type: object
       properties:
@@ -1438,6 +4083,10 @@ components:
         occurredAt:
           type: string
           format: date-time
+        whatFor:
+          oneOf:
+          - $ref: '#/components/schemas/WhatForEnum'
+          - $ref: '#/components/schemas/BlankEnum'
         by:
           type: string
           default: ''
@@ -1448,6 +4097,7 @@ components:
       - kind
       - note
       - occurredAt
+      - whatFor
     CashMovementKind:
       enum:
       - CASH_IN
@@ -1534,6 +4184,21 @@ components:
           type: string
           format: date-time
           description: When, on the device's clock
+        whatFor:
+          default: ''
+          description: |-
+            What an expense was for; empty when not grouped
+
+            * `RENT` - Rent
+            * `ELECTRICITY` - Electricity
+            * `STAFF` - Staff
+            * `TRANSPORT` - Transport
+            * `TEA` - Tea and snacks
+            * `SUPPLIES` - Shop supplies
+            * `OTHER` - Other
+          oneOf:
+          - $ref: '#/components/schemas/WhatForEnum'
+          - $ref: '#/components/schemas/BlankEnum'
       required:
       - amountNpr
       - at
@@ -1580,6 +4245,658 @@ components:
           maxLength: 80
       required:
       - name
+    CountDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        note:
+          type: string
+        postedAt:
+          type: string
+          format: date-time
+        postedBy:
+          type: string
+          default: ''
+        items:
+          type: integer
+          description: Sizes and colours counted
+        counted:
+          type: integer
+          description: Pieces found
+        expected:
+          type: integer
+          description: Pieces the books had
+        changed:
+          type: integer
+          description: Items whose count differed from the books
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/CountLine'
+      required:
+      - changed
+      - counted
+      - expected
+      - id
+      - items
+      - lines
+      - note
+      - postedAt
+    CountInRequest:
+      type: object
+      properties:
+        clientUuid:
+          type: string
+          format: uuid
+          description: Made by the device; sending it again is safe
+        note:
+          type: string
+          default: ''
+          maxLength: 200
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/CountedInRequest'
+          maxItems: 2000
+          minItems: 1
+      required:
+      - clientUuid
+      - lines
+    CountLine:
+      type: object
+      properties:
+        variantId:
+          type: string
+          format: uuid
+        productId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        nameNe:
+          type: string
+        code:
+          type: string
+        size:
+          type: string
+        colour:
+          type: string
+        expectedQty:
+          type: integer
+        countedQty:
+          type: integer
+      required:
+      - code
+      - colour
+      - countedQty
+      - expectedQty
+      - name
+      - nameNe
+      - productId
+      - size
+      - variantId
+    CountPage:
+      type: object
+      properties:
+        next:
+          type:
+          - string
+          - 'null'
+          format: uri
+        previous:
+          type:
+          - string
+          - 'null'
+          format: uri
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/CountSummary'
+      required:
+      - next
+      - previous
+      - results
+    CountPreview:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/StockItem'
+          description: What the books say now
+      required:
+      - items
+    CountPreviewInRequest:
+      type: object
+      properties:
+        variantIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 2000
+          minItems: 1
+      required:
+      - variantIds
+    CountSummary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        note:
+          type: string
+        postedAt:
+          type: string
+          format: date-time
+        postedBy:
+          type: string
+          default: ''
+        items:
+          type: integer
+          description: Sizes and colours counted
+        counted:
+          type: integer
+          description: Pieces found
+        expected:
+          type: integer
+          description: Pieces the books had
+        changed:
+          type: integer
+          description: Items whose count differed from the books
+      required:
+      - changed
+      - counted
+      - expected
+      - id
+      - items
+      - note
+      - postedAt
+    CountedInRequest:
+      type: object
+      properties:
+        variantId:
+          type: string
+          format: uuid
+        countedQty:
+          type: integer
+          maximum: 100000
+          minimum: 0
+      required:
+      - countedQty
+      - variantId
+    Credit:
+      type: object
+      properties:
+        owedNpr:
+          type: integer
+          description: What customers owe now; those paid ahead left out
+        overdueNpr:
+          type: integer
+        customersOwing:
+          type: integer
+        receivedNpr:
+          type: integer
+          description: Paid back in the period; reversed payments left out
+      required:
+      - customersOwing
+      - overdueNpr
+      - owedNpr
+      - receivedNpr
+    Customer:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        phone:
+          type: string
+          description: Digits only
+        address:
+          type: string
+        note:
+          type: string
+        isActive:
+          type: boolean
+        balanceNpr:
+          type: integer
+          description: What the customer owes; below 0 when paid ahead
+        overdueNpr:
+          type: integer
+          description: The part of what they owe older than the shop's limit
+        lastBillAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        billCount:
+          type: integer
+      required:
+      - address
+      - balanceNpr
+      - billCount
+      - id
+      - isActive
+      - lastBillAt
+      - name
+      - note
+      - overdueNpr
+      - phone
+    CustomerBill:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        billNo:
+          type: string
+        billedAt:
+          type: string
+          format: date-time
+        totalNpr:
+          type: integer
+        creditNpr:
+          type: integer
+          readOnly: true
+          description: The part left on credit
+        pieces:
+          type: integer
+        status:
+          $ref: '#/components/schemas/SaleStatus'
+      required:
+      - billNo
+      - billedAt
+      - creditNpr
+      - id
+      - pieces
+      - status
+      - totalNpr
+    CustomerBillPage:
+      type: object
+      properties:
+        next:
+          type:
+          - string
+          - 'null'
+          format: uri
+        previous:
+          type:
+          - string
+          - 'null'
+          format: uri
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/CustomerBill'
+      required:
+      - next
+      - previous
+      - results
+    CustomerInRequest:
+      type: object
+      description: New customer, or (PATCH) only what changed.
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        phone:
+          type: string
+          minLength: 1
+          description: 7 to 10 digits; +977 is dropped
+          maxLength: 20
+        address:
+          type: string
+          maxLength: 250
+        note:
+          type: string
+          maxLength: 250
+        isActive:
+          type: boolean
+      required:
+      - name
+      - phone
+    CustomerLedgerEntry:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          $ref: '#/components/schemas/CustomerLedgerKind'
+        amountNpr:
+          type: integer
+          description: 'Positive: owes more; negative: less'
+        balanceAfterNpr:
+          type: integer
+        at:
+          type: string
+          format: date-time
+        by:
+          type: string
+          default: ''
+        saleId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        billNo:
+          type: string
+          default: ''
+        returnNo:
+          type: string
+          default: ''
+        paymentId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        method:
+          oneOf:
+          - $ref: '#/components/schemas/MoneyMethod'
+          - $ref: '#/components/schemas/NullEnum'
+        note:
+          type: string
+          readOnly: true
+        reversed:
+          type: boolean
+          readOnly: true
+          description: A payment reversed later
+      required:
+      - amountNpr
+      - at
+      - balanceAfterNpr
+      - id
+      - kind
+      - note
+      - paymentId
+      - reversed
+      - saleId
+    CustomerLedgerKind:
+      enum:
+      - CREDIT
+      - RETURN
+      - BILL_CANCELLED
+      - PAYMENT
+      - PAYMENT_REVERSED
+      type: string
+      description: |-
+        * `CREDIT` - Credit
+        * `RETURN` - Return
+        * `BILL_CANCELLED` - Bill Cancelled
+        * `PAYMENT` - Payment
+        * `PAYMENT_REVERSED` - Payment Reversed
+    CustomerLedgerPage:
+      type: object
+      properties:
+        next:
+          type:
+          - string
+          - 'null'
+          format: uri
+        previous:
+          type:
+          - string
+          - 'null'
+          format: uri
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/CustomerLedgerEntry'
+      required:
+      - next
+      - previous
+      - results
+    CustomerPage:
+      type: object
+      properties:
+        count:
+          type: integer
+        next:
+          type:
+          - string
+          - 'null'
+          format: uri
+        previous:
+          type:
+          - string
+          - 'null'
+          format: uri
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Customer'
+      required:
+      - count
+      - next
+      - previous
+      - results
+    CustomerPaymentInRequest:
+      type: object
+      properties:
+        clientUuid:
+          type: string
+          format: uuid
+          description: Made by the device; sending it again is safe
+        amountNpr:
+          type: integer
+          maximum: 100000000
+          minimum: 1
+        method:
+          $ref: '#/components/schemas/MoneyMethod'
+        registerId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+          description: The counter it was received at; cash needs one
+        receivedAt:
+          type: string
+          format: date-time
+          description: On the device's clock
+        note:
+          type: string
+          default: ''
+          maxLength: 200
+      required:
+      - amountNpr
+      - clientUuid
+      - method
+      - receivedAt
+    CustomerPushInRequest:
+      type: object
+      description: 'A customer added at the counter, perhaps offline: the counter
+        chose the id.'
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        phone:
+          type: string
+          minLength: 1
+          maxLength: 20
+        address:
+          type: string
+          default: ''
+          maxLength: 250
+        note:
+          type: string
+          default: ''
+          maxLength: 250
+      required:
+      - id
+      - name
+      - phone
+    CustomerPushResult:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: As the counter sent it
+        status:
+          $ref: '#/components/schemas/PushResultStatusEnum'
+        customerId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+          description: 'Who it is now: another customer when the phone was already
+            known'
+        balanceNpr:
+          type:
+          - integer
+          - 'null'
+        code:
+          description: |-
+            Why a customer was refused
+
+            * `customer_not_allowed` - customer_not_allowed
+            * `phone_invalid` - phone_invalid
+            * `validation_error` - validation_error
+          oneOf:
+          - $ref: '#/components/schemas/CustomerPushResultCodeEnum'
+          - $ref: '#/components/schemas/NullEnum'
+      required:
+      - code
+      - id
+      - status
+    CustomerPushResultCodeEnum:
+      enum:
+      - customer_not_allowed
+      - phone_invalid
+      - validation_error
+      type: string
+      description: |-
+        * `customer_not_allowed` - customer_not_allowed
+        * `phone_invalid` - phone_invalid
+        * `validation_error` - validation_error
+    CustomerReasonInRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 200
+      required:
+      - reason
+    Dashboard:
+      type: object
+      properties:
+        firstDay:
+          type: string
+          format: date
+        lastDay:
+          type: string
+          format: date
+        totals:
+          $ref: '#/components/schemas/Totals'
+        previous:
+          allOf:
+          - $ref: '#/components/schemas/Totals'
+          description: The same number of days just before, to compare
+        trend:
+          type: array
+          items:
+            $ref: '#/components/schemas/DayPoint'
+          description: Every day of the period (at least the 7 ending on its last
+            day), oldest first
+        bestSellers:
+          type: array
+          items:
+            $ref: '#/components/schemas/BestSeller'
+        lowStock:
+          type: array
+          items:
+            $ref: '#/components/schemas/LowStock'
+          description: The lowest first
+        lowStockCount:
+          type: integer
+        recentBills:
+          type: array
+          items:
+            $ref: '#/components/schemas/RecentBill'
+          description: Any day
+        categories:
+          type: array
+          items:
+            $ref: '#/components/schemas/Group'
+          description: Most items first
+        sizes:
+          type: array
+          items:
+            $ref: '#/components/schemas/Group'
+          description: The 6 that sold most
+        colours:
+          type: array
+          items:
+            $ref: '#/components/schemas/Group'
+          description: The 6 that sold most
+        hours:
+          type: array
+          items:
+            $ref: '#/components/schemas/HourPoint'
+          description: Hours that had bills, in order
+        slowMovers:
+          type: array
+          items:
+            $ref: '#/components/schemas/SlowMover'
+          description: In stock, no sale in 30 days; most stock first
+        slowMoverCount:
+          type: integer
+        stock:
+          $ref: '#/components/schemas/StockFigures'
+        profit:
+          oneOf:
+          - $ref: '#/components/schemas/Profit'
+          - type: 'null'
+          description: Null without cost_price.view
+        credit:
+          oneOf:
+          - $ref: '#/components/schemas/Credit'
+          - type: 'null'
+          description: Null without ledgers.view
+      required:
+      - bestSellers
+      - categories
+      - colours
+      - credit
+      - firstDay
+      - hours
+      - lastDay
+      - lowStock
+      - lowStockCount
+      - previous
+      - profit
+      - recentBills
+      - sizes
+      - slowMoverCount
+      - slowMovers
+      - stock
+      - totals
+      - trend
+    DayPoint:
+      type: object
+      properties:
+        day:
+          type: string
+          format: date
+        salesNpr:
+          type: integer
+        bills:
+          type: integer
+      required:
+      - bills
+      - day
+      - salesNpr
     DaySummary:
       type: object
       properties:
@@ -1599,11 +4916,20 @@ components:
           type: integer
         expensesNpr:
           type: integer
+        creditSalesNpr:
+          type: integer
+          description: 'Left on credit (less taken off): not in the drawer'
+        creditReceivedCashNpr:
+          type: integer
+          description: 'Credit paid back in cash: in the drawer'
+        creditReceivedQrNpr:
+          type: integer
+          description: Credit paid back by QR
         expectedCashNpr:
           type: integer
         qrNpr:
           type: integer
-          description: QR taken less QR given back
+          description: QR taken less QR given back, with credit paid back by QR
         bills:
           type: integer
         lateBills:
@@ -1615,6 +4941,9 @@ components:
       - cashOutNpr
       - cashRefundsNpr
       - cashSalesNpr
+      - creditReceivedCashNpr
+      - creditReceivedQrNpr
+      - creditSalesNpr
       - expectedCashNpr
       - expensesNpr
       - floatNpr
@@ -1667,6 +4996,561 @@ components:
       - lines
       - refundMethod
       - saleId
+    ExpenseInPaidFromEnum:
+      enum:
+      - BANK
+      - QR
+      - OWNER
+      type: string
+      description: |-
+        * `BANK` - Bank
+        * `QR` - Qr
+        * `OWNER` - Owner
+    ExpenseInRequest:
+      type: object
+      properties:
+        clientUuid:
+          type: string
+          format: uuid
+          description: Made by the device; sending it again is safe
+        spentOn:
+          type: string
+          format: date
+          description: The Nepal day it was paid (AD)
+        amountNpr:
+          type: integer
+          maximum: 100000000
+          minimum: 1
+        paidFrom:
+          $ref: '#/components/schemas/ExpenseInPaidFromEnum'
+        whatFor:
+          default: ''
+          oneOf:
+          - $ref: '#/components/schemas/WhatForEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        note:
+          type: string
+          default: ''
+          maxLength: 200
+      required:
+      - amountNpr
+      - clientUuid
+      - paidFrom
+      - spentOn
+    ExpenseReverseRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 200
+      required:
+      - reason
+    ExpenseRow:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        day:
+          type: string
+          format: date
+        paidFrom:
+          $ref: '#/components/schemas/ExpenseRowPaidFromEnum'
+        whatFor:
+          oneOf:
+          - $ref: '#/components/schemas/WhatForEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        amountNpr:
+          type: integer
+        note:
+          type: string
+        registerCode:
+          type: string
+          description: From a drawer only
+        by:
+          type: string
+        reversedAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        reversedBy:
+          type: string
+        reverseReason:
+          type: string
+      required:
+      - amountNpr
+      - by
+      - day
+      - id
+      - note
+      - paidFrom
+      - registerCode
+      - reverseReason
+      - reversedAt
+      - reversedBy
+      - whatFor
+    ExpenseRowPaidFromEnum:
+      enum:
+      - DRAWER
+      - BANK
+      - QR
+      - OWNER
+      type: string
+      description: |-
+        * `DRAWER` - DRAWER
+        * `BANK` - BANK
+        * `QR` - QR
+        * `OWNER` - OWNER
+    Expenses:
+      type: object
+      properties:
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExpenseRow'
+          description: Newest first; reversed ones too
+        totalNpr:
+          type: integer
+          description: Not reversed
+        drawerNpr:
+          type: integer
+        outsideNpr:
+          type: integer
+        byWhatFor:
+          type: array
+          items:
+            $ref: '#/components/schemas/WhatForTotal'
+          description: Largest first
+      required:
+      - byWhatFor
+      - drawerNpr
+      - outsideNpr
+      - rows
+      - totalNpr
+    Group:
+      type: object
+      properties:
+        name:
+          type: string
+          description: Empty for items with no category
+        nameNe:
+          type: string
+        qty:
+          type: integer
+          description: Sold, less brought back
+        salesNpr:
+          type: integer
+      required:
+      - name
+      - nameNe
+      - qty
+      - salesNpr
+    HourPoint:
+      type: object
+      properties:
+        hour:
+          type: integer
+          maximum: 23
+          minimum: 0
+          description: Nepal time
+        bills:
+          type: integer
+        salesNpr:
+          type: integer
+      required:
+      - bills
+      - hour
+      - salesNpr
+    ImportBatch:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        fileName:
+          type: string
+        products:
+          type: integer
+        variants:
+          type: integer
+        stockUnits:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+      required:
+      - createdAt
+      - fileName
+      - id
+      - products
+      - stockUnits
+      - variants
+    ImportColumn:
+      enum:
+      - code
+      - name
+      - name_ne
+      - category
+      - fabric
+      - size
+      - colour
+      - price
+      - cost
+      - stock
+      - barcode
+      type: string
+      description: |-
+        * `code` - code
+        * `name` - name
+        * `name_ne` - name_ne
+        * `category` - category
+        * `fabric` - fabric
+        * `size` - size
+        * `colour` - colour
+        * `price` - price
+        * `cost` - cost
+        * `stock` - stock
+        * `barcode` - barcode
+    ImportFileRequest:
+      type: object
+      properties:
+        file:
+          type: string
+          format: binary
+          description: An .xlsx or a UTF-8 .csv, up to 5 MB and 10,000 rows
+      required:
+      - file
+    ImportLine:
+      type: object
+      properties:
+        row:
+          type: integer
+        code:
+          type: string
+        name:
+          type: string
+        size:
+          type: string
+        colour:
+          type: string
+        priceNpr:
+          type: integer
+        costNpr:
+          type:
+          - integer
+          - 'null'
+        stock:
+          type: integer
+        barcode:
+          type: string
+          description: 'Empty: Hisabsar makes one'
+        exists:
+          type: boolean
+          description: 'Already in Hisabsar: left as it is (I1)'
+      required:
+      - barcode
+      - code
+      - colour
+      - costNpr
+      - exists
+      - name
+      - priceNpr
+      - row
+      - size
+      - stock
+    ImportPreview:
+      type: object
+      properties:
+        rows:
+          type: integer
+        newProducts:
+          type: integer
+        existingProducts:
+          type: integer
+        newVariants:
+          type: integer
+          readOnly: true
+        existingVariants:
+          type: integer
+          readOnly: true
+        stockUnits:
+          type: integer
+        newCategories:
+          type: array
+          items:
+            type: string
+        newSizes:
+          type: array
+          items:
+            type: string
+        newColours:
+          type: array
+          items:
+            type: string
+        ignoredColumns:
+          type: array
+          items:
+            type: string
+        problemCount:
+          type: integer
+          readOnly: true
+        problems:
+          type: array
+          items:
+            $ref: '#/components/schemas/ImportProblem'
+          readOnly: true
+          description: The first 500
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/ImportLine'
+          readOnly: true
+          description: The first 50 rows
+      required:
+      - existingProducts
+      - existingVariants
+      - ignoredColumns
+      - lines
+      - newCategories
+      - newColours
+      - newProducts
+      - newSizes
+      - newVariants
+      - problemCount
+      - problems
+      - rows
+      - stockUnits
+    ImportProblem:
+      type: object
+      properties:
+        row:
+          type: integer
+          description: As the spreadsheet numbers it; the header is row 1
+        column:
+          $ref: '#/components/schemas/ImportColumn'
+        code:
+          $ref: '#/components/schemas/ImportProblemCode'
+        otherRow:
+          type:
+          - integer
+          - 'null'
+      required:
+      - code
+      - column
+      - otherRow
+      - row
+    ImportProblemCode:
+      enum:
+      - missing_column
+      - required
+      - not_whole_number
+      - negative
+      - too_large
+      - too_long
+      - not_same_as_row
+      - listed_twice
+      - barcode_not_digits
+      - barcode_listed_twice
+      - barcode_taken
+      type: string
+      description: |-
+        * `missing_column` - missing_column
+        * `required` - required
+        * `not_whole_number` - not_whole_number
+        * `negative` - negative
+        * `too_large` - too_large
+        * `too_long` - too_long
+        * `not_same_as_row` - not_same_as_row
+        * `listed_twice` - listed_twice
+        * `barcode_not_digits` - barcode_not_digits
+        * `barcode_listed_twice` - barcode_listed_twice
+        * `barcode_taken` - barcode_taken
+    ImportRequest:
+      type: object
+      properties:
+        file:
+          type: string
+          format: binary
+          description: An .xlsx or a UTF-8 .csv, up to 5 MB and 10,000 rows
+        clientUuid:
+          type: string
+          format: uuid
+          description: Made by the browser; sending it again is safe
+      required:
+      - clientUuid
+      - file
+    ItemPart:
+      type: object
+      properties:
+        size:
+          type: string
+        colour:
+          type: string
+        qty:
+          type: integer
+          description: Sold, less brought back
+        salesNpr:
+          type: integer
+      required:
+      - colour
+      - qty
+      - salesNpr
+      - size
+    Items:
+      type: object
+      properties:
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/ItemsRow'
+          description: Most sales first
+        total:
+          allOf:
+          - $ref: '#/components/schemas/ItemsRow'
+          description: The whole period
+      required:
+      - rows
+      - total
+    ItemsRow:
+      type: object
+      properties:
+        key:
+          type: string
+          description: Design id, size, colour or category; empty for none
+        name:
+          type: string
+        nameNe:
+          type: string
+        code:
+          type: string
+          description: A design's code; empty for other groups
+        category:
+          type: string
+          description: A design's category
+        soldQty:
+          type: integer
+          description: On bills made in the period
+        backQty:
+          type: integer
+          description: Returned or on bills cancelled in the period
+        qty:
+          type: integer
+          description: Sold less back
+        salesNpr:
+          type: integer
+          description: Sold less back, with VAT
+        sharePercent:
+          type: integer
+          description: Of the period's net sales
+        profitNpr:
+          type:
+          - integer
+          - 'null'
+          description: Null without cost_price.view
+        noCostQty:
+          type: integer
+          description: 'Pieces with no cost recorded: left out of the profit'
+        parts:
+          type: array
+          items:
+            $ref: '#/components/schemas/ItemPart'
+          description: A design's sizes and colours
+      required:
+      - backQty
+      - category
+      - code
+      - key
+      - name
+      - nameNe
+      - noCostQty
+      - parts
+      - profitNpr
+      - qty
+      - salesNpr
+      - sharePercent
+      - soldQty
+    LedgerEntry:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          $ref: '#/components/schemas/SupplierLedgerKind'
+        amountNpr:
+          type: integer
+          description: 'Positive: owed more; negative: less'
+        balanceAfterNpr:
+          type: integer
+        at:
+          type: string
+          format: date-time
+        by:
+          type: string
+          default: ''
+        purchaseId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        refNo:
+          type: string
+          default: ''
+        billedOn:
+          type: string
+          format: date
+        paymentId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        method:
+          oneOf:
+          - $ref: '#/components/schemas/MoneyMethod'
+          - $ref: '#/components/schemas/NullEnum'
+        paidOn:
+          type: string
+          format: date
+        note:
+          type: string
+          readOnly: true
+        reversed:
+          type: boolean
+          readOnly: true
+          description: A payment reversed later
+      required:
+      - amountNpr
+      - at
+      - balanceAfterNpr
+      - id
+      - kind
+      - note
+      - paymentId
+      - purchaseId
+      - reversed
+    LedgerPage:
+      type: object
+      properties:
+        next:
+          type:
+          - string
+          - 'null'
+          format: uri
+        previous:
+          type:
+          - string
+          - 'null'
+          format: uri
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/LedgerEntry'
+      required:
+      - next
+      - previous
+      - results
     LoginRequest:
       type: object
       properties:
@@ -1690,6 +5574,49 @@ components:
           format: binary
       required:
       - file
+    LowStock:
+      type: object
+      properties:
+        variantId:
+          type: string
+          format: uuid
+        productId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        nameNe:
+          type: string
+        code:
+          type: string
+        size:
+          type: string
+        colour:
+          type: string
+        onHand:
+          type: integer
+        lowStockLevel:
+          type: integer
+      required:
+      - code
+      - colour
+      - lowStockLevel
+      - name
+      - nameNe
+      - onHand
+      - productId
+      - size
+      - variantId
+    MoneyMethod:
+      enum:
+      - CASH
+      - QR
+      - BANK
+      type: string
+      description: |-
+        * `CASH` - Cash
+        * `QR` - Qr
+        * `BANK` - Bank
     Movement:
       type: object
       properties:
@@ -1707,9 +5634,27 @@ components:
         occurredAt:
           type: string
           format: date-time
+        adjustmentReason:
+          description: |-
+            For ADJUSTMENT: why, as a code the UI translates
+
+            * `DAMAGED` - Damaged
+            * `LOST` - Lost
+            * `FOUND` - Found
+            * `OTHER` - Other
+          oneOf:
+          - $ref: '#/components/schemas/AdjustmentReason'
+          - $ref: '#/components/schemas/NullEnum'
+        note:
+          type:
+          - string
+          - 'null'
+          description: 'For ADJUSTMENT: what was written'
       required:
+      - adjustmentReason
       - id
       - kind
+      - note
       - occurredAt
       - qtyDelta
       - reason
@@ -1849,6 +5794,27 @@ components:
       required:
       - kind
       - value
+    PatchedCustomerInRequest:
+      type: object
+      description: New customer, or (PATCH) only what changed.
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        phone:
+          type: string
+          minLength: 1
+          description: 7 to 10 digits; +977 is dropped
+          maxLength: 20
+        address:
+          type: string
+          maxLength: 250
+        note:
+          type: string
+          maxLength: 250
+        isActive:
+          type: boolean
     PatchedProductUpdateRequest:
       type: object
       properties:
@@ -1909,6 +5875,34 @@ components:
         billFooter:
           type: string
           maxLength: 200
+        purchaseVatInCost:
+          type: boolean
+        creditOverdueDays:
+          type: integer
+          maximum: 365
+          minimum: 1
+    PatchedSupplierInRequest:
+      type: object
+      description: New supplier, or (PATCH) only what changed.
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        phone:
+          type: string
+          maxLength: 20
+        address:
+          type: string
+          maxLength: 250
+        panNo:
+          oneOf:
+          - type: string
+            pattern: ^[0-9]{9}$
+          - type: string
+            maxLength: 0
+        isActive:
+          type: boolean
     PatchedVariantUpdateRequest:
       type: object
       properties:
@@ -1950,11 +5944,72 @@ components:
       - CASH
       - QR_STATIC
       - EXCHANGE
+      - CREDIT
       type: string
       description: |-
         * `CASH` - Cash
         * `QR_STATIC` - Qr Static
         * `EXCHANGE` - Exchange
+        * `CREDIT` - Credit
+    PaymentMethods:
+      type: object
+      properties:
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/PaymentMethodsRow'
+          description: Oldest first
+        total:
+          allOf:
+          - $ref: '#/components/schemas/PaymentMethodsRow'
+          description: The whole period
+      required:
+      - rows
+      - total
+    PaymentMethodsRow:
+      type: object
+      properties:
+        firstDay:
+          type: string
+          format: date
+        lastDay:
+          type: string
+          format: date
+          description: Same as firstDay for a day
+        cashNpr:
+          type: integer
+          description: Paid in cash on bills
+        qrNpr:
+          type: integer
+        creditNpr:
+          type: integer
+          description: Left on credit, less credit taken off by returns, cancels
+        givenBackCashNpr:
+          type: integer
+        givenBackQrNpr:
+          type: integer
+        receivedCashNpr:
+          type: integer
+          description: Credit paid back; reversed payments left out
+        receivedQrNpr:
+          type: integer
+        receivedBankNpr:
+          type: integer
+        moneyInNpr:
+          type: integer
+          description: Cash and QR from bills, less given back, plus received
+      required:
+      - cashNpr
+      - creditNpr
+      - firstDay
+      - givenBackCashNpr
+      - givenBackQrNpr
+      - lastDay
+      - moneyInNpr
+      - qrNpr
+      - receivedBankNpr
+      - receivedCashNpr
+      - receivedQrNpr
     Photo:
       type: object
       description: 'URLs come from the storage: /media/... on the local disk, the
@@ -2088,6 +6143,14 @@ components:
       - return_too_many
       - day_changed
       - reason_required
+      - import_unreadable
+      - import_too_large
+      - import_has_problems
+      - supplier_bill_exists
+      - more_than_owed
+      - phone_invalid
+      - phone_taken
+      - counter_needed
       - error
       type: string
       description: |-
@@ -2115,6 +6178,14 @@ components:
         * `return_too_many` - return_too_many
         * `day_changed` - day_changed
         * `reason_required` - reason_required
+        * `import_unreadable` - import_unreadable
+        * `import_too_large` - import_too_large
+        * `import_has_problems` - import_has_problems
+        * `supplier_bill_exists` - supplier_bill_exists
+        * `more_than_owed` - more_than_owed
+        * `phone_invalid` - phone_invalid
+        * `phone_taken` - phone_taken
+        * `counter_needed` - counter_needed
         * `error` - error
     ProblemErrorItem:
       type: object
@@ -2233,6 +6304,380 @@ components:
       - next
       - previous
       - results
+    Profit:
+      type: object
+      properties:
+        profitNpr:
+          type: integer
+          description: Sales without VAT, less cost
+        marginPercent:
+          type: integer
+        unknownCostItems:
+          type: integer
+          description: 'Sold items with no cost recorded: left out'
+      required:
+      - marginPercent
+      - profitNpr
+      - unknownCostItems
+    PurchaseDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        supplierId:
+          type: string
+          format: uuid
+        supplierName:
+          type: string
+        refNo:
+          type: string
+        billedOn:
+          type: string
+          format: date
+        totalNpr:
+          type: integer
+        paidNpr:
+          type: integer
+          description: Paid when it was entered
+        items:
+          type: integer
+          description: Sizes and colours
+        pieces:
+          type: integer
+        status:
+          $ref: '#/components/schemas/PurchaseStatus'
+        enteredAt:
+          type: string
+          format: date-time
+        enteredBy:
+          type: string
+          default: ''
+        withVat:
+          type: boolean
+        vatRateBp:
+          type: integer
+        vatInCost:
+          type: boolean
+        subtotalNpr:
+          type: integer
+        vatNpr:
+          type: integer
+        note:
+          type: string
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/PurchaseLine'
+        payments:
+          type: array
+          items:
+            $ref: '#/components/schemas/PurchasePayment'
+          description: Paid while entering it
+        cancelledAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        cancelledBy:
+          type: string
+          default: ''
+        cancelReason:
+          type: string
+      required:
+      - billedOn
+      - cancelReason
+      - cancelledAt
+      - enteredAt
+      - id
+      - items
+      - lines
+      - note
+      - paidNpr
+      - payments
+      - pieces
+      - refNo
+      - status
+      - subtotalNpr
+      - supplierId
+      - supplierName
+      - totalNpr
+      - vatInCost
+      - vatNpr
+      - vatRateBp
+      - withVat
+    PurchaseInRequest:
+      type: object
+      properties:
+        clientUuid:
+          type: string
+          format: uuid
+          description: Made by the device; sending it again is safe
+        supplierId:
+          type: string
+          format: uuid
+        refNo:
+          type: string
+          minLength: 1
+          description: The supplier's bill number
+          maxLength: 40
+        billedOn:
+          type: string
+          format: date
+          description: The date on the supplier's bill (AD)
+        withVat:
+          type: boolean
+          description: The supplier's bill shows VAT
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/PurchaseLineInRequest'
+          maxItems: 500
+          minItems: 1
+        paidNpr:
+          type: integer
+          maximum: 1000000000
+          minimum: 0
+        paidBy:
+          description: |-
+            When paidNpr > 0
+
+            * `CASH` - Cash
+            * `BANK` - Bank
+            * `QR` - Qr
+          oneOf:
+          - $ref: '#/components/schemas/MoneyMethod'
+          - $ref: '#/components/schemas/NullEnum'
+        note:
+          type: string
+          default: ''
+          maxLength: 200
+      required:
+      - billedOn
+      - clientUuid
+      - lines
+      - paidNpr
+      - refNo
+      - supplierId
+      - withVat
+    PurchaseLine:
+      type: object
+      properties:
+        variantId:
+          type: string
+          format: uuid
+        productId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        nameNe:
+          type: string
+        code:
+          type: string
+        size:
+          type: string
+        colour:
+          type: string
+        barcode:
+          type: string
+        priceNpr:
+          type: integer
+          description: Selling price now
+        qty:
+          type: integer
+        unitCostNpr:
+          type: integer
+          description: Before VAT
+        lineTotalNpr:
+          type: integer
+        vatNpr:
+          type: integer
+        costSetNpr:
+          type: integer
+          description: The item's new cost
+      required:
+      - barcode
+      - code
+      - colour
+      - costSetNpr
+      - lineTotalNpr
+      - name
+      - nameNe
+      - priceNpr
+      - productId
+      - qty
+      - size
+      - unitCostNpr
+      - variantId
+      - vatNpr
+    PurchaseLineInRequest:
+      type: object
+      properties:
+        variantId:
+          type: string
+          format: uuid
+        qty:
+          type: integer
+          maximum: 10000
+          minimum: 1
+        unitCostNpr:
+          type: integer
+          maximum: 10000000
+          minimum: 0
+          description: As on the supplier's bill, before VAT
+      required:
+      - qty
+      - unitCostNpr
+      - variantId
+    PurchasePage:
+      type: object
+      properties:
+        next:
+          type:
+          - string
+          - 'null'
+          format: uri
+        previous:
+          type:
+          - string
+          - 'null'
+          format: uri
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PurchaseSummary'
+      required:
+      - next
+      - previous
+      - results
+    PurchasePayment:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        amountNpr:
+          type: integer
+        method:
+          $ref: '#/components/schemas/MoneyMethod'
+        paidOn:
+          type: string
+          format: date
+        reversedAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+      required:
+      - amountNpr
+      - id
+      - method
+      - paidOn
+      - reversedAt
+    PurchaseStatus:
+      enum:
+      - POSTED
+      - CANCELLED
+      type: string
+      description: |-
+        * `POSTED` - Posted
+        * `CANCELLED` - Cancelled
+    PurchaseSummary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        supplierId:
+          type: string
+          format: uuid
+        supplierName:
+          type: string
+        refNo:
+          type: string
+        billedOn:
+          type: string
+          format: date
+        totalNpr:
+          type: integer
+        paidNpr:
+          type: integer
+          description: Paid when it was entered
+        items:
+          type: integer
+          description: Sizes and colours
+        pieces:
+          type: integer
+        status:
+          $ref: '#/components/schemas/PurchaseStatus'
+        enteredAt:
+          type: string
+          format: date-time
+        enteredBy:
+          type: string
+          default: ''
+      required:
+      - billedOn
+      - enteredAt
+      - id
+      - items
+      - paidNpr
+      - pieces
+      - refNo
+      - status
+      - supplierId
+      - supplierName
+      - totalNpr
+    Purchases:
+      type: object
+      properties:
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/PurchasesRow'
+          description: Most bought first
+        total:
+          $ref: '#/components/schemas/PurchasesRow'
+      required:
+      - rows
+      - total
+    PurchasesRow:
+      type: object
+      properties:
+        key:
+          type: string
+          description: The supplier's id; empty for the total
+        name:
+          type: string
+        purchases:
+          type: integer
+          description: Supplier bills dated in the period, not cancelled
+        pieces:
+          type: integer
+        subtotalNpr:
+          type: integer
+          description: Before VAT
+        vatNpr:
+          type: integer
+        totalNpr:
+          type: integer
+        paidNpr:
+          type: integer
+          description: Paid in the period, not reversed
+        owedNpr:
+          type: integer
+          description: Owed now; below 0 when the supplier owes the shop
+      required:
+      - key
+      - name
+      - owedNpr
+      - paidNpr
+      - pieces
+      - purchases
+      - subtotalNpr
+      - totalNpr
+      - vatNpr
     PushRefusalCode:
       enum:
       - bill_number_invalid
@@ -2243,6 +6688,10 @@ components:
       - payments_mismatch
       - exchange_invalid
       - exchange_bill_changed
+      - unknown_customer
+      - credit_needs_customer
+      - credit_not_allowed
+      - exchange_credit_bill
       type: string
       description: |-
         * `bill_number_invalid` - bill_number_invalid
@@ -2253,6 +6702,10 @@ components:
         * `payments_mismatch` - payments_mismatch
         * `exchange_invalid` - exchange_invalid
         * `exchange_bill_changed` - exchange_bill_changed
+        * `unknown_customer` - unknown_customer
+        * `credit_needs_customer` - credit_needs_customer
+        * `credit_not_allowed` - credit_not_allowed
+        * `exchange_credit_bill` - exchange_credit_bill
     PushResult:
       type: object
       properties:
@@ -2282,6 +6735,10 @@ components:
             * `payments_mismatch` - payments_mismatch
             * `exchange_invalid` - exchange_invalid
             * `exchange_bill_changed` - exchange_bill_changed
+            * `unknown_customer` - unknown_customer
+            * `credit_needs_customer` - credit_needs_customer
+            * `credit_not_allowed` - credit_not_allowed
+            * `exchange_credit_bill` - exchange_credit_bill
           oneOf:
           - $ref: '#/components/schemas/PushRefusalCode'
           - $ref: '#/components/schemas/NullEnum'
@@ -2299,6 +6756,42 @@ components:
         * `saved` - saved
         * `duplicate` - duplicate
         * `refused` - refused
+    ReasonInRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 200
+      required:
+      - reason
+    RecentBill:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        billNo:
+          type: string
+        billedAt:
+          type: string
+          format: date-time
+        totalNpr:
+          type: integer
+        status:
+          $ref: '#/components/schemas/SaleStatus'
+        methods:
+          type: array
+          items:
+            type: string
+          readOnly: true
+      required:
+      - billNo
+      - billedAt
+      - id
+      - methods
+      - status
+      - totalNpr
     Refund:
       type: object
       properties:
@@ -2399,6 +6892,14 @@ components:
         soldBy:
           type: string
           default: ''
+        customerId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        customerName:
+          type: string
+          default: ''
         returnedNpr:
           type: integer
           readOnly: true
@@ -2413,6 +6914,9 @@ components:
           type: integer
         vatNpr:
           type: integer
+        customerPhone:
+          type: string
+          default: ''
         lines:
           type: array
           items:
@@ -2436,6 +6940,12 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/SaleReturn'
+        givenBack:
+          type: array
+          items:
+            $ref: '#/components/schemas/Refund'
+          description: 'An exchange: the difference given back, when the returned
+            items were worth more'
         shop:
           allOf:
           - $ref: '#/components/schemas/Shop'
@@ -2446,7 +6956,9 @@ components:
       - billedAt
       - cancelReason
       - cancelledAt
+      - customerId
       - discountNpr
+      - givenBack
       - id
       - itemCount
       - lines
@@ -2500,7 +7012,7 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/PaymentInRequest'
-          maxItems: 3
+          maxItems: 4
         totals:
           $ref: '#/components/schemas/TotalsRequest'
         exchange:
@@ -2509,6 +7021,12 @@ components:
           - type: 'null'
           description: Set when items brought back from another bill pay for this
             one
+        customerId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+          description: The bill's customer; required for a CREDIT payment
       required:
       - billNo
       - billedAt
@@ -2722,6 +7240,14 @@ components:
         soldBy:
           type: string
           default: ''
+        customerId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        customerName:
+          type: string
+          default: ''
         returnedNpr:
           type: integer
           readOnly: true
@@ -2729,6 +7255,7 @@ components:
       required:
       - billNo
       - billedAt
+      - customerId
       - id
       - itemCount
       - payments
@@ -2736,6 +7263,60 @@ components:
       - returnedNpr
       - status
       - totalNpr
+    SalesRow:
+      type: object
+      properties:
+        firstDay:
+          type: string
+          format: date
+        lastDay:
+          type: string
+          format: date
+          description: Same as firstDay for a day
+        bills:
+          type: integer
+          description: Made and not cancelled
+        salesNpr:
+          type: integer
+          description: Bills made, cancelled later or not
+        discountNpr:
+          type: integer
+        givenBackNpr:
+          type: integer
+          description: Returns, cancels and exchanges in the period
+        netSalesNpr:
+          type: integer
+          description: 'Sales less given back: Home''s sales'
+        vatNpr:
+          type: integer
+          description: VAT in the net sales
+        averageBillNpr:
+          type: integer
+      required:
+      - averageBillNpr
+      - bills
+      - discountNpr
+      - firstDay
+      - givenBackNpr
+      - lastDay
+      - netSalesNpr
+      - salesNpr
+      - vatNpr
+    SalesSummary:
+      type: object
+      properties:
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/SalesRow'
+          description: Oldest first
+        total:
+          allOf:
+          - $ref: '#/components/schemas/SalesRow'
+          description: The whole period
+      required:
+      - rows
+      - total
     Session:
       type: object
       description: Who is logged in, to which shop, and what they may do (the UI checks
@@ -2780,6 +7361,12 @@ components:
           description: 'True once a bill exists: the prefix is fixed'
         billFooter:
           type: string
+        purchaseVatInCost:
+          type: boolean
+          description: Supplier VAT is counted in cost prices
+        creditOverdueDays:
+          type: integer
+          description: Credit older than this many days is overdue
         logoUrl:
           type:
           - string
@@ -2789,11 +7376,13 @@ components:
       - billFooter
       - billPrefix
       - billPrefixLocked
+      - creditOverdueDays
       - legalName
       - logoUrl
       - name
       - panVatNo
       - phone
+      - purchaseVatInCost
       - vatMode
       - vatRateBp
     ShopBrand:
@@ -2809,6 +7398,487 @@ components:
       required:
       - logoUrl
       - name
+    SlowMover:
+      type: object
+      properties:
+        productId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        nameNe:
+          type: string
+        code:
+          type: string
+        onHand:
+          type: integer
+      required:
+      - code
+      - name
+      - nameNe
+      - onHand
+      - productId
+    SlowMovers:
+      type: object
+      properties:
+        days:
+          type: integer
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/SlowRow'
+          description: The longest unsold first
+        total:
+          $ref: '#/components/schemas/SlowRow'
+      required:
+      - days
+      - rows
+      - total
+    SlowRow:
+      type: object
+      properties:
+        key:
+          type: string
+          description: The design's id; empty for the total
+        name:
+          type: string
+        nameNe:
+          type: string
+        code:
+          type: string
+        category:
+          type: string
+        categoryNe:
+          type: string
+        onHand:
+          type: integer
+          description: Pieces in stock now
+        lastSold:
+          type:
+          - string
+          - 'null'
+          format: date
+          description: Nepal day of the last bill; null if never
+        added:
+          type:
+          - string
+          - 'null'
+          format: date
+          description: Nepal day the design was added
+        days:
+          type: integer
+          description: Since it last sold, or since added if never sold
+        valueNpr:
+          type:
+          - integer
+          - 'null'
+          description: At cost; null without cost_price.view
+        noCostQty:
+          type: integer
+          description: 'Pieces with no cost recorded: left out of the value'
+        parts:
+          type: array
+          items:
+            $ref: '#/components/schemas/StockPart'
+          description: Sizes and colours, most pieces first
+      required:
+      - added
+      - category
+      - categoryNe
+      - code
+      - days
+      - key
+      - lastSold
+      - name
+      - nameNe
+      - noCostQty
+      - onHand
+      - parts
+      - valueNpr
+    Step:
+      type: object
+      properties:
+        at:
+          type: string
+          format: date-time
+          description: When it happened, on the device's clock
+        kind:
+          $ref: '#/components/schemas/StepKindEnum'
+        detail:
+          type: string
+          description: The bill's number, the customer, or the note
+        whatFor:
+          oneOf:
+          - $ref: '#/components/schemas/WhatForEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        amountNpr:
+          type: integer
+          description: Negative when out
+        runningNpr:
+          type: integer
+          description: What the drawer should hold after it
+      required:
+      - amountNpr
+      - at
+      - detail
+      - kind
+      - runningNpr
+      - whatFor
+    StepKindEnum:
+      enum:
+      - OPEN
+      - SALE
+      - REFUND
+      - CREDIT_RECEIVED
+      - CASH_IN
+      - CASH_OUT
+      - EXPENSE
+      type: string
+      description: |-
+        * `OPEN` - OPEN
+        * `SALE` - SALE
+        * `REFUND` - REFUND
+        * `CREDIT_RECEIVED` - CREDIT_RECEIVED
+        * `CASH_IN` - CASH_IN
+        * `CASH_OUT` - CASH_OUT
+        * `EXPENSE` - EXPENSE
+    StockFigures:
+      type: object
+      properties:
+        units:
+          type: integer
+          description: Pieces in stock
+        valueNpr:
+          type:
+          - integer
+          - 'null'
+          description: At cost; null without cost_price.view
+      required:
+      - units
+      - valueNpr
+    StockItem:
+      type: object
+      description: One size and colour of a design, with what is on hand.
+      properties:
+        variantId:
+          type: string
+          format: uuid
+        productId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        nameNe:
+          type: string
+        code:
+          type: string
+        category:
+          type: string
+          default: ''
+        size:
+          type: string
+        colour:
+          type: string
+        barcode:
+          type: string
+        priceNpr:
+          type: integer
+        onHand:
+          type: integer
+        lowStockLevel:
+          type: integer
+        costNpr:
+          type:
+          - integer
+          - 'null'
+          readOnly: true
+          description: Cost of one piece; null when unknown or the user may not see
+            costs
+      required:
+      - barcode
+      - code
+      - colour
+      - costNpr
+      - lowStockLevel
+      - name
+      - nameNe
+      - onHand
+      - priceNpr
+      - productId
+      - size
+      - variantId
+    StockPage:
+      type: object
+      properties:
+        count:
+          type: integer
+        next:
+          type:
+          - string
+          - 'null'
+          format: uri
+        previous:
+          type:
+          - string
+          - 'null'
+          format: uri
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/StockItem'
+      required:
+      - count
+      - next
+      - previous
+      - results
+    StockPart:
+      type: object
+      properties:
+        size:
+          type: string
+        colour:
+          type: string
+        onHand:
+          type: integer
+      required:
+      - colour
+      - onHand
+      - size
+    StockRow:
+      type: object
+      properties:
+        key:
+          type: string
+          description: Design id, size, colour or category; empty for none
+        name:
+          type: string
+        nameNe:
+          type: string
+        code:
+          type: string
+          description: A design's code; empty for other groups
+        category:
+          type: string
+          description: A design's category
+        onHand:
+          type: integer
+          description: Pieces in stock now
+        costNpr:
+          type: integer
+          description: Value at cost, of the pieces whose cost is known
+        priceNpr:
+          type: integer
+          description: Value at selling price
+        sharePercent:
+          type: integer
+          description: Of the stock's value at cost
+        noCostQty:
+          type: integer
+          description: 'Pieces with no cost recorded: left out of the cost'
+        parts:
+          type: array
+          items:
+            $ref: '#/components/schemas/StockPart'
+          description: A design's sizes and colours
+      required:
+      - category
+      - code
+      - costNpr
+      - key
+      - name
+      - nameNe
+      - noCostQty
+      - onHand
+      - parts
+      - priceNpr
+      - sharePercent
+    StockSummary:
+      type: object
+      properties:
+        items:
+          type: integer
+          description: Active sizes and colours
+        units:
+          type: integer
+          description: Pieces on hand
+        low:
+          type: integer
+        out:
+          type: integer
+        below:
+          type: integer
+          description: Sold beyond the books
+        valueNpr:
+          type:
+          - integer
+          - 'null'
+          description: At cost; null without cost_price.view
+      required:
+      - below
+      - items
+      - low
+      - out
+      - units
+      - valueNpr
+    StockValue:
+      type: object
+      properties:
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/StockRow'
+          description: Most value at cost first
+        total:
+          $ref: '#/components/schemas/StockRow'
+      required:
+      - rows
+      - total
+    Supplier:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        phone:
+          type: string
+        address:
+          type: string
+        panNo:
+          type: string
+        isActive:
+          type: boolean
+        balanceNpr:
+          type: integer
+          description: What the shop owes; below 0 when the supplier owes
+        lastPurchaseOn:
+          type:
+          - string
+          - 'null'
+          format: date
+        purchaseCount:
+          type: integer
+      required:
+      - address
+      - balanceNpr
+      - id
+      - isActive
+      - lastPurchaseOn
+      - name
+      - panNo
+      - phone
+      - purchaseCount
+    SupplierInRequest:
+      type: object
+      description: New supplier, or (PATCH) only what changed.
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        phone:
+          type: string
+          maxLength: 20
+        address:
+          type: string
+          maxLength: 250
+        panNo:
+          oneOf:
+          - type: string
+            pattern: ^[0-9]{9}$
+          - type: string
+            maxLength: 0
+        isActive:
+          type: boolean
+      required:
+      - name
+    SupplierLedgerKind:
+      enum:
+      - PURCHASE
+      - PAYMENT
+      - PURCHASE_CANCELLED
+      - PAYMENT_REVERSED
+      type: string
+      description: |-
+        * `PURCHASE` - Purchase
+        * `PAYMENT` - Payment
+        * `PURCHASE_CANCELLED` - Purchase Cancelled
+        * `PAYMENT_REVERSED` - Payment Reversed
+    SupplierPage:
+      type: object
+      properties:
+        count:
+          type: integer
+        next:
+          type:
+          - string
+          - 'null'
+          format: uri
+        previous:
+          type:
+          - string
+          - 'null'
+          format: uri
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Supplier'
+      required:
+      - count
+      - next
+      - previous
+      - results
+    SupplierPaid:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        paidOn:
+          type: string
+          format: date
+        supplier:
+          type: string
+        method:
+          $ref: '#/components/schemas/MoneyMethod'
+        amountNpr:
+          type: integer
+        note:
+          type: string
+      required:
+      - amountNpr
+      - id
+      - method
+      - note
+      - paidOn
+      - supplier
+    SupplierPaymentInRequest:
+      type: object
+      properties:
+        clientUuid:
+          type: string
+          format: uuid
+          description: Made by the device; sending it again is safe
+        amountNpr:
+          type: integer
+          maximum: 1000000000
+          minimum: 1
+        method:
+          $ref: '#/components/schemas/MoneyMethod'
+        paidOn:
+          type: string
+          format: date
+          description: Nepal day (AD)
+        note:
+          type: string
+          default: ''
+          maxLength: 200
+      required:
+      - amountNpr
+      - clientUuid
+      - method
+      - paidOn
     SyncBillSequence:
       type: object
       properties:
@@ -2838,6 +7908,29 @@ components:
       - name
       - nameNe
       - sortOrder
+    SyncCustomer:
+      type: object
+      description: For finding a customer at the counter, and what they owe as the
+        server last knew it.
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        phone:
+          type: string
+        balanceNpr:
+          type: integer
+        isActive:
+          type: boolean
+          description: 'False: not offered'
+      required:
+      - balanceNpr
+      - id
+      - isActive
+      - name
+      - phone
     SyncOption:
       type: object
       properties:
@@ -2927,6 +8020,10 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/SyncStock'
+        customers:
+          type: array
+          items:
+            $ref: '#/components/schemas/SyncCustomer'
         billSequences:
           type: array
           items:
@@ -2936,6 +8033,7 @@ components:
       - billSequences
       - categories
       - cursor
+      - customers
       - hasMore
       - options
       - products
@@ -2948,23 +8046,34 @@ components:
         registerId:
           type: string
           format: uuid
+        customers:
+          type: array
+          items:
+            $ref: '#/components/schemas/CustomerPushInRequest'
+          description: Saved before the bills, so a bill can name a customer made
+            with it
+          maxItems: 50
         sales:
           type: array
           items:
             $ref: '#/components/schemas/SaleInRequest'
           maxItems: 50
-          minItems: 1
       required:
       - registerId
       - sales
     SyncPushResponse:
       type: object
       properties:
+        customers:
+          type: array
+          items:
+            $ref: '#/components/schemas/CustomerPushResult'
         results:
           type: array
           items:
             $ref: '#/components/schemas/PushResult'
       required:
+      - customers
       - results
     SyncStock:
       type: object
@@ -3026,6 +8135,31 @@ components:
       - logoUrl
       - name
       - slug
+    Totals:
+      type: object
+      properties:
+        salesNpr:
+          type: integer
+          description: Bills made in the period, less money given back in it
+        bills:
+          type: integer
+          description: Bills made in the period and not cancelled
+        averageBillNpr:
+          type: integer
+        cashNpr:
+          type: integer
+        qrNpr:
+          type: integer
+        givenBackNpr:
+          type: integer
+          description: Given back in cash or by QR in the period
+      required:
+      - averageBillNpr
+      - bills
+      - cashNpr
+      - givenBackNpr
+      - qrNpr
+      - salesNpr
     TotalsRequest:
       type: object
       properties:
@@ -3142,6 +8276,36 @@ components:
         * `none` - None
         * `included` - Included
         * `added` - Added
+    WhatForEnum:
+      enum:
+      - RENT
+      - ELECTRICITY
+      - STAFF
+      - TRANSPORT
+      - TEA
+      - SUPPLIES
+      - OTHER
+      type: string
+      description: |-
+        * `RENT` - Rent
+        * `ELECTRICITY` - Electricity
+        * `STAFF` - Staff
+        * `TRANSPORT` - Transport
+        * `TEA` - Tea and snacks
+        * `SUPPLIES` - Shop supplies
+        * `OTHER` - Other
+    WhatForTotal:
+      type: object
+      properties:
+        whatFor:
+          oneOf:
+          - $ref: '#/components/schemas/WhatForEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        amountNpr:
+          type: integer
+      required:
+      - amountNpr
+      - whatFor
   securitySchemes:
     cookieAuth:
       type: apiKey

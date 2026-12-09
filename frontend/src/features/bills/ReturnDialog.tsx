@@ -7,17 +7,25 @@ import { useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { getSalesListQueryKey, getSalesRetrieveQueryKey, useSalesReturn } from '@/api/hisabsar';
+import {
+  getCustomersDetailQueryKey,
+  getSalesListQueryKey,
+  getSalesRetrieveQueryKey,
+  useCustomersDetail,
+  useSalesReturn,
+} from '@/api/hisabsar';
 import type { RefundMethodEnum, SaleDetail } from '@/api/model';
 import { hs } from '@/app/tokens';
 import { TOUCH_TARGET, useTouchMode } from '@/app/touch-mode';
 import { ErrorAlert } from '@/components/ui/ErrorAlert';
+import { MoneyText } from '@/components/ui/MoneyText';
 import { shareOf } from '@/lib/bill-maths';
 import { daysSince } from '@/lib/calendar';
 import { useExchange } from '@/lib/exchange';
 import { localName } from '@/lib/local-name';
 
 import classes from './bills.module.css';
+import { creditLeft } from './credit';
 import { RefundFields } from './RefundFields';
 
 interface Back {
@@ -49,7 +57,17 @@ export function ReturnDialog({ sale, onClose }: { sale: SaleDetail; onClose: () 
     (sum, { line, qty }) => sum + shareOf(line.totalNpr, line.qty, line.returnedQty, qty),
     0,
   );
-  const qrNpr = method === 'QR_STATIC' ? totalNpr : 0;
+  // Q12: items back from a bill on credit come off what the customer owes first, as the server
+  // will do it: up to the bill's credit not yet taken off, and never below what they owe.
+  const givenCredit = sale.payments.some((p) => p.method === 'CREDIT');
+  const onCredit = creditLeft(sale);
+  const customer = useCustomersDetail(sale.customerId ?? '', {
+    query: { enabled: onCredit > 0 && sale.customerId !== null },
+  });
+  const owes = customer.data ? Math.max(customer.data.balanceNpr, 0) : onCredit;
+  const offCredit = Math.min(totalNpr, onCredit, owes);
+  const moneyNpr = totalNpr - offCredit;
+  const qrNpr = method === 'QR_STATIC' ? moneyNpr : 0;
   const days = daysSince(new Date(sale.billedAt));
   const step = touch ? { size: TOUCH_TARGET } : {};
   // Once sent, the choices are fixed. The server may have saved them although the answer was lost,
@@ -104,6 +122,11 @@ export function ReturnDialog({ sale, onClose }: { sale: SaleDetail; onClose: () 
         onSuccess: (saved) => {
           queryClient.setQueryData(getSalesRetrieveQueryKey(sale.id), saved);
           void queryClient.invalidateQueries({ queryKey: getSalesListQueryKey() });
+          if (sale.customerId) {
+            void queryClient.invalidateQueries({
+              queryKey: getCustomersDetailQueryKey(sale.customerId),
+            });
+          }
           notifications.show({ message: t('bills.returnDone'), withCloseButton: false });
           onClose();
         },
@@ -198,7 +221,18 @@ export function ReturnDialog({ sale, onClose }: { sale: SaleDetail; onClose: () 
             );
           })}
         </ul>
-        {totalNpr > 0 && (
+        {onCredit > 0 && (
+          <Text size="sm" c={hs('text2')}>
+            {t('bills.returnCredit', { name: sale.customerName })}
+          </Text>
+        )}
+        {offCredit > 0 && (
+          <Text size="sm" fw={600}>
+            {t('bills.offWhatIsOwed', { name: sale.customerName })}{' '}
+            <MoneyText value={offCredit} inherit />
+          </Text>
+        )}
+        {moneyNpr > 0 && (
           <RefundFields
             choices={['CASH', 'QR_STATIC']}
             disabled={sent}
@@ -206,20 +240,27 @@ export function ReturnDialog({ sale, onClose }: { sale: SaleDetail; onClose: () 
             onChange={(value) => {
               if (value !== 'paid') setMethod(value);
             }}
-            cashNpr={totalNpr - qrNpr}
+            cashNpr={moneyNpr - qrNpr}
             qrNpr={qrNpr}
             qrSent={qrSent}
             onQrSent={setQrSent}
           />
+        )}
+        {givenCredit && chosen.length > 0 && (
+          <Text size="sm" c={hs('text2')}>
+            {t('bills.noExchangeOnCredit')}
+          </Text>
         )}
         {save.error && <ErrorAlert>{t(`errors.${save.error.code}`)}</ErrorAlert>}
         <Group justify="flex-end" gap="sm">
           <Button variant="default" onClick={close}>
             {t('products.cancel')}
           </Button>
-          <Button variant="default" disabled={sent || chosen.length === 0} onClick={exchange}>
-            {t('bills.exchange')}
-          </Button>
+          {!givenCredit && (
+            <Button variant="default" disabled={sent || chosen.length === 0} onClick={exchange}>
+              {t('bills.exchange')}
+            </Button>
+          )}
           <Button
             disabled={chosen.length === 0 || (qrNpr > 0 && !qrSent)}
             loading={save.isPending}

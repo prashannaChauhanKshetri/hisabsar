@@ -60,7 +60,20 @@ Open <http://femina.localhost:5173> in Chrome or Firefox (not Safari). Log in wi
 
 **To stop:** press `Ctrl+C` in both terminals, then run `make db-down`. Your data is kept.
 
-To use a real phone instead, run only `make phone`. It starts everything and prints the address to open.
+### Use it from a phone, tablet or another laptop on the same Wi-Fi
+
+Stop `make backend-dev` and `make dev` first (they use the same ports). Then run only:
+
+```bash
+make phone
+```
+
+It starts everything and prints the address to open on the other device, for example
+`https://femina.192-168-1-32.sslip.io:5174`. The first part (`femina`) is the shop, as it will be online
+(`femina.hisabsar.com`). The rest points at this Mac: sslip.io is a public name service that turns
+`192-168-1-32.sslip.io` into the address `192.168.1.32`. The browser warns once about the certificate
+(made on this Mac): choose **Advanced**, then **Proceed**. If the router blocks such names, the plain
+`https://192.168.1.32:5174` also opens Femina. `Ctrl+C` stops everything.
 
 ### Enter the virtual environment
 
@@ -132,6 +145,11 @@ Run `rm -rf backend/.venv`, then `make backend-install`. This does not touch you
 
 **How do I start again with an empty shop?**
 Run `make db-reset`, `make migrate` and `make seed`. **This deletes all local data.**
+
+**How do I get a shop full of sample data to try the screens?**
+Run `make db-reset migrate sample`. It adds kurtha designs, stock, three weeks of bills and closed
+days, a stock correction and a count, and two suppliers with purchases (one cancelled) and a payment.
+**This deletes all local data too**, including anything you typed in by hand.
 
 **Do I need a `.env` file?**
 No. To change a setting, copy [`.env.example`](../.env.example) to `backend/.env` and edit that.

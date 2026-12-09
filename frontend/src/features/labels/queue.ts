@@ -3,7 +3,7 @@
 
 import type { Product, Variant } from '@/api/model';
 
-import type { LabelItem } from './Label';
+import type { LabelItem } from '@/components/ui/labels/Label';
 
 export interface QueueLine {
   item: LabelItem;

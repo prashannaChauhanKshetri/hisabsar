@@ -23,6 +23,10 @@ export interface Shop {
   /** True once a bill exists: the prefix is fixed */
   billPrefixLocked: boolean;
   billFooter: string;
+  /** Supplier VAT is counted in cost prices */
+  purchaseVatInCost: boolean;
+  /** Credit older than this many days is overdue */
+  creditOverdueDays: number;
   /** @nullable */
   logoUrl: string | null;
 }

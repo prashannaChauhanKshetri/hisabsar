@@ -40,6 +40,14 @@ PROBLEM_CODES = (
     "return_too_many",
     "day_changed",
     "reason_required",
+    "import_unreadable",
+    "import_too_large",
+    "import_has_problems",
+    "supplier_bill_exists",
+    "more_than_owed",
+    "phone_invalid",
+    "phone_taken",
+    "counter_needed",
     "error",
 )
 

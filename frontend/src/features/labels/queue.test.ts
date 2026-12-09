@@ -1,4 +1,4 @@
-import type { LabelItem } from './Label';
+import type { LabelItem } from '@/components/ui/labels/Label';
 import { addLines, expand, MAX_QTY, totalLabels, variantText } from './queue';
 
 function item(variantId: string): LabelItem {

@@ -32,7 +32,7 @@ Nepalgunj. The same server also hosts the existing app chhapakhata.tech.
 **In scope**
 - Products with size and colour variants, barcodes and label printing
 - Counter billing that **keeps working offline**, with returns and exchanges
-- Payments: cash, Fonepay QR (static first, dynamic later), credit (udhaaro), split
+- Payments: cash, Fonepay QR (static first, dynamic later), credit, split
 - Append-only stock ledger, purchases, supplier and customer credit ledgers, cash book, day close
 - Owner dashboard and reports (BS dates, Nepali and English)
 - Public online catalog with an "Ask on WhatsApp" button
@@ -63,7 +63,7 @@ Nepalgunj. The same server also hosts the existing app chhapakhata.tech.
 | Barcodes and labels | Auto barcode per variant, label presets (size and fields), batch print, print from purchase | Scale barcodes |
 | Billing (POS) | Scan or search, cart, line and bill discounts within role limits, hold and recall, split payment, receipt print, reprint marked COPY | Loyalty points |
 | Returns and exchanges | Return against original bill, exchange in one transaction, refund to cash or credit | Store-credit vouchers |
-| Payments | Cash, static Fonepay QR with transaction-ID check, udhaaro | Dynamic Fonepay QR with webhook |
+| Payments | Cash, static Fonepay QR with transaction-ID check, credit | Dynamic Fonepay QR with webhook |
 | Inventory | Append-only stock ledger, opening stock, adjustments with reason, stock count by scanning, low-stock alerts | Transfers between outlets |
 | Purchasing | Suppliers, purchase entries, cost update, supplier ledger and payments | Purchase orders |
 | Customers and ledgers | Customer by phone, purchase history, customer credit ledger, cash book, expenses, day close | Reminders by SMS/WhatsApp |
@@ -324,7 +324,7 @@ kept 30 days) · `feature_flag` (tenant, key, enabled) · Procrastinate's own ta
    IndexedDB (no network) and adds it to the cart.
 2. **Adjust:** quantity, line or bill discount. Above the cashier's limit → manager PIN modal; the
    approver is stored on the sale.
-3. **Pay:** cash (tendered, change), QR, udhaaro (requires customer, respects credit limit), or split.
+3. **Pay:** cash (tendered, change), QR, credit (requires customer, respects credit limit), or split.
 4. **Static QR:** customer screen shows the shop QR with the amount; the cashier confirms in the
    Fonepay merchant app and enters the last 4 digits of the transaction ID (required).
 5. **Commit locally:** sale gets `client_uuid` + next local bill number, saved to the Dexie outbox,
@@ -513,7 +513,7 @@ left alignment, readable line length, maximum 2–3 typefaces, consistency, enou
 | --- | --- |
 | Scan → bill → print receipt flow | **Works offline**, with a clear sync status badge and an outbox |
 | Barcode labels for every product and variant, with label size and visible fields chosen before printing | Label **presets**, batch printing straight from a purchase, live preview at real size |
-| Fonepay QR, cash, or a split on one bill; every payment matched to the sale | Static QR with transaction-ID check now; dynamic QR later; credit (udhaaro) as a payment method |
+| Fonepay QR, cash, or a split on one bill; every payment matched to the sale | Static QR with transaction-ID check now; dynamic QR later; credit as a payment method |
 | Shift report / close the day | Day close with **denomination counter** and QR-vs-merchant-app check |
 | Staff roles for billing, discounts, stock adjustments | Manager **PIN override** at the counter, recorded on the bill |
 | Reports by product, staff and payment method | **Customer and supplier credit ledgers**, BS dates, Nepali UI, slow-moving stock by size and colour |
@@ -591,7 +591,7 @@ Chart palette (in order): brand-5, slate-5, steel-4, peach-4, cream-6, `#2F9E6B`
 ### 12.5 Shneiderman's 8 golden rules — applied to this POS (treat as acceptance criteria)
 
 1. **Strive for consistency.** One word per concept everywhere ("Bill", not bill/invoice/receipt mixed;
-   "Udhaaro (credit)"). Same page header, filter bar, table and empty-state patterns on every module.
+   "Credit"). Same page header, filter bar, table and empty-state patterns on every module.
    Same shortcut keys everywhere. Primary action always orange and always in the same place.
 2. **Enable frequent users to use shortcuts.** Keyboard: F2 or `/` search, F4 pay, F6 hold, F8 recall,
    +/− quantity, Ctrl+D discount, Ctrl+K command palette (Spotlight), Esc close. Show shortcut hints as
@@ -611,13 +611,13 @@ Chart palette (in order): brand-5, slate-5, steel-4, peach-4, cream-6, `#2F9E6B`
 7. **Keep users in control.** Nothing auto-submits or auto-prints unless the shop turns it on.
    The cashier can always edit the cart before paying. No surprise redirects; back always works.
 8. **Reduce short-term memory load.** The cart, customer and total are always visible on the POS.
-   Search results show price, sizes and stock left. Customer chip shows udhaaro balance. Forms prefill
+   Search results show price, sizes and stock left. Customer chip shows credit balance. Forms prefill
    from the last purchase. Lists remember filters. Bill numbers and dates are always shown together.
 
 ### 12.6 App shell and navigation
 
 - **Sidebar** (collapsible to icons; steel blue in light mode): Sell (POS), Bills, Products, Stock,
-  Labels, Purchases, Customers & Udhaaro, Suppliers, Cash & Day close, Reports, Online catalog, Settings.
+  Labels, Purchases, Customers & Credit, Suppliers, Cash & Day close, Reports, Online catalog, Settings.
   Active item: orange left bar + orange icon + slightly lighter background.
 - **Top bar:** shop name and register (R1), BS date, global search (Ctrl+K), sync badge,
   theme toggle, touch-mode toggle, language EN/ने, user menu.
@@ -632,11 +632,11 @@ Chart palette (in order): brand-5, slate-5, steel-4, peach-4, cream-6, `#2F9E6B`
 - Catalog: autofocused search (scanner input lands here), category chips, product cards (photo,
   name, price, size chips with stock count, greyed when out of stock). Tap a card → **variant picker**
   (size × colour grid showing stock per cell).
-- Cart: customer chip (add/search by phone; shows udhaaro balance), lines (thumbnail, name, size and
+- Cart: customer chip (add/search by phone; shows credit balance), lines (thumbnail, name, size and
   colour chips, quantity stepper, unit price, line discount, line total), totals block (subtotal,
   discount, total in 40 px tabular), actions: Hold, Discount, Customer, **Pay (F4)** — the orange
   hero button showing the amount, full width, 56 px tall.
-- **Payment drawer:** tabs Cash · QR · Udhaaro · Split. Cash: numeric keypad, quick amounts (Exact,
+- **Payment drawer:** tabs Cash · QR · Credit · Split. Cash: numeric keypad, quick amounts (Exact,
   500, 1000, 2000, 5000), change due in large type. QR: Femina's static Fonepay QR, amount in 48 px,
   "Show on customer screen" button, input for the last 4 digits of the transaction ID (required).
   Split: add rows until the remaining amount is zero.
@@ -663,7 +663,7 @@ preview at real size**, print. Test print button.
 
 **12.7.7 Purchases** — supplier, add lines by scan/search, cost update, paid / partial / due; posts stock and the supplier ledger.
 
-**12.7.8 Customers & Udhaaro / Suppliers** — list with balance badges (green settled, orange due,
+**12.7.8 Customers & Credit / Suppliers** — list with balance badges (green settled, orange due,
 red overdue); detail page with a **running-balance ledger** (BS date, reference, debit, credit,
 balance), Receive payment / Pay supplier, statement PDF, WhatsApp reminder (later).
 
@@ -672,7 +672,7 @@ with a **denomination counter** (Rs 1000, 500, 100, 50, 20, 10, 5, coins), QR to
 variance with reason, sign-off. Printable day summary.
 
 **12.7.10 Dashboard (owner, works on phone)** — KPI cards (Today's sales, Cash vs QR, Bills, Average
-bill, Udhaaro outstanding) with one notched hero card; sales trend chart; best sellers with size and
+bill, Credit outstanding) with one notched hero card; sales trend chart; best sellers with size and
 colour; slow movers (30/60/90 days); low stock; recent bills. BS date range filter.
 
 **12.7.11 Reports** — sales summary, by product / size / colour, by staff, by payment method; export to Excel.
@@ -900,7 +900,7 @@ Weeks assume one developer full time. Each phase ends with a demo on Femina's da
 - [ ] Barcodes; **label presets + label render + preview + print**
 - [ ] Inventory: stock movements, stock levels, opening stock import (Excel)
 - [ ] Sales: **Sell screen**, variant picker, cart, holds, discounts + PIN override, payment drawer
-      (cash, static QR, udhaaro, split), success screen, receipt (80 mm, kiosk printing), reprint COPY
+      (cash, static QR, credit, split), success screen, receipt (80 mm, kiosk printing), reprint COPY
 - [ ] Returns and exchanges; cancel with reason
 - [ ] Cash sessions, **day close with denomination counter**
 - [ ] Offline: Dexie catalog cache, outbox, sync pull/push, sync badge states
@@ -909,7 +909,7 @@ Weeks assume one developer full time. Each phase ends with a demo on Femina's da
 
 ### Phase 2 — Back office (weeks 7–9)
 - [ ] Suppliers, purchases (post to stock + supplier ledger), labels from purchase
-- [ ] Customers, **udhaaro ledger** with running balance, receive payment, statement PDF
+- [ ] Customers, **credit ledger** with running balance, receive payment, statement PDF
 - [ ] Supplier ledger and payments; expenses; cash book
 - [ ] Stock count mode; adjustments; movement ledger UI
 - [ ] Owner dashboard (phone-ready) and reports with Excel export
@@ -955,7 +955,7 @@ Customer AI agent · multiple outlets and transfers · IRD certification readine
 
 **Ask the user before building:**
 - Femina's current stock data format and number of variants
-- Do they give udhaaro, and how many accounts?
+- Do they give credit, and how many accounts?
 - Do they take stitching orders that need tracking?
 - Label size and label printer model; receipt printer model
 - Show prices on the online catalog, or "ask for price"?

@@ -10,7 +10,7 @@ import { localName } from '@/lib/local-name';
 
 import { ProductTile } from './ProductTile';
 import { matchProducts, MAX_RESULTS, variantByBarcode } from './search';
-import { ScanDialog, type ScanResult } from './ScanDialog';
+import { ScanDialog, type ScanResult } from '@/components/ui/scan/ScanDialog';
 import classes from './sell.module.css';
 import type { SellCatalog } from './use-sell-catalog';
 import { VariantPicker } from './VariantPicker';
@@ -50,13 +50,12 @@ export function CatalogPanel({
     if (!touch) searchRef.current?.focus();
   }, [touch, searchRef]);
 
-  // Touch devices scan with the camera: have the decoder ready before the network can drop.
+  // Any device may scan with its camera: have the decoder ready before the network can drop.
   useEffect(() => {
-    if (!touch) return;
     void import('@/lib/barcode-reader')
       .then((reader) => reader.prepareReader())
       .catch(() => undefined); // offline now; tried again when Scan opens
-  }, [touch]);
+  }, []);
 
   const found = matchProducts(catalog.products, deferredQuery, categoryId);
   const shown = found.slice(0, MAX_RESULTS);
@@ -160,17 +159,16 @@ export function CatalogPanel({
           enterKeyHint="search"
           autoComplete="off"
         />
-        {touch && (
-          <Button
-            variant="default"
-            leftSection={<IconBarcode size={20} stroke={1.75} />}
-            onClick={() => {
-              setScanning(true);
-            }}
-          >
-            {t('sell.scan')}
-          </Button>
-        )}
+        {/* The camera: a phone's or tablet's, or a laptop's webcam. A USB scanner types into the box. */}
+        <Button
+          variant="default"
+          leftSection={<IconBarcode size={20} stroke={1.75} />}
+          onClick={() => {
+            setScanning(true);
+          }}
+        >
+          {t('sell.scan')}
+        </Button>
       </Group>
 
       {catalog.categories.length > 0 && (
@@ -220,6 +218,7 @@ export function CatalogPanel({
         opened={scanning}
         onClose={() => {
           setScanning(false);
+          backToSearch();
         }}
         onScan={scan}
       />

@@ -5,8 +5,10 @@
  * Generated from the Django code (make schema). Do not edit by hand.
  * OpenAPI spec version: 0.1.0
  */
+import type { CustomerPushResult } from './customerPushResult';
 import type { PushResult } from './pushResult';
 
 export interface SyncPushResponse {
+  customers: CustomerPushResult[];
   results: PushResult[];
 }

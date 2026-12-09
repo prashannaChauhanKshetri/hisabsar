@@ -1,0 +1,383 @@
+/* Suppliers and purchases: lists of rows, a supplier's statement, and the purchase entry. */
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-sm);
+  margin-bottom: var(--mantine-spacing-md);
+}
+
+.search {
+  flex: 1 1 18rem;
+}
+
+/* The last list, while the next search or filter loads. */
+.stale {
+  opacity: 0.55;
+  transition: opacity 150ms;
+}
+
+.figure {
+  font-size: 1.25rem;
+  line-height: 1.2;
+  white-space: nowrap;
+
+  @mixin larger-than $mantine-breakpoint-sm {
+    font-size: 1.5rem;
+  }
+}
+
+/* --- Lists: one row per supplier or purchase, the amount on the right --- */
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+
+  & > li + li {
+    border-top: 1px solid var(--hs-border);
+  }
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-md);
+  width: 100%;
+  min-height: rem(56px);
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  color: inherit;
+  text-align: left;
+
+  &:hover {
+    background: var(--hs-surface);
+  }
+}
+
+.rowMain {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.details {
+  overflow-wrap: anywhere;
+}
+
+.rowAmount {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.balance {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+/* --- A supplier --- */
+
+.supplierHead {
+  display: grid;
+  gap: var(--mantine-spacing-lg);
+  grid-template-columns: minmax(0, 1fr);
+
+  & .balance {
+    align-items: flex-start;
+  }
+
+  @mixin larger-than $mantine-breakpoint-sm {
+    grid-template-columns: minmax(10rem, auto) minmax(0, 1fr);
+  }
+}
+
+/* Label above value, a few side by side. */
+.details2 {
+  display: grid;
+  gap: var(--mantine-spacing-sm) var(--mantine-spacing-lg);
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  margin: 0;
+
+  & dt {
+    font-size: var(--mantine-font-size-xs);
+    color: var(--hs-text-2);
+  }
+
+  & dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+.statement {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.entry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-md);
+  padding: var(--mantine-spacing-sm) 0;
+  border-bottom: 1px solid var(--hs-border);
+
+  &:last-child {
+    border-bottom: 0;
+  }
+}
+
+.entryMain {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+.entryAmounts {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.entryAction {
+  flex-shrink: 0;
+}
+
+/* --- A purchase --- */
+
+.lines th {
+  white-space: nowrap;
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 500;
+  color: var(--hs-text-2);
+}
+
+/* Totals: label left, amount right. */
+.totals {
+  margin: 0;
+
+  & > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--mantine-spacing-md);
+    padding: rem(4px) 0;
+  }
+
+  & dt {
+    min-width: 0;
+    color: var(--hs-text-2);
+  }
+
+  & dd {
+    margin: 0;
+    text-align: right;
+    white-space: nowrap;
+  }
+}
+
+.grandTotal {
+  border-top: 1px solid var(--hs-border);
+  margin-top: rem(4px);
+  padding-top: var(--mantine-spacing-xs) !important;
+
+  & dt {
+    color: var(--hs-text);
+    font-weight: 600;
+  }
+}
+
+.changes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+
+  & li {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: rem(2px) var(--mantine-spacing-md);
+    padding: rem(4px) 0;
+    border-bottom: 1px solid var(--hs-border);
+  }
+
+  & li:last-child {
+    border-bottom: 0;
+  }
+}
+
+.changeName {
+  min-width: 0;
+}
+
+.changeFigures {
+  display: inline-flex;
+  align-items: center;
+  gap: rem(6px);
+  white-space: nowrap;
+}
+
+/* --- New purchase: the bill and its lines, payment beside them on a wide screen --- */
+
+.entryLayout {
+  display: grid;
+  gap: var(--mantine-spacing-md);
+  grid-template-columns: minmax(0, 1fr);
+
+  @mixin larger-than $mantine-breakpoint-lg {
+    grid-template-columns: minmax(0, 2fr) minmax(18rem, 1fr);
+    align-items: start;
+  }
+}
+
+.payCard {
+  @mixin larger-than $mantine-breakpoint-lg {
+    position: sticky;
+    top: var(--mantine-spacing-md);
+  }
+}
+
+.billRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-md);
+
+  & > * {
+    flex: 1 1 16rem;
+  }
+}
+
+.billNo {
+  max-width: 24rem;
+}
+
+.scanRow {
+  display: flex;
+  gap: var(--mantine-spacing-xs);
+  align-items: flex-start;
+}
+
+.results {
+  margin-top: var(--mantine-spacing-xs);
+  border: 1px solid var(--hs-border);
+  border-radius: var(--mantine-radius-md);
+  max-height: rem(320px);
+  overflow-y: auto;
+}
+
+.result {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-sm);
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+  border-bottom: 1px solid var(--hs-border);
+
+  &:last-child {
+    border-bottom: 0;
+  }
+}
+
+.plainList {
+  list-style: none;
+}
+
+/* Name, then pieces, cost each and amount; on a phone the fields go under the name. */
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  padding: var(--mantine-spacing-sm) 0;
+  border-bottom: 1px solid var(--hs-border);
+
+  &:last-child {
+    border-bottom: 0;
+  }
+}
+
+.lineName {
+  flex: 1 1 12rem;
+  min-width: 0;
+  padding-top: var(--mantine-spacing-xs);
+}
+
+.lineFields {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--mantine-spacing-sm);
+  margin-left: auto;
+
+  /* A phone: pieces, cost and remove on one row; the amount on its own row below. */
+  @mixin smaller-than $mantine-breakpoint-sm {
+    flex: 1 1 100%;
+    display: grid;
+    grid-template-columns: rem(80px) minmax(0, 1fr) auto;
+    grid-template-areas:
+      'qty cost remove'
+      'amount amount amount';
+  }
+}
+
+.qtyInput {
+  width: rem(80px);
+  grid-area: qty;
+
+  & input {
+    text-align: right;
+  }
+}
+
+.costInput {
+  width: rem(150px);
+  grid-area: cost;
+
+  @mixin smaller-than $mantine-breakpoint-sm {
+    width: auto;
+  }
+}
+
+.lineAmount {
+  grid-area: amount;
+  min-width: rem(104px);
+  text-align: right;
+  white-space: nowrap;
+  padding-top: rem(2px);
+
+  @mixin smaller-than $mantine-breakpoint-sm {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding-top: 0;
+  }
+}
+
+.lineRemove {
+  grid-area: remove;
+  align-self: center;
+}
+
+/* The line just scanned: a quiet mark, so a fast scanner can see each tag land. */
+.justAdded {
+  box-shadow: inset rem(3px) 0 0 var(--hs-info);
+  padding-left: var(--mantine-spacing-sm);
+}
+
+/* Start over and Review: side by side, or full width on a phone with Review on top. */
+.entryActions {
+  display: flex;
+  flex-wrap: wrap-reverse;
+  justify-content: flex-end;
+  gap: var(--mantine-spacing-sm);
+  margin-top: var(--mantine-spacing-md);
+
+  & > * {
+    flex: 1 1 auto;
+  }
+}

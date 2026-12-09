@@ -34,12 +34,12 @@ COLOURS = [
     ("Pink", "#E58FA8"),
     ("Green", "#2E6B4F"),
 ]
-# (name, Nepali name). Most of Femina's stock is kurtha, sold as Indian or Pakistani (owner,
-# 2026-12-03; no leggings); the order here is the order of the category chips on Sell.
+# (name, Nepali name). Femina sells kurtha only: Indian, Pakistani, Pathani and the like (owner,
+# 2026-12-08; no saree, no leggings); the order here is the order of the category chips on Sell.
 CATEGORIES = [
     ("Indian Kurtha", "भारतीय कुर्था"),
     ("Pakistani Kurtha", "पाकिस्तानी कुर्था"),
-    ("Saree", "साडी"),
+    ("Pathani Kurtha", "पठानी कुर्था"),
 ]
 
 
@@ -68,9 +68,11 @@ class Command(BaseCommand):
                     outlet = Outlet.objects.create(tenant=tenant, name="Main shop", is_default=True)
                 # tenant= on every *_or_create: they do not copy the for_tenant() filter into a
                 # new row (row-level security refuses such rows, which is how this was caught).
-                Register.objects.for_tenant(tenant).get_or_create(
-                    tenant=tenant, code="R1", defaults={"outlet": outlet, "name": "Counter 1"}
-                )
+                # Two counters, so two devices selling at once can be tried (and tested).
+                for code, name in (("R1", "Counter 1"), ("R2", "Counter 2")):
+                    Register.objects.for_tenant(tenant).get_or_create(
+                        tenant=tenant, code=code, defaults={"outlet": outlet, "name": name}
+                    )
                 role, _ = Role.objects.for_tenant(tenant).update_or_create(
                     tenant=tenant,
                     name="Owner",

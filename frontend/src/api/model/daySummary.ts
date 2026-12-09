@@ -15,8 +15,14 @@ export interface DaySummary {
   cashInNpr: number;
   cashOutNpr: number;
   expensesNpr: number;
+  /** Left on credit (less taken off): not in the drawer */
+  creditSalesNpr: number;
+  /** Credit paid back in cash: in the drawer */
+  creditReceivedCashNpr: number;
+  /** Credit paid back by QR */
+  creditReceivedQrNpr: number;
   expectedCashNpr: number;
-  /** QR taken less QR given back */
+  /** QR taken less QR given back, with credit paid back by QR */
   qrNpr: number;
   bills: number;
   /** Made before the day began, received during it */

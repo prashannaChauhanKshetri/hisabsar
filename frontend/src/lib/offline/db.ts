@@ -6,9 +6,11 @@ import { Dexie, type EntityTable } from 'dexie';
 
 import type {
   CashStepInRequest,
+  CustomerPushInRequest,
   SaleInRequest,
   Shop,
   SyncCategory,
+  SyncCustomer,
   SyncOption,
   SyncProduct,
   SyncStock,
@@ -55,6 +57,39 @@ export interface OutboxCashStep {
   createdAt: string;
 }
 
+/**
+ * A customer added at this counter (2D), kept until the server confirms it. The device chose the
+ * id, so a bill naming the customer can be saved (and sent) before the answer comes.
+ */
+export interface OutboxCustomer {
+  id: string;
+  registerId: string;
+  customer: CustomerPushInRequest;
+  /** `refused`: the server said no (e.g. a phone it cannot read); kept to be seen. */
+  status: 'pending' | 'refused';
+  refusedCode: string | null;
+  createdAt: string;
+}
+
+/**
+ * Credit paid back at this counter (2D, Q8): cash into its drawer, or QR into its QR check. Kept
+ * until the server confirms it, so it works offline like a cash step.
+ */
+export interface OutboxPayment {
+  clientUuid: string;
+  customerId: string;
+  registerId: string;
+  amountNpr: number;
+  method: 'CASH' | 'QR';
+  /** On the device's clock (ISO). */
+  receivedAt: string;
+  note: string;
+  /** `refused`: the server said no (e.g. more than is owed); kept to be seen. */
+  status: 'pending' | 'refused';
+  refusedCode: string | null;
+  createdAt: string;
+}
+
 /** A cart put aside at the counter (Hold), kept on this device only (plan S6). */
 export interface HeldCart {
   id: string;
@@ -84,6 +119,9 @@ export class DeviceDb extends Dexie {
   counters!: EntityTable<BillCounter, 'key'>;
   outbox!: EntityTable<OutboxBill, 'clientUuid'>;
   cashOutbox!: EntityTable<OutboxCashStep, 'clientUuid'>;
+  customers!: EntityTable<SyncCustomer, 'id'>;
+  customerOutbox!: EntityTable<OutboxCustomer, 'id'>;
+  paymentOutbox!: EntityTable<OutboxPayment, 'clientUuid'>;
   holds!: EntityTable<HeldCart, 'id'>;
   meta!: EntityTable<MetaRow, 'key'>;
 
@@ -102,6 +140,8 @@ export class DeviceDb extends Dexie {
       meta: 'key',
     });
     this.version(2).stores({ cashOutbox: 'clientUuid, registerId, status, createdAt' });
+    this.version(3).stores({ customers: 'id, phone', customerOutbox: 'id, status, createdAt' });
+    this.version(4).stores({ paymentOutbox: 'clientUuid, registerId, status, createdAt' });
   }
 
   async pullState(): Promise<PullState | undefined> {

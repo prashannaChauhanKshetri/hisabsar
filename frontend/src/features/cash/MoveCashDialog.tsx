@@ -1,23 +1,26 @@
-import { Button, Group, Modal, Stack, TextInput } from '@mantine/core';
+import { Button, Group, Modal, Select, Stack, TextInput } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { CashMovementKind } from '@/api/model';
+import type { CashMovementKind, WhatForEnum } from '@/api/model';
 import { MoneyInput } from '@/components/ui/MoneyInput';
+
+import { WHAT_FOR } from './expenses';
 
 interface MoveCashDialogProps {
   kind: CashMovementKind;
-  onSave: (amountNpr: number, note: string) => void;
+  onSave: (amountNpr: number, note: string, whatFor: WhatForEnum | '') => void;
   onClose: () => void;
 }
 
-/** Cash in, cash out or an expense: how much, and what for (C3: a note, no groups). */
+/** Cash in, cash out or an expense: how much, and a note. An expense may be grouped (Q18). */
 export function MoveCashDialog({ kind, onSave, onClose }: MoveCashDialogProps) {
   const { t } = useTranslation();
   const phone = useMediaQuery('(max-width: 36em)');
   const [amount, setAmount] = useState<number | null>(null);
   const [note, setNote] = useState('');
+  const [whatFor, setWhatFor] = useState<WhatForEnum | null>(null);
   const ready = amount !== null && amount > 0 && note.trim() !== '';
 
   return (
@@ -31,7 +34,7 @@ export function MoveCashDialog({ kind, onSave, onClose }: MoveCashDialogProps) {
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          if (ready) onSave(amount, note.trim());
+          if (ready) onSave(amount, note.trim(), whatFor ?? '');
         }}
       >
         <Stack gap="md">
@@ -42,6 +45,18 @@ export function MoveCashDialog({ kind, onSave, onClose }: MoveCashDialogProps) {
             value={amount}
             onChange={setAmount}
           />
+          {kind === 'EXPENSE' && (
+            <Select
+              clearable
+              label={t('cash.whatFor')}
+              placeholder={t('cash.whatForNone')}
+              data={WHAT_FOR.map((value) => ({ value, label: t(`cash.whatFor_${value}`) }))}
+              value={whatFor}
+              onChange={(value) => {
+                setWhatFor(WHAT_FOR.find((w) => w === value) ?? null);
+              }}
+            />
+          )}
           <TextInput
             required
             label={t('cash.note')}

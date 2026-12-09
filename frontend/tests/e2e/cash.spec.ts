@@ -99,6 +99,9 @@ const OPEN_DAY = {
     qrNpr: 2450,
     bills: 2,
     lateBills: 0,
+    creditSalesNpr: 0,
+    creditReceivedCashNpr: 0,
+    creditReceivedQrNpr: 0,
   },
   movements: [
     {
@@ -108,6 +111,7 @@ const OPEN_DAY = {
       amountNpr: 500,
       note: 'Change from the bank',
       occurredAt: '2026-12-07T04:00:00Z',
+      whatFor: '',
       by: 'Sunita Thapa',
     },
     {
@@ -117,6 +121,7 @@ const OPEN_DAY = {
       amountNpr: 120,
       note: 'Tea',
       occurredAt: '2026-12-07T06:30:00Z',
+      whatFor: 'TEA',
       by: 'Sunita Thapa',
     },
   ],

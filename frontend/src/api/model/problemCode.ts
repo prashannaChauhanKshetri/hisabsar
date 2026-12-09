@@ -31,6 +31,14 @@
  * * `return_too_many` - return_too_many
  * * `day_changed` - day_changed
  * * `reason_required` - reason_required
+ * * `import_unreadable` - import_unreadable
+ * * `import_too_large` - import_too_large
+ * * `import_has_problems` - import_has_problems
+ * * `supplier_bill_exists` - supplier_bill_exists
+ * * `more_than_owed` - more_than_owed
+ * * `phone_invalid` - phone_invalid
+ * * `phone_taken` - phone_taken
+ * * `counter_needed` - counter_needed
  * * `error` - error
  */
 export type ProblemCode = typeof ProblemCode[keyof typeof ProblemCode];
@@ -61,5 +69,13 @@ export const ProblemCode = {
   return_too_many: 'return_too_many',
   day_changed: 'day_changed',
   reason_required: 'reason_required',
+  import_unreadable: 'import_unreadable',
+  import_too_large: 'import_too_large',
+  import_has_problems: 'import_has_problems',
+  supplier_bill_exists: 'supplier_bill_exists',
+  more_than_owed: 'more_than_owed',
+  phone_invalid: 'phone_invalid',
+  phone_taken: 'phone_taken',
+  counter_needed: 'counter_needed',
   error: 'error',
 } as const;

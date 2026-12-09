@@ -20,3 +20,9 @@ loads in its own chunk, only on touch devices that open Sell, before the cashier
   allow the camera for our own origin.
 - To undo: remove the Scan button, `ScanDialog`, `scan.ts` and `barcode-reader.ts`. Typed barcodes and
   USB or Bluetooth scanners do not use this.
+
+## Update 2026-12-08
+
+The Scan button now shows on every device, not only touch screens: a laptop's webcam reads tags too
+(owner's request). Sell loads the decoder on every device, so a laptop can scan with the camera after
+the internet drops. USB scanners still type into the search box.

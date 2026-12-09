@@ -23,7 +23,9 @@ still lists a 2FA endpoint the server does not have would drift from the real AP
 
 ## Consequences
 - Faster sign-in. An owner account is protected by its password alone.
-- **Revisit before the app is reachable on the internet (Phase 0c deploy).** The owner account can
+- **Revisited 2026-12-09 (Phase 3A, Q24): the owner keeps password-only login.** In its place:
+  leaked-password check, and log out all devices (ADR 0016).
+- *Originally:* revisit before the app is reachable on the internet (Phase 0c deploy). The owner account can
   change prices, see costs and manage users, and a leaked password would expose all of it.
 - Re-adding 2FA later: install django-otp, put `next: "otp"` back in the login response with a verify
   endpoint, and restore the login screen's second step (it exists in git history: `feat/auth-mock`).

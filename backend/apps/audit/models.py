@@ -11,6 +11,7 @@ class AuditLog(TenantModel):
     class Action(models.TextChoices):
         LOGIN = "login"
         LOGOUT = "logout"
+        LOGOUT_EVERYWHERE = "logout.everywhere"
         PRICE_CHANGED = "price.changed"
         SHOP_UPDATED = "shop.updated"
         SHOP_LOGO_CHANGED = "shop.logo_changed"
@@ -18,6 +19,8 @@ class AuditLog(TenantModel):
         SALE_CANCELLED = "sale.cancelled"
         SALE_RETURNED = "sale.returned"
         DAY_CLOSED = "cash.day_closed"
+        PRODUCTS_IMPORTED = "products.imported"
+        REPORT_DOWNLOADED = "report.downloaded"
 
     actor = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"

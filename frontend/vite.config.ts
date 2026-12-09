@@ -6,6 +6,8 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
+import { securityHeaders } from './security-headers';
+
 // Dev server note: open http://femina.localhost:5173. Vite allows `*.localhost` hosts by default,
 // and the subdomain is how the app (and later the API) knows which shop it is serving.
 export default defineConfig({
@@ -79,6 +81,9 @@ export default defineConfig({
   optimizeDeps: {
     entries: ['index.html', 'src/**/*.{ts,tsx}', '!src/**/*.{test,stories}.{ts,tsx}'],
   },
-  preview: { port: 4173, strictPort: true },
+  // The built app is served with production's security headers (infra/caddy), so the end-to-end
+  // tests that use it (security.spec.ts, offline.spec.ts) find anything the CSP would block. Not
+  // the dev server: its hot reload runs inline scripts, which the CSP forbids.
+  preview: { port: 4173, strictPort: true, headers: securityHeaders() },
   build: { target: 'es2023', sourcemap: true },
 });

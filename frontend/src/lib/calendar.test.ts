@@ -6,6 +6,8 @@ import {
   adToBs,
   bsDateOf,
   bsToAd,
+  dayIn,
+  daysInMonth,
   daysSince,
   fiscalYearOf,
   formatAd,
@@ -13,6 +15,8 @@ import {
   formatDate,
   formatMonth,
   isoDay,
+  isoOf,
+  monthNames,
   monthOf,
   nepalDateOf,
   recentMonths,
@@ -194,4 +198,25 @@ it('counts days by the calendar in Nepal, not by 24 hours', () => {
   expect(daysSince(nepalTime(2026, 12, 4, 0, 1), now)).toBe(0);
   expect(daysSince(nepalTime(2026, 12, 3, 23, 59), now)).toBe(1);
   expect(daysSince(nepalTime(2026, 11, 4), now)).toBe(30);
+});
+
+describe('picking a day', () => {
+  it('knows how long each month is, in both calendars', () => {
+    expect(daysInMonth('ad', 2028, 2)).toBe(29);
+    expect(daysInMonth('ad', 2026, 12)).toBe(31);
+    // 2083 Mangsir 1 is 2026-11-17; Poush 1 is 2026-12-16: Mangsir has 29 days.
+    expect(daysInMonth('bs', 2083, 8)).toBe(29);
+    const lengths = Array.from({ length: 12 }, (_, i) => daysInMonth('bs', 2083, i + 1));
+    expect(lengths.reduce((a, b) => a + b, 0)).toBeGreaterThanOrEqual(365);
+    expect(Math.max(...lengths)).toBeLessThanOrEqual(32);
+  });
+
+  it('turns an API day into either calendar and back', () => {
+    expect(dayIn('2026-12-08', 'ad')).toEqual({ year: 2026, month: 12, day: 8 });
+    const bs = dayIn('2026-12-08', 'bs');
+    expect(bs).toEqual({ year: 2083, month: 8, day: 22 });
+    expect(isoOf(bs, 'bs')).toBe('2026-12-08');
+    expect(isoOf({ year: 2026, month: 1, day: 31 }, 'ad')).toBe('2026-01-31');
+    expect(monthNames('bs', 'en')[7]).toBe('Mangsir');
+  });
 });

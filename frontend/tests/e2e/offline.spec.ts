@@ -122,6 +122,7 @@ test('a refused bill says why, blocks nothing, and can be tried again', async ({
     const { sales } = route.request().postDataJSON() as { sales: { clientUuid: string }[] };
     await route.fulfill({
       json: {
+        customers: [],
         results: sales.map((s) => ({
           clientUuid: s.clientUuid,
           status: 'refused',
@@ -156,7 +157,7 @@ test('logging out waits until every bill is sent', async ({ page }) => {
   await sellOne(page, code);
 
   await page.goto('/settings?section=account');
-  const logOut = page.getByRole('main').getByRole('button', { name: 'Log out' });
+  const logOut = page.getByRole('main').getByRole('button', { name: 'Log out', exact: true });
   await logOut.click();
   await expect(page.getByText(/^1 bill is not sent yet/)).toBeVisible();
 

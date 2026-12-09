@@ -107,30 +107,6 @@
   flex: 1;
 }
 
-/* ---- Camera scanner ---- */
-
-.scanView {
-  position: relative;
-  aspect-ratio: 4 / 3;
-  overflow: hidden;
-  border-radius: var(--mantine-radius-md);
-  background: var(--hs-surface-2);
-}
-
-.scanView video {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-/* Only what is inside is read; the size matches FRAME in scan.ts. */
-.scanFrame {
-  position: absolute;
-  inset: 25% 5%;
-  border: rem(3px) solid var(--hs-primary);
-  border-radius: var(--mantine-radius-md);
-}
-
 /* ---- Variant picker ---- */
 
 .gridScroll {
@@ -403,4 +379,54 @@
 .exchangeText {
   flex: 1 1 16rem;
   min-width: 0;
+}
+
+/* --- The customer the bill names (2D) --- */
+
+.customerRow {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-md);
+  border-bottom: 1px solid var(--hs-border);
+}
+
+.customerPick {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  flex: 1;
+  min-width: 0;
+  min-height: rem(48px);
+  padding: rem(4px) var(--mantine-spacing-xs);
+  border-radius: var(--mantine-radius-md);
+  color: var(--hs-text);
+  text-align: left;
+
+  &:hover {
+    background: var(--hs-surface);
+  }
+}
+
+.customerName {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.customerOwes {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  white-space: nowrap;
+}
+
+/* On credit: the amount and what the customer will owe after this bill. */
+.creditSum {
+  display: grid;
+  gap: rem(2px);
+  padding: var(--mantine-spacing-sm);
+  border-radius: var(--mantine-radius-md);
+  background: var(--hs-surface);
 }

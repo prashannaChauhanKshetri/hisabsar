@@ -1,7 +1,7 @@
 # Hisabsar (हिसाबसार)
 
 A point-of-sale and shop-accounts app for small shops in Nepal: counter billing that keeps working
-offline, stock, udhaaro (customer credit), day close and owner reports, in English and Nepali with
+offline, stock, customer credit, day close and owner reports, in English and Nepali with
 Bikram Sambat dates.
 
 First shop: **Femina**, a women's clothing shop in Nepalgunj.

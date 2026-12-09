@@ -6,13 +6,14 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import type { Discount } from '@/lib/bill-maths';
 import { type DeviceDb, deviceDb, type HeldCart } from '@/lib/offline/db';
 
-import type { CartLine } from './cart-store';
+import type { CartCustomer, CartLine } from './cart-store';
 
 export const HOLD_FOR_MS = 24 * 60 * 60 * 1000;
 
 export interface CartContents {
   lines: CartLine[];
   billDiscount: Discount | null;
+  customer: CartCustomer | null;
 }
 
 export interface Held extends CartContents {
@@ -29,6 +30,7 @@ function contentsOf(row: HeldCart): Held | null {
     createdAt: row.createdAt,
     lines: cart.lines,
     billDiscount: cart.billDiscount ?? null,
+    customer: cart.customer ?? null,
   };
 }
 
@@ -51,7 +53,7 @@ export async function recallCart(
     if (!held) return null;
     await db.holds.delete(id);
     if (current.lines.length) await holdCart(db, current);
-    return { lines: held.lines, billDiscount: held.billDiscount };
+    return { lines: held.lines, billDiscount: held.billDiscount, customer: held.customer };
   });
 }
 

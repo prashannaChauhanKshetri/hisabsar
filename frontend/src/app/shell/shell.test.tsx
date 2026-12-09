@@ -46,9 +46,11 @@ describe('app shell', () => {
   });
 
   it('shows an honest placeholder naming the phase that builds the module', async () => {
-    await renderAt('/purchases');
-    expect(screen.getByRole('heading', { name: 'Purchases is not built yet' })).toBeInTheDocument();
-    expect(screen.getByText(/arrives in phase 2/)).toBeInTheDocument();
+    await renderAt('/catalog');
+    expect(
+      screen.getByRole('heading', { name: 'Online catalog is not built yet' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/arrives in phase 4/)).toBeInTheDocument();
   });
 
   it('navigates when a sidebar link is clicked', async () => {

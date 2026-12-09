@@ -5,6 +5,7 @@
  * Generated from the Django code (make schema). Do not edit by hand.
  * OpenAPI spec version: 0.1.0
  */
+import type { CashStepInRequestWhatFor } from './cashStepInRequestWhatFor';
 import type { CashStepKind } from './cashStepKind';
 
 export interface CashStepInRequest {
@@ -23,4 +24,16 @@ export interface CashStepInRequest {
   note?: string;
   /** When, on the device's clock */
   at: string;
+  /**
+     * What an expense was for; empty when not grouped
+     *
+     * * `RENT` - Rent
+     * * `ELECTRICITY` - Electricity
+     * * `STAFF` - Staff
+     * * `TRANSPORT` - Transport
+     * * `TEA` - Tea and snacks
+     * * `SUPPLIES` - Shop supplies
+     * * `OTHER` - Other
+     */
+  whatFor?: typeof CashStepInRequestWhatFor[keyof typeof CashStepInRequestWhatFor];
 }

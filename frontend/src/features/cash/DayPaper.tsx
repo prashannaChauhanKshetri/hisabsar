@@ -4,7 +4,6 @@ import type { CashClosing, CashDay, Shop } from '@/api/model';
 import bill from '@/components/ui/bill.module.css';
 import { formatBs, formatTime } from '@/lib/calendar';
 import { formatRupees } from '@/lib/money';
-import { usePreferences } from '@/lib/preferences';
 
 import classes from './cash.module.css';
 
@@ -19,15 +18,14 @@ interface DayPaperProps {
 /** The 80 mm day summary (plan §12.7.9): what the drawer should hold, the count, QR, and a line to
  * sign. Black on white like the bill, also on screen. */
 export function DayPaper({ day, shop, copy }: DayPaperProps) {
-  const { t, i18n } = useTranslation();
-  const nepaliDigits = usePreferences((s) => s.nepaliDigits);
-  const rupees = (npr: number) => formatRupees(npr, { nepaliDigits });
+  // Always in English, with English digits, like the bill (H1).
+  const { t } = useTranslation(undefined, { lng: 'en' });
+  const rupees = (npr: number) => formatRupees(npr);
   const signed = (npr: number) =>
     npr > 0 ? `+${rupees(npr)}` : npr < 0 ? `−${rupees(-npr)}` : '0';
-  const language = i18n.language === 'ne' ? 'ne' : 'en';
   const when = (iso: string) => {
     const at = new Date(iso);
-    return `${formatBs(at, { language, nepaliDigits })}, ${formatTime(at)}`;
+    return `${formatBs(at, { language: 'en' })}, ${formatTime(at)}`;
   };
   const c = day.closing;
   const s = day.summary;
@@ -35,6 +33,9 @@ export function DayPaper({ day, shop, copy }: DayPaperProps) {
   const cashRows: [string, number, string][] = [
     [t('cash.floatRow'), s.floatNpr, ''],
     [t('cash.cashSales'), s.cashSalesNpr, '+'],
+    ...(s.creditReceivedCashNpr > 0
+      ? [[t('cash.creditReceived'), s.creditReceivedCashNpr, '+'] as [string, number, string]]
+      : []),
     [t('cash.cashRefunds'), s.cashRefundsNpr, '−'],
     [t('cash.CASH_IN'), s.cashInNpr, '+'],
     [t('cash.CASH_OUT'), s.cashOutNpr, '−'],
@@ -42,7 +43,7 @@ export function DayPaper({ day, shop, copy }: DayPaperProps) {
   ];
 
   return (
-    <div className={bill.bill}>
+    <div className={bill.bill} lang="en">
       {shop && (
         <>
           <div className={bill.center}>
@@ -103,6 +104,9 @@ export function DayPaper({ day, shop, copy }: DayPaperProps) {
       <table className={bill.pairs}>
         <tbody>
           <Pair label={t('cash.qrInHisabsar')} value={rupees(c.qrNpr)} />
+          {s.creditReceivedQrNpr > 0 && (
+            <Pair label={t('cash.qrCreditPart')} value={rupees(s.creditReceivedQrNpr)} />
+          )}
           <Pair label={t('cash.qrMerchantShort')} value={rupees(c.qrMerchantNpr)} />
           <Pair label={t('cash.difference')} value={signed(c.qrMerchantNpr - c.qrNpr)} />
         </tbody>
@@ -113,6 +117,9 @@ export function DayPaper({ day, shop, copy }: DayPaperProps) {
       <table className={bill.pairs}>
         <tbody>
           <Pair label={t('cash.bills')} value={rupees(s.bills)} />
+          {s.creditSalesNpr > 0 && (
+            <Pair label={t('cash.creditSales')} value={rupees(s.creditSalesNpr)} />
+          )}
         </tbody>
       </table>
       {s.lateBills > 0 && (

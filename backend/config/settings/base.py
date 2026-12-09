@@ -29,12 +29,16 @@ INSTALLED_APPS = [
     "apps.inventory",
     "apps.sales",
     "apps.cashbook",
+    "apps.reports",
+    "apps.purchasing",
+    "apps.parties",
 ]
 
 AUTH_USER_MODEL = "accounts.User"
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "apps.core.middleware.NoStoreMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -69,6 +73,8 @@ AUTH_PASSWORD_VALIDATORS = [
     },
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
+    # Known leaks (Q22): sends 5 characters of the hash, never the password; 2 s, then skipped.
+    {"NAME": "apps.accounts.passwords.LeakedPasswordValidator", "OPTIONS": {"timeout": 2.0}},
 ]
 
 # Sessions: HttpOnly cookie, 12 h idle timeout (renewed on every request), plan §10.2.
@@ -129,6 +135,8 @@ SPECTACULAR_SETTINGS = {
     "ENUM_NAME_OVERRIDES": {
         "ProblemCode": "apps.core.problems.PROBLEM_CODES",
         "MovementKind": "apps.inventory.models.StockMovement.Kind",
+        "AdjustmentReason": "apps.inventory.models.StockAdjustment.Reason",
+        "StockShow": "apps.inventory.selectors.STOCK_FILTERS",
         "OptionKindEnum": "apps.catalog.models.OptionValue.Kind",
         "PushRefusalCode": "apps.sales.services.REFUSAL_CODES",
         "VatMode": "apps.sales.models.Sale.VatMode",
@@ -139,6 +147,15 @@ SPECTACULAR_SETTINGS = {
         "CashDayStatus": "apps.cashbook.models.CashSession.Status",
         "CashMovementKind": "apps.cashbook.models.CashMovement.Kind",
         "CashStepKind": "apps.cashbook.services.CASH_STEP_KINDS",
+        "ImportColumn": "apps.catalog.api.imports.COLUMNS",
+        "ImportProblemCode": "apps.catalog.services.IMPORT_PROBLEM_CODES",
+        "SupplierShow": "apps.purchasing.selectors.SUPPLIER_FILTERS",
+        # Cash, QR or bank: paying a supplier or receiving credit back (the same three).
+        "MoneyMethod": "apps.purchasing.models.PaymentMethod",
+        "SupplierLedgerKind": "apps.purchasing.models.SupplierLedgerEntry.Kind",
+        "PurchaseStatus": "apps.purchasing.models.Purchase.Status",
+        "CustomerShow": "apps.parties.selectors.CUSTOMER_FILTERS",
+        "CustomerLedgerKind": "apps.parties.models.CustomerLedgerEntry.Kind",
         "CashRefusalCode": "apps.cashbook.services.CASH_REFUSALS",
     },
 }

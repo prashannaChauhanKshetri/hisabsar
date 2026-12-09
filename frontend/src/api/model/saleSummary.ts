@@ -19,6 +19,9 @@ export interface SaleSummary {
   totalNpr: number;
   payments: SalePayment[];
   soldBy?: string;
+  /** @nullable */
+  customerId: string | null;
+  customerName?: string;
   /** Given back for returned items */
   readonly returnedNpr: number;
 }

@@ -2,6 +2,7 @@ import {
   IconAdjustmentsHorizontal,
   IconBuildingStore,
   IconDeviceDesktop,
+  IconPrinter,
   IconUserCircle,
 } from '@tabler/icons-react';
 import { createFileRoute } from '@tanstack/react-router';
@@ -9,6 +10,7 @@ import { useTranslation } from 'react-i18next';
 
 import { AccountPanel } from '@/features/auth/AccountPanel';
 import { hasPermission, useSession } from '@/features/auth/session';
+import { HardwarePanel } from '@/features/hardware/HardwarePanel';
 import { DisplaySettingsPanel } from '@/features/settings/DisplaySettingsPanel';
 import { SETTINGS_SECTIONS, type SettingsSectionKey } from '@/features/settings/sections';
 import { type SettingsSection, SettingsLayout } from '@/features/settings/SettingsLayout';
@@ -52,6 +54,13 @@ function SettingsRoute() {
       description: t('settings.deviceHelp'),
       icon: IconDeviceDesktop,
       content: <ThisDevicePanel />,
+    },
+    hasPermission(session, 'sales.create') && {
+      key: 'hardware',
+      label: t('settings.hardware'),
+      description: t('settings.hardwareHelp'),
+      icon: IconPrinter,
+      content: <HardwarePanel />,
     },
     {
       key: 'account',

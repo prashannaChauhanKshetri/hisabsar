@@ -1,0 +1,68 @@
+/* Reports: the list of reports beside the chosen one; controls in one row above it. */
+.layout {
+  display: grid;
+  gap: var(--mantine-spacing-lg);
+
+  @mixin larger-than $mantine-breakpoint-xl {
+    grid-template-columns: rem(220px) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+/* Below a laptop's width a select chooses the report instead, so the table has the room. */
+.nav {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: none;
+  gap: rem(2px);
+
+  @mixin larger-than $mantine-breakpoint-xl {
+    display: grid;
+  }
+}
+
+.navLink {
+  border-radius: var(--mantine-radius-md);
+  color: var(--hs-text);
+
+  &[data-active] {
+    background: var(--hs-primary-soft);
+    color: var(--hs-text);
+    font-weight: 600;
+  }
+}
+
+/* On a phone each control takes the whole width; from the tablet up, as wide as it needs. */
+.rows,
+.group {
+  flex: 1 1 100%;
+
+  @mixin larger-than $mantine-breakpoint-sm {
+    flex: 0 0 auto;
+  }
+}
+
+/* Below a laptop's width the select above already names the report: the heading is for screen
+   readers only there. */
+.reportTitle {
+  @mixin smaller-than $mantine-breakpoint-xl {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+.chartCard {
+  margin-bottom: var(--mantine-spacing-md);
+}
+
+/* The report select fills a phone; from the tablet up it is as wide as a period. */
+.reportSelect {
+  @mixin larger-than $mantine-breakpoint-sm {
+    max-width: rem(320px);
+  }
+}
