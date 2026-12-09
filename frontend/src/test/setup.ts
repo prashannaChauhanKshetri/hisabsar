@@ -6,8 +6,12 @@ import 'fake-indexeddb/auto';
 import { cleanup } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll } from 'vitest';
 
+import { i18nReady } from '@/app/i18n';
 import { resetMockAuth } from '@/mocks/handlers';
 import { server } from '@/mocks/node';
+
+// English strings are loaded before any test renders (the app waits for them too, in main.tsx).
+await i18nReady;
 
 // The mock API answers every request; anything it does not know about fails the test.
 beforeAll(() => {
