@@ -11,7 +11,7 @@ import {
 import { toNepaliDigits } from '@/lib/digits';
 import { usePreferences } from '@/lib/preferences';
 
-import type { By } from './periods';
+import type { By } from '@/components/report/periods';
 
 export interface Span {
   firstDay: string;

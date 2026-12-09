@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 
 import { hasPermission, useSession } from '@/features/auth/session';
-import { type By, type Preset, PRESETS } from '@/features/reports/periods';
+import { type By, type Preset, PRESETS } from '@/components/report/periods';
 import {
   type Group,
   GROUPS,

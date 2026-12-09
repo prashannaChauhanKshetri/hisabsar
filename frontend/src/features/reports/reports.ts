@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import type { By, Days, Preset } from './periods';
+import type { By, Days, Preset } from '@/components/report/periods';
 
 export const REPORTS = [
   'sales-summary',

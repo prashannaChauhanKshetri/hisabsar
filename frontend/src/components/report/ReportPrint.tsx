@@ -5,7 +5,7 @@ import { usePreferences } from '@/lib/preferences';
 
 import type { ReportView } from './ReportFrame';
 import { useFigure } from './figures';
-import classes from './reports-print.module.css';
+import classes from './report-print.module.css';
 
 /** A report on A4, on its side: every column (also those a narrow screen leaves out), the total. */
 export function ReportPrint<Row>({

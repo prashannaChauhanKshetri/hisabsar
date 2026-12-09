@@ -11,17 +11,17 @@ import {
 import { useTranslation } from 'react-i18next';
 
 import { hs } from '@/app/tokens';
-import { DayInput } from '@/components/ui/DayInput';
+import { PeriodPicker } from '@/components/report/PeriodPicker';
+import { usePeriod } from '@/components/report/use-period';
+import { defaultBy } from '@/components/report/periods';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { PageHeader } from '@/components/ui/PageHeader';
-import { formatDate, noonInNepal } from '@/lib/calendar';
 import { toNepaliDigits } from '@/lib/digits';
 import { usePreferences } from '@/lib/preferences';
 
 import { ItemsSold } from './ItemsSold';
 import { PaymentMethods } from './PaymentMethods';
 import { PurchasesBySupplier } from './PurchasesBySupplier';
-import { defaultBy, PRESETS, periodProblem, presetDays } from './periods';
 import {
   GROUPS,
   REPORTS,
@@ -97,69 +97,21 @@ export function ReportsScreen({
 
 function Reports({ canSeeCost, shopName, search, onSearch }: Omit<ReportsScreenProps, 'canView'>) {
   const { t } = useTranslation();
-  const { calendarDisplay, language, nepaliDigits } = usePreferences();
-  const calendar = calendarDisplay === 'ad' ? 'ad' : 'bs';
-  const now = new Date();
+  const { nepaliDigits } = usePreferences();
   // Stock value and purchases are cost prices: not listed for those who may not see them.
   const reports = REPORTS.filter(
     (key) => (key !== 'stock-value' && key !== 'purchases') || canSeeCost,
   );
   const report = search.report && reports.includes(search.report) ? search.report : 'sales-summary';
-  const preset = search.period ?? 'month';
-  const today = presetDays('today', now, calendar);
-  const days =
-    preset === 'custom'
-      ? { firstDay: search.from ?? today.firstDay, lastDay: search.to ?? today.lastDay }
-      : presetDays(preset, now, calendar);
-  const problem = periodProblem(days, now);
-  const by = search.by ?? defaultBy(preset);
-  const day = (iso: string) =>
-    formatDate(noonInNepal(iso), calendarDisplay, { language, nepaliDigits });
-  const periodText =
-    days.firstDay === days.lastDay
-      ? day(days.firstDay)
-      : t('reports.periodText', { first: day(days.firstDay), last: day(days.lastDay) });
-
-  const presets = PRESETS.map((value) => ({ value, label: t(`reports.preset_${value}`) }));
+  const period = usePeriod(search);
+  const by = search.by ?? defaultBy(period.preset);
   const controls = (
-    <>
-      <Select
-        className={classes.preset}
-        label={t('reports.period')}
-        allowDeselect={false}
-        data={presets}
-        value={preset}
-        onChange={(value) => {
-          if (!value) return;
-          // A custom period starts from the days on screen, to be changed from there.
-          onSearch({
-            ...search,
-            period: value,
-            by: undefined,
-            from: value === 'custom' ? days.firstDay : undefined,
-            to: value === 'custom' ? days.lastDay : undefined,
-          });
-        }}
-      />
-      {preset === 'custom' && (
-        <>
-          <DayInput
-            label={t('reports.from')}
-            value={days.firstDay}
-            onChange={(from) => {
-              onSearch({ ...search, from });
-            }}
-          />
-          <DayInput
-            label={t('reports.to')}
-            value={days.lastDay}
-            onChange={(to) => {
-              onSearch({ ...search, to });
-            }}
-          />
-        </>
-      )}
-    </>
+    <PeriodPicker
+      period={period}
+      onChange={(next) => {
+        onSearch({ ...search, ...next, by: next.period === period.preset ? search.by : undefined });
+      }}
+    />
   );
 
   const rowsControl = (
@@ -212,10 +164,10 @@ function Reports({ canSeeCost, shopName, search, onSearch }: Omit<ReportsScreenP
   );
 
   const props: ReportProps = {
-    days,
+    days: period.days,
     by,
-    valid: problem === null,
-    problem: problem && t(`reports.period_${problem}`),
+    valid: period.valid,
+    problem: period.problem,
     controls,
     rowsControl,
     group,
@@ -224,8 +176,8 @@ function Reports({ canSeeCost, shopName, search, onSearch }: Omit<ReportsScreenP
     slowDaysControl,
     canSeeCost,
     shopName,
-    periodText,
-    todayText: day(today.firstDay),
+    periodText: period.periodText,
+    todayText: period.todayText,
   };
   const info = REPORT_INFO[report];
   const choose = (next: ReportKey) => {

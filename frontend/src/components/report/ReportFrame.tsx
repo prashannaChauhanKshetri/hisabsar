@@ -17,7 +17,7 @@ import type { ApiError } from '@/lib/api-client';
 
 import { ReportPrint } from './ReportPrint';
 import { type ReportColumn, ReportTable } from './ReportTable';
-import classes from './reports.module.css';
+import classes from './report.module.css';
 
 export interface ReportView<Row> {
   /** The first column: day, month, design, supplier. */

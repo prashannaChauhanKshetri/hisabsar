@@ -10,9 +10,9 @@ import { formatNpr } from '@/lib/money';
 import { usePreferences } from '@/lib/preferences';
 
 import { useBillCount, useSpanLabels } from './labels';
-import { keepSameRows } from './periods';
+import { keepSameRows } from '@/components/report/periods';
 import type { ReportProps } from './reports';
-import { ReportFrame, type ReportView } from './ReportFrame';
+import { ReportFrame, type ReportView } from '@/components/report/ReportFrame';
 import classes from './reports.module.css';
 
 /** R1: per day or month, bills, sales, discounts, returns and cancels, net sales, VAT. */

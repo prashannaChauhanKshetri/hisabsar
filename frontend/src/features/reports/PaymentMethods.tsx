@@ -5,8 +5,8 @@ import type { PaymentMethodsRow } from '@/api/model';
 import { API_BASE } from '@/lib/api-client';
 
 import { useSpanLabels } from './labels';
-import { keepSameRows } from './periods';
-import { ReportFrame, type ReportView } from './ReportFrame';
+import { keepSameRows } from '@/components/report/periods';
+import { ReportFrame, type ReportView } from '@/components/report/ReportFrame';
 import type { ReportProps } from './reports';
 
 const givenBack = (r: PaymentMethodsRow) => r.givenBackCashNpr + r.givenBackQrNpr;

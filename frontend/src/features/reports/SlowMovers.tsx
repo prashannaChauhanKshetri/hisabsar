@@ -8,8 +8,8 @@ import { localName } from '@/lib/local-name';
 import { usePreferences } from '@/lib/preferences';
 
 import { designText, usePartsText } from './parts';
-import type { ReportColumn } from './ReportTable';
-import { ReportFrame, type ReportView } from './ReportFrame';
+import type { ReportColumn } from '@/components/report/ReportTable';
+import { ReportFrame, type ReportView } from '@/components/report/ReportFrame';
 import type { ReportProps } from './reports';
 
 /** R4: designs in stock that sold nothing for 30, 60 or 90 days, the longest unsold first. */

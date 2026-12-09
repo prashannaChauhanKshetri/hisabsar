@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { hs } from '@/app/tokens';
 
 import { type FigureKind, useFigure } from './figures';
-import classes from './reports.module.css';
+import classes from './report.module.css';
 
 export interface ReportColumn<Row> {
   key: string;
