@@ -24,6 +24,7 @@ Read them in this order the first time. Each page stands on its own after that.
 | 14 | [Reports](reports.md) | Six reports for a chosen period, counted as the drawer counts, to Excel or A4. |
 | 15 | [Cash book and expenses](cash-book.md) | Every counter-day in a row, where the cash went, and the shop's expenses by what for. |
 | 16 | [Security](security.md) | Headers the browser enforces, leaked passwords refused, logging out everywhere, and the ASVS checklist. |
+| 17 | [Performance](performance.md) | JavaScript per screen, Lighthouse on a phone, and queries that do not grow with the data. |
 
 ## The shape of the system in one picture
 

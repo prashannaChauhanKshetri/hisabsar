@@ -4,13 +4,13 @@ import '@mantine/spotlight/styles.layer.css';
 import '@mantine/notifications/styles.layer.css';
 import '@mantine/dropzone/styles.layer.css';
 import './app/fonts';
-import './app/i18n';
 import './app/global.css';
 
 import { RouterProvider } from '@tanstack/react-router';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
+import { i18nReady } from './app/i18n';
 import { Providers } from './app/providers';
 import { createQueryClient } from './app/query-client';
 import { createAppRouter } from './app/router';
@@ -44,7 +44,8 @@ const router = createAppRouter(queryClient);
 const root = document.getElementById('root');
 if (!root) throw new Error('index.html is missing <div id="root">');
 
-void startDevTools().then(() => {
+// The language's strings are a separate file (app/i18n.ts): render once they are here.
+void Promise.all([startDevTools(), i18nReady]).then(() => {
   createRoot(root).render(
     <StrictMode>
       <Providers queryClient={queryClient}>
