@@ -4,6 +4,7 @@ from django.core.management import call_command
 
 from apps.accounts import permission_codes
 from apps.accounts.models import Membership, Role, User
+from apps.cashbook.models import CashMovement, Expense
 from apps.catalog.models import Category, OptionValue
 from apps.inventory.models import StockAdjustment, StockCount, StockMovement
 from apps.parties.models import CustomerLedgerEntry
@@ -100,3 +101,9 @@ def test_the_sample_trade_tells_each_items_story_in_order() -> None:
                 .first()
             )
             assert (last.balance_after_npr if last else 0) == c.balance_npr, c.name
+        # Expenses (2F): from the drawer and outside it, grouped or not, and one reversed.
+        outside = Expense.objects.for_tenant(femina)
+        assert set(outside.values_list("paid_from", flat=True)) == {"BANK", "QR", "OWNER"}
+        assert outside.exclude(reversed_at=None).get().reverse_reason == "Typed 900 for 9,000"
+        drawer = CashMovement.objects.for_tenant(femina).filter(kind="EXPENSE")
+        assert set(drawer.values_list("what_for", flat=True)) == {"TEA", "TRANSPORT", ""}

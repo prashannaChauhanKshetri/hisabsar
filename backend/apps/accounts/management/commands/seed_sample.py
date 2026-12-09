@@ -29,9 +29,18 @@ from django.utils import timezone
 from uuid_utils.compat import uuid7
 
 from apps.accounts.models import Membership, User
-from apps.cashbook.models import NOTES_NPR, CashSession
+from apps.cashbook.models import NOTES_NPR, CashSession, Expense, WhatFor
 from apps.cashbook.selectors import day_summary
-from apps.cashbook.services import CashStepIn, CloseIn, Kind, close_day, push_cash
+from apps.cashbook.services import (
+    CashStepIn,
+    CloseIn,
+    ExpenseIn,
+    Kind,
+    add_expense,
+    close_day,
+    push_cash,
+    reverse_expense,
+)
 from apps.catalog.models import Category, Product, Variant
 from apps.catalog.services import ProductInput, VariantInput, create_product, update_variant
 from apps.core.bsdate import NEPAL, fiscal_year_of
@@ -233,6 +242,14 @@ PURCHASES = {
     5: (1, "KKW-0501", "IK-102", 2, "none"),  # entered wrongly, cancelled, entered again
 }
 PAID_DUES_DAY = 2  # days ago: part of what is owed to Kathmandu paid by bank
+# Expenses paid outside the drawer (2F): days ago, amount, paid from, what for, note, and why it
+# was reversed (one was typed wrongly).
+OUTSIDE_EXPENSES = (
+    (20, 18_000, Expense.PaidFrom.BANK, WhatFor.RENT, "Shop rent", ""),
+    (15, 2_340, Expense.PaidFrom.QR, WhatFor.ELECTRICITY, "NEA bill", ""),
+    (7, 900, Expense.PaidFrom.OWNER, WhatFor.STAFF, "Helper's wages", "Typed 900 for 9,000"),
+    (7, 9_000, Expense.PaidFrom.OWNER, WhatFor.STAFF, "Helper's wages", ""),
+)
 # Made-up customers (2D): (name, phone, address)
 CUSTOMERS = [
     ("Sita Sharma", "9801234501", "Dhamboji, Nepalgunj"),
@@ -374,7 +391,16 @@ class Sample:
         session = self.open_day(self.r1, at(day, 10, 0))
         if days_ago == DAMAGED_DAY:
             self.correct(at(day, 10, 15), "IK-103", -1, "Stain on the front")
-        self.cash(session, "EXPENSE", 120, "Tea", at(day, 15, 10))
+        self.cash(session, "EXPENSE", 120, "Tea", at(day, 15, 10), WhatFor.TEA)
+        if days_ago == 9:
+            self.cash(session, "EXPENSE", 250, "Thread and needles", at(day, 12, 30))
+        if days_ago == 6:
+            self.cash(
+                session, "EXPENSE", 400, "Rickshaw to the tailor", at(day, 16, 0), "TRANSPORT"
+            )
+        for n, (ago, amount, paid_from, what_for, note, why) in enumerate(OUTSIDE_EXPENSES):
+            if ago == days_ago:
+                self.expense(at(day, 19, n), amount, paid_from, what_for, note, why)
         if days_ago == 4:
             self.cash(session, "CASH_OUT", 1500, "Paid the tailor", at(day, 17, 0))
         bills = self.rng.randint(5, 8)
@@ -526,7 +552,7 @@ class Sample:
         self.open_day(self.r2, t0 + timedelta(minutes=60))
         for minute in (80, 140):
             self.sell(self.r2, t0 + timedelta(minutes=minute))
-        self.cash(r1, "EXPENSE", 150, "Tea and biscuits", t0 + timedelta(minutes=100))
+        self.cash(r1, "EXPENSE", 150, "Tea and biscuits", t0 + timedelta(minutes=100), WhatFor.TEA)
 
         two_days_ago = self.bills_on(now.date() - timedelta(days=2))
         yesterday = self.bills_on(now.date() - timedelta(days=1))
@@ -564,11 +590,49 @@ class Sample:
         return session
 
     def cash(
-        self, session: CashSession, kind: Kind, amount: int, note: str, when: datetime
+        self,
+        session: CashSession,
+        kind: Kind,
+        amount: int,
+        note: str,
+        when: datetime,
+        what_for: str = "",
     ) -> None:
         self.push_cash(
-            session.register, UUID(str(uuid7())), kind, amount, note, when, session.client_uuid
+            session.register,
+            UUID(str(uuid7())),
+            kind,
+            amount,
+            note,
+            when,
+            session.client_uuid,
+            what_for,
         )
+
+    def expense(
+        self,
+        when: datetime,
+        amount: int,
+        paid_from: str,
+        what_for: str,
+        note: str,
+        reversed_because: str,
+    ) -> None:
+        """Paid outside the drawer; reversed a minute later when typed wrongly."""
+        with clock(when):
+            made = add_expense(
+                tenant=self.tenant,
+                user=self.user,
+                data=ExpenseIn(UUID(str(uuid7())), when.date(), amount, paid_from, what_for, note),
+            )
+        if reversed_because:
+            with clock(when + timedelta(seconds=30)):
+                reverse_expense(
+                    tenant=self.tenant,
+                    user=self.user,
+                    expense_id=made.pk,
+                    reason=reversed_because,
+                )
 
     def push_cash(
         self,
@@ -579,8 +643,9 @@ class Sample:
         note: str,
         when: datetime,
         day: UUID,
+        what_for: str = "",
     ) -> None:
-        step = CashStepIn(step_uuid, kind, day, amount, note, when)
+        step = CashStepIn(step_uuid, kind, day, amount, note, when, what_for)
         with clock(when):
             [result] = push_cash(
                 tenant=self.tenant, user=self.user, register=register, steps=[step]

@@ -8,7 +8,7 @@ Closing the day (1E.2) needs the internet: the server counts every bill and refu
 """
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from typing import Literal
 from uuid import UUID
 
@@ -23,7 +23,7 @@ from apps.core.locks import hold_drawer
 from apps.core.problems import ProblemError
 from apps.tenancy.models import Register, Tenant
 
-from .models import NOTES_NPR, CashMovement, CashSession
+from .models import NOTES_NPR, CashMovement, CashSession, Expense
 from .selectors import day_summary
 
 Kind = Literal["OPEN", "CASH_IN", "CASH_OUT", "EXPENSE"]
@@ -40,6 +40,7 @@ class CashStepIn:
     amount_npr: int  # the float, for OPEN
     note: str
     at: datetime  # the device's clock
+    what_for: str = ""  # WhatFor, for an expense (Q18); empty: not grouped
 
 
 @dataclass(frozen=True)
@@ -129,6 +130,7 @@ def _move(*, tenant: Tenant, user: User, step: CashStepIn) -> None:
         amount_npr=step.amount_npr,
         note=step.note,
         occurred_at=step.at,
+        what_for=step.what_for if step.kind == "EXPENSE" else "",
     )
 
 
@@ -203,3 +205,60 @@ def close_day(*, tenant: Tenant, user: User, day_id: UUID, close: CloseIn) -> Ca
         qr_merchant_npr=close.qr_merchant_npr,
     )
     return session
+
+
+# --- Expenses paid outside the drawer (2F, Q20, Q21) ---
+
+
+@dataclass(frozen=True)
+class ExpenseIn:
+    client_uuid: UUID
+    spent_on: date
+    amount_npr: int
+    paid_from: str  # Expense.PaidFrom
+    what_for: str  # WhatFor; empty: not grouped
+    note: str
+
+
+@transaction.atomic
+def add_expense(*, tenant: Tenant, user: User, data: ExpenseIn) -> Expense:
+    """Rent by bank, a bill paid from the owner's pocket: never in Day close. Sending the same
+    `client_uuid` again changes nothing."""
+    found: Expense | None = (
+        Expense.objects.for_tenant(tenant).filter(client_uuid=data.client_uuid).first()
+    )
+    if found is not None:
+        return found
+    if data.spent_on > nepal_date_of(timezone.now()):
+        raise ProblemError(
+            status_code=400, code="validation_error", title="The date is in the future"
+        )
+    expense: Expense = Expense.objects.create(
+        tenant=tenant,
+        created_by=user,
+        client_uuid=data.client_uuid,
+        spent_on=data.spent_on,
+        amount_npr=data.amount_npr,
+        paid_from=data.paid_from,
+        what_for=data.what_for,
+        note=data.note.strip(),
+    )
+    return expense
+
+
+@transaction.atomic
+def reverse_expense(*, tenant: Tenant, user: User, expense_id: UUID, reason: str) -> Expense | None:
+    """An expense entered wrongly: it stays, marked reversed, and no longer counts. Reversing twice
+    changes nothing. None when not in this shop."""
+    expense: Expense | None = (
+        Expense.objects.for_tenant(tenant).select_for_update().filter(pk=expense_id).first()
+    )
+    if expense is None or expense.reversed_at is not None:
+        return expense
+    if not reason.strip():
+        raise ProblemError(status_code=400, code="reason_required", title="Say why")
+    expense.reversed_at = timezone.now()
+    expense.reversed_by = user
+    expense.reverse_reason = reason.strip()
+    expense.save(update_fields=["reversed_at", "reversed_by", "reverse_reason", "updated_at"])
+    return expense
