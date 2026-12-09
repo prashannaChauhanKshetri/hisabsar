@@ -4,11 +4,10 @@ import {
   controlsBelowTouchSize,
   expectNoSeriousA11yIssues,
   isPhone,
+  isTouch,
   logIn,
   screenshot,
 } from './helpers';
-
-const isTouch = () => ['phone', 'tablet-touch'].includes(test.info().project.name);
 
 const row = (
   id: string,

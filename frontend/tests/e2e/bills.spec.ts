@@ -5,12 +5,12 @@ import {
   controlsBelowTouchSize,
   createAndOpen,
   expectNoSeriousA11yIssues,
+  isPhone,
+  isTouch,
   logIn,
   screenshot,
   sellOne,
 } from './helpers';
-
-const isTouch = () => ['phone', 'tablet-touch'].includes(test.info().project.name);
 
 /** Makes a product, sells one for cash, and returns the number the server gave the bill. */
 async function sellNew(page: Page) {
@@ -235,7 +235,7 @@ test('exchange: bring one back, take two, pay the difference', async ({ page }) 
   await screenshot(page, 'sell-exchange');
   await expectNoSeriousA11yIssues(page);
   if (isTouch()) expect(await controlsBelowTouchSize(page)).toEqual([]);
-  if (test.info().project.name === 'phone') {
+  if (isPhone()) {
     await page.getByRole('button', { name: /2 items/ }).click();
   }
   await page.getByRole('button', { name: /^Pay NPR/ }).click();

@@ -5,11 +5,10 @@ import {
   createAndOpen,
   expectNoSeriousA11yIssues,
   isPhone,
+  isTouch,
   logIn,
   screenshot,
 } from './helpers';
-
-const isTouch = () => ['phone', 'tablet-touch'].includes(test.info().project.name);
 
 test('stock on the sample shop: figures, filters, an item’s history; light, dark, touch, phone', async ({
   page,

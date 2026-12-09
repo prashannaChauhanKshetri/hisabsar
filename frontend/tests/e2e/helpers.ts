@@ -86,7 +86,11 @@ export async function controlsBelowTouchSize(page: Page, root = 'main'): Promise
   return tooSmall;
 }
 
-export const isPhone = () => test.info().project.name === 'phone';
+// Asked of the device, not its project name, so the light and dark twins of a device agree.
+/** A touch device (phone or tablet, light or dark): touch mode is on, controls are 48 px. */
+export const isTouch = () => Boolean(test.info().project.use.hasTouch);
+/** A phone-sized screen (light or dark). */
+export const isPhone = () => (test.info().project.use.viewport?.width ?? Infinity) < 600;
 
 /** On Sell: one piece of a `createAndOpen` product, paid in cash. */
 export async function sellOne(page: Page, code: string) {

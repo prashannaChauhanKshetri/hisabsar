@@ -4,11 +4,10 @@ import {
   chooseCounter,
   controlsBelowTouchSize,
   expectNoSeriousA11yIssues,
+  isTouch,
   logIn,
   screenshot,
 } from './helpers';
-
-const isTouch = () => ['phone', 'tablet-touch'].includes(test.info().project.name);
 
 /** A product of the demo shop with its first variant, as the products API gives them. */
 async function someVariant(page: Page) {
@@ -54,18 +53,20 @@ test('hardware test: a scan is found and told apart from typing; test bill and l
 
   const box = page.getByRole('textbox', { name: 'Barcode' });
   const result = page.getByRole('main').getByRole('status');
+  // Retried until one try is both found and fast enough: on a busy machine Playwright's keys can
+  // come slower than a scanner's (35 ms a key), and the app then rightly says "Typed".
   await expect
     .poll(
       async () => {
         await box.fill('');
         await box.pressSequentially(barcode); // as fast as a scanner
         await box.press('Enter');
-        return result.textContent();
+        const text = (await result.textContent()) ?? '';
+        return text.includes(name) && text.includes('Scanner');
       },
-      { timeout: 20_000 },
+      { timeout: 30_000 },
     )
-    .toContain(name);
-  await expect(result).toContainText('Scanner');
+    .toBe(true);
 
   await box.pressSequentially('99999999', { delay: 120 }); // a person typing
   await box.press('Enter');

@@ -4,9 +4,13 @@ import { expect, test, type Page } from '@playwright/test';
 
 import { securityHeaders } from '../../security-headers';
 
-import { controlsBelowTouchSize, expectNoSeriousA11yIssues, logIn, screenshot } from './helpers';
-
-const isTouch = () => ['phone', 'tablet-touch'].includes(test.info().project.name);
+import {
+  controlsBelowTouchSize,
+  expectNoSeriousA11yIssues,
+  isTouch,
+  logIn,
+  screenshot,
+} from './helpers';
 
 test('log out all devices: it says what it does, then goes to the login screen', async ({
   page,

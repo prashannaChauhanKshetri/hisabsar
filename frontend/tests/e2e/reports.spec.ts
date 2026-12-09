@@ -4,11 +4,10 @@ import {
   controlsBelowTouchSize,
   expectNoSeriousA11yIssues,
   isPhone,
+  isTouch,
   logIn,
   screenshot,
 } from './helpers';
-
-const isTouch = () => ['phone', 'tablet-touch'].includes(test.info().project.name);
 
 /** The list beside the report on a laptop (80em and up); a select on a tablet or a phone. */
 async function chooseReport(page: Page, name: string) {

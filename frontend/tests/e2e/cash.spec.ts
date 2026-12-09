@@ -4,11 +4,10 @@ import {
   chooseCounter,
   controlsBelowTouchSize,
   expectNoSeriousA11yIssues,
+  isTouch,
   logIn,
   screenshot,
 } from './helpers';
-
-const isTouch = () => ['phone', 'tablet-touch'].includes(test.info().project.name);
 
 test('open the day offline: the float and an expense wait on the device', async ({ page }) => {
   await logIn(page);

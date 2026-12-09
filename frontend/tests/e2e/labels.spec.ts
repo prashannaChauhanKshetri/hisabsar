@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-import { createAndOpen, expectNoSeriousA11yIssues, logIn, screenshot } from './helpers';
+import { createAndOpen, expectNoSeriousA11yIssues, isTouch, logIn, screenshot } from './helpers';
 
 declare global {
   interface Window {
@@ -115,8 +115,8 @@ test.describe('labels', () => {
     await expect(page.getByRole('button', { name: 'Delete this size' })).toHaveCount(0);
   });
 
-  test('desktop: "/" goes to search and Ctrl/Cmd+P prints the list', async ({ page }, info) => {
-    test.skip(['tablet-touch', 'phone'].includes(info.project.name), 'Keyboard devices only');
+  test('desktop: "/" goes to search and Ctrl/Cmd+P prints the list', async ({ page }) => {
+    test.skip(isTouch(), 'Keyboard devices only');
     const { code, name } = await createAndOpen(page);
     await page.goto('/labels');
     // The shortcut listener exists only after React mounts.
@@ -131,8 +131,8 @@ test.describe('labels', () => {
     expect(await printed(page)).toEqual([2]);
   });
 
-  test('touch: every control is at least 48 × 48 px', async ({ page }, info) => {
-    test.skip(!['tablet-touch', 'phone'].includes(info.project.name), 'Touch devices only');
+  test('touch: every control is at least 48 × 48 px', async ({ page }) => {
+    test.skip(!isTouch(), 'Touch devices only');
     const { code, name } = await createAndOpen(page);
     await page.goto('/labels');
     await findProduct(page, code);

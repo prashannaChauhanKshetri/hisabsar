@@ -1,6 +1,13 @@
 import { expect, test } from '@playwright/test';
 
-import { controlsBelowTouchSize, expectNoSeriousA11yIssues, logIn, screenshot } from './helpers';
+import {
+  controlsBelowTouchSize,
+  expectNoSeriousA11yIssues,
+  isPhone,
+  isTouch,
+  logIn,
+  screenshot,
+} from './helpers';
 
 // Runs against the real API and a shared database, so every run needs its own design code.
 function uniqueCode() {
@@ -77,10 +84,8 @@ test.describe('products', () => {
     await expect(page.getByRole('heading', { name: 'Nothing matches' })).toBeVisible();
   });
 
-  test('touch: every control on the new-product form is at least 48 × 48 px', async ({
-    page,
-  }, info) => {
-    test.skip(!['tablet-touch', 'phone'].includes(info.project.name), 'Touch devices only');
+  test('touch: every control on the new-product form is at least 48 × 48 px', async ({ page }) => {
+    test.skip(!isTouch(), 'Touch devices only');
     await page.goto('/products/new');
     await page.getByText('S', { exact: true }).click();
     expect(await controlsBelowTouchSize(page)).toEqual([]);
@@ -97,6 +102,6 @@ test('boxes side by side line up, with or without help text', async ({ page }) =
   const code = await box(/^Design code/);
   const name = await box(/^Name( \*)?$/);
   expect(name.width).toBeCloseTo(code.width, 0);
-  if (test.info().project.name === 'phone') expect(name.x).toBeCloseTo(code.x, 0);
+  if (isPhone()) expect(name.x).toBeCloseTo(code.x, 0);
   else expect(name.y).toBeCloseTo(code.y, 0);
 });

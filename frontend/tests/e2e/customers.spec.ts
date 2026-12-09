@@ -1,8 +1,12 @@
 import { expect, test } from '@playwright/test';
 
-import { controlsBelowTouchSize, expectNoSeriousA11yIssues, logIn, screenshot } from './helpers';
-
-const isTouch = () => ['phone', 'tablet-touch'].includes(test.info().project.name);
+import {
+  controlsBelowTouchSize,
+  expectNoSeriousA11yIssues,
+  isTouch,
+  logIn,
+  screenshot,
+} from './helpers';
 
 test('add a customer, refuse their phone twice, find them, edit them, print the statement', async ({
   page,
@@ -40,8 +44,8 @@ test('add a customer, refuse their phone twice, find them, edit them, print the 
   await expect(add.getByText('Another customer already has this phone number.')).toBeVisible();
   await add.getByRole('button', { name: 'Cancel' }).click();
 
-  // Found by part of the phone number.
-  await main.getByRole('searchbox', { name: 'Search name or phone' }).fill(digits.slice(-6));
+  // Found by part of the phone number: its 8 random digits, so no other test's customer matches.
+  await main.getByRole('searchbox', { name: 'Search name or phone' }).fill(digits);
   await expect(main.getByRole('link', { name: new RegExp(name) })).toContainText('Settled');
   await expect(main.locator('[aria-busy="true"]')).toHaveCount(0); // the search has answered
   await expect(main.getByRole('link', { name: /Maya Gurung/ })).toHaveCount(1);

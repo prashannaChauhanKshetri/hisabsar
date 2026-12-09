@@ -149,7 +149,7 @@ jobs:
   e2e:
     name: End-to-end (real API)
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 35 # 7 devices since 3D (was 5, 25 minutes)
     services:
       postgres:
         image: postgres:16.16-alpine3.24
@@ -202,7 +202,7 @@ jobs:
         working-directory: frontend
         run: pnpm exec playwright install --with-deps chromium
 
-      - name: Playwright on laptop, tablet (touch) and phone, light and dark
+      - name: Playwright on 7 devices (desktop, laptop, tablet and phone; light and dark)
         working-directory: frontend
         run: pnpm e2e
 

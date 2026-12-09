@@ -1,8 +1,13 @@
 import { expect, test } from '@playwright/test';
 
-import { controlsBelowTouchSize, expectNoSeriousA11yIssues, logIn, screenshot } from './helpers';
-
-const isTouch = () => ['phone', 'tablet-touch'].includes(test.info().project.name);
+import {
+  controlsBelowTouchSize,
+  expectNoSeriousA11yIssues,
+  isPhone,
+  isTouch,
+  logIn,
+  screenshot,
+} from './helpers';
 
 function totals(salesNpr: number, bills: number, cashNpr: number, qrNpr: number) {
   return {
@@ -136,14 +141,14 @@ test('home on the sample shop: periods, keys, a bill opened; light, dark, touch,
     await page.keyboard.press('w');
     await expect(main.getByRole('radio', { name: '7 days' })).toBeChecked();
     await page.keyboard.press('m');
-  } else if (test.info().project.name === 'phone') {
+  } else if (isPhone()) {
     await main.getByRole('combobox', { name: 'Period' }).click();
     await page.getByRole('option', { name: 'This month' }).click();
   } else {
     await main.getByText('This month', { exact: true }).click();
   }
   // On phones the period is a dropdown; from tablets up, tabs.
-  if (test.info().project.name === 'phone') {
+  if (isPhone()) {
     await expect(main.getByRole('combobox', { name: 'Period' })).toHaveValue('This month');
   } else {
     await expect(main.getByRole('radio', { name: 'This month' })).toBeChecked();

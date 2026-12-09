@@ -6,14 +6,13 @@ import {
   createAndOpen,
   expectNoSeriousA11yIssues,
   isPhone,
+  isTouch,
   logIn,
   screenshot,
 } from './helpers';
 
 // The built app (see playwright.config.ts): the dev server does not keep its files on the device.
 test.use({ baseURL: 'http://femina.localhost:4173' });
-
-const isTouch = () => ['phone', 'tablet-touch'].includes(test.info().project.name);
 
 async function addToCart(page: Page, code: string, times: number) {
   await page.getByRole('searchbox', { name: 'Find an item' }).fill(code);

@@ -4,11 +4,10 @@ import {
   controlsBelowTouchSize,
   createAndOpen,
   expectNoSeriousA11yIssues,
+  isTouch,
   logIn,
   screenshot,
 } from './helpers';
-
-const isTouch = () => ['phone', 'tablet-touch'].includes(test.info().project.name);
 
 test('suppliers and purchases on the sample shop: balances, a statement, a bill', async ({
   page,

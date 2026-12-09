@@ -5,6 +5,8 @@ import {
   chooseCounter,
   controlsBelowTouchSize,
   expectNoSeriousA11yIssues,
+  isPhone,
+  isTouch,
   logIn,
   screenshot,
 } from './helpers';
@@ -27,9 +29,6 @@ async function createTwoSizeProduct(page: Page) {
   await expect(page).toHaveURL(/\/products$/);
   return { code, name };
 }
-
-const isPhone = () => test.info().project.name === 'phone';
-const isTouch = () => ['phone', 'tablet-touch'].includes(test.info().project.name);
 
 test('without a counter, Sell says to choose one first', async ({ page }) => {
   await logIn(page, '/sell');

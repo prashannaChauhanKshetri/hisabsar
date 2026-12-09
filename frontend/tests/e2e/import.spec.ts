@@ -1,8 +1,12 @@
 import { expect, test } from '@playwright/test';
 
-import { controlsBelowTouchSize, expectNoSeriousA11yIssues, logIn, screenshot } from './helpers';
-
-const isTouch = () => ['phone', 'tablet-touch'].includes(test.info().project.name);
+import {
+  controlsBelowTouchSize,
+  expectNoSeriousA11yIssues,
+  isTouch,
+  logIn,
+  screenshot,
+} from './helpers';
 
 function csv(...rows: string[]) {
   const header = 'Design code,Name,Category,Size,Colour,Price,Cost,Stock,Barcode';

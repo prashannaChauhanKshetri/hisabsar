@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { expectNoSeriousA11yIssues, logIn, OWNER, screenshot } from './helpers';
+import { expectNoSeriousA11yIssues, isPhone, isTouch, logIn, OWNER, screenshot } from './helpers';
 
 test.describe('login', () => {
   test('email and password, then back to the page asked for', async ({ page }) => {
@@ -99,8 +99,8 @@ test.describe('app shell', () => {
     await screenshot(page, 'sell');
   });
 
-  test('Ctrl+K opens page search', async ({ page }, info) => {
-    test.skip(info.project.name === 'phone', 'No keyboard shortcuts on phones');
+  test('Ctrl+K opens page search', async ({ page }) => {
+    test.skip(isPhone(), 'No keyboard shortcuts on phones');
     await page.goto('/');
     // Wait for the app to render: the shortcut listener exists only after React mounts.
     await expect(page.getByRole('main').getByRole('heading', { name: 'Home' })).toBeVisible();
@@ -136,8 +136,8 @@ test.describe('touch mode', () => {
     await logIn(page);
   });
 
-  test('every visible control is at least 48 × 48 px', async ({ page }, info) => {
-    test.skip(!['tablet-touch', 'phone'].includes(info.project.name), 'Touch devices only');
+  test('every visible control is at least 48 × 48 px', async ({ page }) => {
+    test.skip(!isTouch(), 'Touch devices only');
     await page.goto('/bills');
     const controls = page.locator(
       'header :is(button, a), nav :is(button, a), footer :is(button, a)',
