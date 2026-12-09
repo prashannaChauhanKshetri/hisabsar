@@ -72,6 +72,8 @@ AUTH_PASSWORD_VALIDATORS = [
     },
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
+    # Known leaks (Q22): sends 5 characters of the hash, never the password; 2 s, then skipped.
+    {"NAME": "apps.accounts.passwords.LeakedPasswordValidator", "OPTIONS": {"timeout": 2.0}},
 ]
 
 # Sessions: HttpOnly cookie, 12 h idle timeout (renewed on every request), plan §10.2.
