@@ -247,9 +247,10 @@ const clock = new Intl.DateTimeFormat('en-GB', {
   timeZone: NEPAL_TIME_ZONE,
 });
 
-/** The time in Nepal, e.g. 14:05. */
-export function formatTime(date: Date): string {
-  return clock.format(date);
+/** The time in Nepal, e.g. 14:05 (or १४:०५ with Nepali digits). */
+export function formatTime(date: Date, { nepaliDigits = false } = {}): string {
+  const text = clock.format(date);
+  return nepaliDigits ? toNepaliDigits(text) : text;
 }
 
 /** Month names of a calendar, Baisakh (or January) first. */

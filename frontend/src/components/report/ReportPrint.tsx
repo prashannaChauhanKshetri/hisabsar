@@ -24,7 +24,7 @@ export function ReportPrint<Row>({
   const { t } = useTranslation();
   const { calendarDisplay, language, nepaliDigits } = usePreferences();
   const figure = useFigure();
-  const printed = `${formatDate(printedAt, calendarDisplay, { language, nepaliDigits })} ${formatTime(printedAt)}`;
+  const printed = `${formatDate(printedAt, calendarDisplay, { language, nepaliDigits })} ${formatTime(printedAt, { nepaliDigits })}`;
   return (
     <article className={classes.paper}>
       <header className={classes.head}>

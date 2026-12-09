@@ -11,6 +11,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { MoneyText } from '@/components/ui/MoneyText';
 import { useBillPrint } from '@/components/ui/use-bill-print';
 import { formatTime } from '@/lib/calendar';
+import { usePreferences } from '@/lib/preferences';
 import { deviceDb, type OutboxBill } from '@/lib/offline/db';
 import { acceptNewNumber, retryBill } from '@/lib/offline/outbox';
 
@@ -68,6 +69,7 @@ async function toPrint(bill: OutboxBill): Promise<PrintedBill> {
  */
 export function WaitingBills({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
+  const nepaliDigits = usePreferences((s) => s.nepaliDigits);
   const phone = useMediaQuery('(max-width: 36em)');
   const shop = useLiveQuery(() => deviceDb.shop());
   const bills = useLiveQuery(() => deviceDb.outbox.orderBy('createdAt').toArray());
@@ -99,7 +101,8 @@ export function WaitingBills({ onClose }: { onClose: () => void }) {
               <MoneyText value={bill.sale.totals.totalNpr} fw={600} />
             </Group>
             <Text size="sm" c={hs('text2')}>
-              <DateText value={bill.sale.billedAt} />, {formatTime(new Date(bill.sale.billedAt))}
+              <DateText value={bill.sale.billedAt} />,{' '}
+              {formatTime(new Date(bill.sale.billedAt), { nepaliDigits })}
             </Text>
             <Text size="sm" mt="xs" c={bill.status === 'refused' ? hs('dangerText') : hs('text')}>
               {bill.status === 'pending' && t('waiting.pending')}

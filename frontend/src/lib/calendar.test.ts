@@ -14,6 +14,7 @@ import {
   formatBs,
   formatDate,
   formatMonth,
+  formatTime,
   isoDay,
   isoOf,
   monthNames,
@@ -140,6 +141,11 @@ describe('formatting', () => {
     ['both', '2083 Mangsir 15 (1 Dec 2026)'],
   ] as const)('display %s → %s', (display, expected) => {
     expect(formatDate(instant, display, { language: 'en' })).toBe(expected);
+  });
+
+  it('the time in Nepal, with either digits', () => {
+    expect(formatTime(instant)).toBe('10:42');
+    expect(formatTime(instant, { nepaliDigits: true })).toBe('१०:४२');
   });
 
   it('formats the Nepal date even on a device in another zone', () => {

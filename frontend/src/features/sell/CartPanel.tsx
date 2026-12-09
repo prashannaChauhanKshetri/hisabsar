@@ -18,8 +18,7 @@ import { hs } from '@/app/tokens';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { MoneyText } from '@/components/ui/MoneyText';
 import type { BillAmounts, BillMathsErrorCode } from '@/lib/bill-maths';
-import { NEPAL_TIME_ZONE } from '@/lib/calendar';
-import { toNepaliDigits } from '@/lib/digits';
+import { formatTime } from '@/lib/calendar';
 import { localName } from '@/lib/local-name';
 import { formatNpr } from '@/lib/money';
 import { usePreferences } from '@/lib/preferences';
@@ -53,12 +52,6 @@ interface CartPanelProps {
   customer?: ReactNode;
 }
 
-const timeFormat = new Intl.DateTimeFormat('en-GB', {
-  hour: '2-digit',
-  minute: '2-digit',
-  timeZone: NEPAL_TIME_ZONE,
-});
-
 /** The left side of the counter (plan §12.7.1): lines, totals, Hold/Recall, Clear and Pay. */
 export function CartPanel({
   bill,
@@ -89,10 +82,7 @@ export function CartPanel({
   const afterLineDiscounts = (amounts?.subtotalNpr ?? 0) - lineDiscounts;
   const showBreakdown = amounts !== null && (amounts.discountNpr > 0 || amounts.vatNpr > 0);
   const vatRate = String(vat.rateBp / 100);
-  const time = (iso: string) => {
-    const text = timeFormat.format(new Date(iso));
-    return nepaliDigits ? toNepaliDigits(text) : text;
-  };
+  const time = (iso: string) => formatTime(new Date(iso), { nepaliDigits });
   const hint = (key: string) => (touch ? null : <Kbd size="xs">{key}</Kbd>);
 
   return (

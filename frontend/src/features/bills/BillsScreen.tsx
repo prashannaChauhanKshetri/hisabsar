@@ -213,6 +213,7 @@ export function BillsScreen({ openId, onOpen, canCancel, canReturn }: BillsScree
 
 function BillRow({ bill, onOpen }: { bill: SaleSummary; onOpen: () => void }) {
   const { t } = useTranslation();
+  const nepaliDigits = usePreferences((s) => s.nepaliDigits);
   const cancelled = bill.status === 'CANCELLED';
   const paid = bill.payments.map((p) => t(`bills.${p.method}`)).join(' + ');
   return (
@@ -222,7 +223,7 @@ function BillRow({ bill, onOpen }: { bill: SaleSummary; onOpen: () => void }) {
       </Text>
       <Text span size="sm" c={hs('text2')} className={classes.details}>
         {[
-          formatTime(new Date(bill.billedAt)),
+          formatTime(new Date(bill.billedAt), { nepaliDigits }),
           bill.customerName,
           t('sell.items', { count: bill.itemCount }),
           paid,

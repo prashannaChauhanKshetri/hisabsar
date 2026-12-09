@@ -198,6 +198,7 @@ function SupplierPayments({
 
 /** A counter-day's cash steps in time order, with what the drawer should hold after each. */
 function DayDialog({ row, title, onClose }: { row: BookRow; title: string; onClose: () => void }) {
+  const nepaliDigits = usePreferences((s) => s.nepaliDigits);
   const { t } = useTranslation();
   const phone = useMediaQuery('(max-width: 36em)');
   const figure = useFigure();
@@ -244,7 +245,7 @@ function DayDialog({ row, title, onClose }: { row: BookRow; title: string; onClo
                 <Table.Td>
                   <Text size="sm">{what(step)}</Text>
                   <Text size="xs" c={hs('text2')}>
-                    {formatTime(new Date(step.at))}
+                    {formatTime(new Date(step.at), { nepaliDigits })}
                   </Text>
                 </Table.Td>
                 <Table.Td
