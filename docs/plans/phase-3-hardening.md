@@ -1,6 +1,6 @@
 # Phase 3 — Hardening
 
-Status: **waiting for approval.** Plan §16 Phase 3 (weeks 10–11), §10 (security), §12.5 (golden rules).
+Status: **approved 2026-12-09; 3A built.** Plan §16 Phase 3 (weeks 10–11), §10 (security), §12.5 (golden rules).
 Phase 2 is built (2A to 2F). As asked, everything is built before going online, so the server parts of
 this phase (Caddy headers live, the restore drill against R2) are written and tested locally now and
 run for real with 0c.
@@ -30,14 +30,61 @@ plan's "As built".
 
 ## 3. Questions for the owner
 
+Answered 2026-12-09 ("approved, start building 3A, no two factor auth"): Q22 and Q23 as proposed;
+Q24: **no two-factor sign-in** (ADR 0011 stands, ADR 0016).
+
 | # | Question | I propose |
 | --- | --- | --- |
 | Q22 | Check new passwords against known leaked passwords? The usual way (Have I Been Pwned) sends the first 5 characters of the password's hash to an outside service; the password itself never leaves. | **Yes**, with a 2-second limit: if the service does not answer, the password is accepted (the offline list of common passwords still applies). |
 | Q23 | "Log out all devices": who may use it? | **Each user, for their own sessions**, from Settings. The owner can also log out another user (with the roles, later). Counters stay paired. |
-| Q24 | Two-factor sign-in (plan §10.2) | **Still not now** (ADR 0011). The ASVS checklist will mark it as a known gap to close before a second shop joins. |
+| Q24 | Two-factor sign-in (plan §10.2) | **Still not now** (ADR 0011). The ASVS checklist will mark it as a known gap to close before a second shop joins. **Owner: no two-factor sign-in.** The checklist marks it as the owner's decision. |
 
 ## 4. Done when
 
 Each milestone's contents built and tested; the ASVS checklist, runbook and golden-rules audit
 written; the budgets checked in CI; Playwright passing on 7 devices; diagrams updated where code
 changed (the audit log's new actions, the logout flow).
+
+## 5. As built
+
+### 3A Security review (2026-12-09)
+
+- **ASVS 4.0.3 level 2 checklist:** `docs/security/asvs-l2.md`. Each applicable requirement, met
+  (with the code or test), met in 3A, server set-up (0c), partly, open, the owner's decision, or not
+  applicable yet. It ends with the open items, three of them questions for the owner (below).
+- **Excel downloads in the audit log:** `report.downloaded` with the file, days, language and who,
+  for all eight files (reports and cash book). `reports/services.record_download`, shared by
+  `reports/api/files.excel_response`. A refused download records nothing.
+- **Log out all devices (Q23):** `POST /auth/logout-everywhere` (any member, for their own
+  sessions). `User.session_generation` is mixed into the hash each session carries; raising it ends
+  every session at its next request. Audit `logout.everywhere`. Settings → Account has the button
+  and a dialog saying what it does and leaves alone. If the server does not hear it, the device
+  stays logged in and says so.
+- **Leaked passwords refused (Q22):** `accounts/passwords.LeakedPasswordValidator` among the
+  password rules. Pwned Passwords range API, 5 hash characters sent, 2-second limit, then skipped.
+- **Security headers:** `infra/caddy/security-headers.caddy` (CSP, HSTS without preload, nosniff,
+  Referrer-Policy, Permissions-Policy, COOP). Caddy imports it at 0c; the Vite preview server reads
+  it now (`frontend/security-headers.ts`). `security.spec.ts` opens every screen of the built app
+  under it with no refusal, and checks that an injected script does not run while the WebAssembly
+  scanner still can.
+- **Found during the review and fixed:** API answers carried no `Cache-Control`, so a browser or
+  proxy could keep sales and credit (ASVS 8.2.1). Now `no-store` on every `/api/` answer
+  (`core/middleware.NoStoreMiddleware`).
+- **CI:** `pnpm audit --prod` (any finding fails) and `pnpm audit --audit-level high` (build and
+  test tools). Today: none in the shipped packages, 5 moderate in the tools.
+- **Tests:** session id renewed at login; log out everywhere (two devices, another person untouched,
+  CSRF needed); leaked-password check (refused, passed, service down, only 5 characters sent);
+  downloads audited (each of the eight files); no-store.
+- **Docs:** ADR 0016; ADR 0011 updated (Q24); `docs/how-it-works/security.md`; diagrams: ER and
+  class (`session_generation`, `log_out_everywhere`, `record_download`), sequence 1b (log out all
+  devices) and 5 (the audit entry), DFD (downloads into the audit log).
+- **Not changed:** the minimum password length (10), the session limit (12 h idle, no absolute
+  limit), how long personal data is kept. These are rules for the owner: Q25 to Q27 below.
+
+### Questions from 3A
+
+| # | Question | Today | ASVS asks |
+| --- | --- | --- | --- |
+| Q25 | Minimum password length | 10 characters (plan §10.2) | 12 |
+| Q26 | Sign in again after a fixed time, even while in use? | No: 12 h idle only; a counter used all day stays in | A limit, e.g. 12 or 24 h |
+| Q27 | How long to keep customers' personal data (names, phones) | Kept; financial records are append-only | A stated rule; with the IRD rules (Q15) |
