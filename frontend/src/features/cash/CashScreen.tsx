@@ -456,7 +456,9 @@ function OpenDay(props: OpenDayProps) {
         <Text size="sm">{t('cash.openedOffline')}</Text>
       ) : (
         staleSince && (
-          <Text size="sm">{t('cash.stale', { time: formatTime(new Date(staleSince)) })}</Text>
+          <Text size="sm">
+            {t('cash.stale', { time: formatTime(new Date(staleSince), { nepaliDigits }) })}
+          </Text>
         )
       )}
       <div className={classes.grid}>
@@ -464,10 +466,12 @@ function OpenDay(props: OpenDayProps) {
           <Text size="sm" c={hs('text2')}>
             {view.openedBy
               ? t('cash.openSinceBy', {
-                  time: formatTime(new Date(view.openedAt)),
+                  time: formatTime(new Date(view.openedAt), { nepaliDigits }),
                   name: view.openedBy,
                 })
-              : t('cash.openSince', { time: formatTime(new Date(view.openedAt)) })}
+              : t('cash.openSince', {
+                  time: formatTime(new Date(view.openedAt), { nepaliDigits }),
+                })}
           </Text>
           <Text size="sm" c={hs('text2')} mt="md">
             {t('cash.expected')}
@@ -582,7 +586,9 @@ function OpenDay(props: OpenDayProps) {
                     {m.note}
                   </Text>
                   <Text size="sm" c={hs('text2')}>
-                    <span className="hs-num">{formatTime(new Date(m.occurredAt))}</span>
+                    <span className="hs-num">
+                      {formatTime(new Date(m.occurredAt), { nepaliDigits })}
+                    </span>
                     {' · '}
                     {m.label}
                     {m.by && ` · ${m.by}`}
@@ -724,7 +730,8 @@ function EarlierDay({ day, onOpen }: { day: CashDayRow; onOpen: () => void }) {
         </Text>
         <Text size="sm" c={hs('text2')}>
           <span className="hs-num">
-            {formatTime(new Date(day.openedAt))}–{formatTime(new Date(day.closedAt))}
+            {formatTime(new Date(day.openedAt), { nepaliDigits })}–
+            {formatTime(new Date(day.closedAt), { nepaliDigits })}
           </span>
           {day.closedBy && ` · ${t('cash.closedBy', { name: day.closedBy })}`}
         </Text>
