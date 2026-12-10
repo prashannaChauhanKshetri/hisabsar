@@ -1,0 +1,50 @@
+/* The missing page as a cancelled bill: cancelled bills keep their number, this one is 404. */
+.slip {
+  position: relative;
+  width: min(100%, 18rem);
+  padding: var(--mantine-spacing-lg);
+  background: var(--hs-surface);
+  border-bottom: 2px dashed var(--hs-control-border);
+  border-radius: var(--mantine-radius-sm);
+  transform: rotate(-2deg);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.line {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-md);
+  padding-block: var(--mantine-spacing-xs);
+  border-top: 1px dashed var(--hs-border);
+}
+
+.stamp {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(-14deg);
+  padding: 0 var(--mantine-spacing-sm);
+  border: 3px solid var(--hs-danger-text);
+  border-radius: var(--mantine-radius-sm);
+  color: var(--hs-danger-text);
+  font-family: var(--mantine-font-family);
+  font-size: 2rem;
+  font-weight: 800;
+  letter-spacing: 0.15em;
+  opacity: 0.85;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .slip {
+    animation: print 400ms ease-out;
+  }
+}
+
+@keyframes print {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}

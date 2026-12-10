@@ -1590,5 +1590,10 @@ export const ne: Messages<typeof en> = {
     title: 'पृष्ठ भेटिएन',
     body: 'यो ठेगाना हिसाबसारको कुनै पृष्ठसँग मेल खाँदैन।',
     action: 'गृहपृष्ठमा जानुहोस्',
+    slip: 'बिल ४०४',
+    slipItem: 'तपाईंले खोजेको पृष्ठ',
+    slipStock: 'स्टकमा ०',
+    slipTotal: 'जम्मा',
+    stamp: 'रद्द',
   },
 };

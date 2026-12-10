@@ -1612,5 +1612,10 @@ export const en = {
     title: 'Page not found',
     body: 'This address does not match any page in Hisabsar.',
     action: 'Go to Home',
+    slip: 'Bill 404',
+    slipItem: 'The page you asked for',
+    slipStock: '0 in stock',
+    slipTotal: 'Total',
+    stamp: 'VOID',
   },
 };
