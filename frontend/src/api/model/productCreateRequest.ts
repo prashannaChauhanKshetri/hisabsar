@@ -9,10 +9,10 @@ import type { VariantInputRequest } from './variantInputRequest';
 
 export interface ProductCreateRequest {
   /**
-     * @minLength 1
+     * Empty: the shop's next code, D-0001, D-0002…
      * @maxLength 20
      */
-  code: string;
+  code?: string;
   /**
      * @minLength 1
      * @maxLength 120

@@ -110,10 +110,28 @@ def _check_variants(variants: list[VariantInput]) -> None:
             )
 
 
+AUTO_CODE = re.compile(r"^D-(\d+)$")
+
+
+def next_design_code(tenant: Tenant) -> str:
+    """The shop's next free automatic design code: D-0001, D-0002… For a shop that does not name
+    its designs. Locks the shop row, so two devices adding a product at once get different codes."""
+    Tenant.objects.select_for_update().filter(pk=tenant.pk).first()
+    used = (
+        Product.objects.for_tenant(tenant)
+        .filter(code__startswith="D-")
+        .values_list("code", flat=True)
+    )
+    numbers = [int(m.group(1)) for code in used if (m := AUTO_CODE.match(code))]
+    return f"D-{max(numbers, default=0) + 1:04d}"
+
+
 @transaction.atomic
 def create_product(*, tenant: Tenant, user: User | None, data: ProductInput) -> Product:
-    """A product with all its variants (size x colour), each with a new barcode."""
+    """A product with all its variants (size x colour), each with a new barcode. No code given:
+    the shop's next automatic one (`next_design_code`)."""
     _check_variants(data.variants)
+    code = data.code.strip() or next_design_code(tenant)
     try:
         with transaction.atomic():  # savepoint: a duplicate code must not poison the transaction
             product: Product = Product.objects.create(
@@ -122,14 +140,14 @@ def create_product(*, tenant: Tenant, user: User | None, data: ProductInput) -> 
                 category=data.category,
                 name=data.name.strip(),
                 name_ne=data.name_ne.strip(),
-                code=data.code.strip(),
+                code=code,
                 description=data.description,
                 fabric=data.fabric.strip(),
                 show_online=data.show_online,
             )
     except IntegrityError as exc:
         raise ProblemError(
-            status_code=409, code="product_code_taken", title=f"Code {data.code} is already used"
+            status_code=409, code="product_code_taken", title=f"Code {code} is already used"
         ) from exc
 
     _create_variants(tenant=tenant, user=user, product=product, variants=data.variants)

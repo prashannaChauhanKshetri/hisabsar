@@ -6355,7 +6355,8 @@ components:
       properties:
         code:
           type: string
-          minLength: 1
+          default: ''
+          description: 'Empty: the shop''s next code, D-0001, D-0002…'
           maxLength: 20
         name:
           type: string
@@ -6385,7 +6386,6 @@ components:
           items:
             $ref: '#/components/schemas/VariantInputRequest'
       required:
-      - code
       - name
       - variants
     ProductPage:

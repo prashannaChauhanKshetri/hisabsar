@@ -99,7 +99,13 @@ class VariantInputSerializer(serializers.Serializer[Any]):
 
 
 class ProductCreateSerializer(serializers.Serializer[Any]):
-    code = serializers.CharField(max_length=20)
+    code = serializers.CharField(
+        max_length=20,
+        required=False,
+        allow_blank=True,
+        default="",
+        help_text="Empty: the shop's next code, D-0001, D-0002…",
+    )
     name = serializers.CharField(max_length=120)
     nameNe = serializers.CharField(max_length=120, required=False, allow_blank=True, default="")
     categoryId = serializers.UUIDField(required=False, allow_null=True, default=None)

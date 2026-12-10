@@ -40,7 +40,6 @@ export function NewProductScreen({ canSeeCost }: NewProductScreenProps) {
       fabric: '',
     },
     validate: {
-      code: (v) => (v.trim() ? null : t('products.codeRequired')),
       name: (v) => (v.trim() ? null : t('products.nameRequired')),
     },
   });
@@ -103,8 +102,8 @@ export function NewProductScreen({ canSeeCost }: NewProductScreenProps) {
           <Stack gap="md">
             <SimpleGrid minColWidth="12rem" autoFlow="auto-fit">
               <TextInput
-                required
                 label={t('products.code')}
+                placeholder={t('products.codeAuto')}
                 description={t('products.codeHelp')}
                 maxLength={20}
                 data-autofocus

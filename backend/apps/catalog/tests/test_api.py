@@ -198,3 +198,13 @@ def test_stock_ledger_of_a_variant(shops: Any) -> None:
     medium_maroon = next(v for v in variants if (v["size"], v["colour"]) == ("M", "Maroon"))
     ledger = browser.get(f"/variants/{medium_maroon['id']}/movements").json()
     assert [(m["kind"], m["qtyDelta"]) for m in ledger["results"]] == [("OPENING", 3)]
+
+
+def test_a_product_without_a_design_code_gets_the_next_one(shops: Any) -> None:
+    browser = owner()
+    no_code = {**GRID, "code": ""}
+    first = browser.post("/products", no_code).json()
+    second = browser.post("/products", {k: v for k, v in GRID.items() if k != "code"}).json()
+    assert (first["code"], second["code"]) == ("D-0001", "D-0002")
+    assert browser.post("/products", {**GRID, "code": "D-0007"}).status_code == 201
+    assert browser.post("/products", no_code).json()["code"] == "D-0008"
