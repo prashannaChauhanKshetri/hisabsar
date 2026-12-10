@@ -41,17 +41,11 @@ test.describe('app shell', () => {
     await logIn(page);
   });
 
-  test('home and a page not built yet', async ({ page }) => {
+  test('home', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByRole('main').getByRole('heading', { name: 'Home' })).toBeVisible();
     await screenshot(page, 'home');
     await expectNoSeriousA11yIssues(page);
-
-    await page.goto('/catalog');
-    await expect(
-      page.getByRole('heading', { name: 'Online catalog is not built yet' }),
-    ).toBeVisible();
-    await screenshot(page, 'placeholder');
   });
 
   test('display menu', async ({ page }) => {
