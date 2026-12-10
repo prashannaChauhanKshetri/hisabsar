@@ -20,6 +20,8 @@ export interface Product {
   fabric: string;
   isActive: boolean;
   showOnline: boolean;
+  /** A TikTok video of this design; empty if none */
+  tiktokUrl: string;
   variants: Variant[];
   photos: Photo[];
 }

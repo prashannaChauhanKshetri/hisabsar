@@ -75,6 +75,8 @@ class Product(TenantModel):
     fabric = models.CharField(max_length=60, blank=True, default="", db_default="")
     is_active = models.BooleanField(default=True)  # soft delete (plan §7.1)
     show_online = models.BooleanField(default=False)
+    # A TikTok video of this design, linked from the online catalog (Phase 4, Q34). Empty if none.
+    tiktok_url = models.CharField(max_length=300, blank=True, default="", db_default="")
 
     class Meta:
         constraints: ClassVar = [

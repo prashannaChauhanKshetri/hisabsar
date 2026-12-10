@@ -4,6 +4,7 @@ from . import imports, views
 
 urlpatterns = [
     path("options", views.OptionsView.as_view(), name="options"),
+    path("catalog/settings", views.CatalogSettingsView.as_view(), name="catalog-settings"),
     path("categories", views.CategoriesView.as_view(), name="categories"),
     path("products", views.ProductsView.as_view(), name="products"),
     path("products/import", imports.ImportView.as_view(), name="products-import"),

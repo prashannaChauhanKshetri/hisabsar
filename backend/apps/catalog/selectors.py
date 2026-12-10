@@ -41,7 +41,12 @@ def _variants_with_stock(tenant: Tenant) -> QuerySet[Variant]:
 
 
 def products(
-    tenant: Tenant, *, search: str = "", category_id: str | None = None, active: bool = True
+    tenant: Tenant,
+    *,
+    search: str = "",
+    category_id: str | None = None,
+    active: bool = True,
+    online: bool | None = None,
 ) -> QuerySet[Product]:
     """Products with variants, stock and photos: 3 queries however many products (no N+1)."""
     qs = (
@@ -64,7 +69,14 @@ def products(
         ).distinct()
     if category_id:
         qs = qs.filter(category_id=category_id)
+    if online is not None:
+        qs = qs.filter(show_online=online)
     return qs
+
+
+def online_count(tenant: Tenant) -> int:
+    """How many products the online catalog shows: chosen, and still on sale."""
+    return Product.objects.for_tenant(tenant).filter(show_online=True, is_active=True).count()
 
 
 def product(tenant: Tenant, product_id: str) -> Product | None:

@@ -39,6 +39,7 @@ import type {
   CashPushRequest,
   CashPushResponse,
   CatalogImportTemplateParams,
+  CatalogSettings,
   Category,
   CategoryRequest,
   CountDetail,
@@ -75,6 +76,7 @@ import type {
   Option,
   OptionRequest,
   OptionsListParams,
+  PatchedCatalogSettingsUpdateRequest,
   PatchedCustomerInRequest,
   PatchedProductUpdateRequest,
   PatchedShopUpdateRequest,
@@ -1284,6 +1286,179 @@ export const useCashPush = <TError = ErrorType<Problem>,
         TContext
       > => {
       return useMutation(getCashPushMutationOptions(options), queryClient);
+    }
+
+export const getCatalogSettingsRetrieveUrl = () => {
+
+
+
+
+  return `/catalog/settings`
+}
+
+/**
+ * The online catalog's settings (Phase 4): on or off, prices, WhatsApp, TikTok.
+ */
+export const catalogSettingsRetrieve = async ( options?: Parameters<typeof apiFetch>[1]): Promise<CatalogSettings> => {
+
+  return apiFetch<CatalogSettings>(getCatalogSettingsRetrieveUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getCatalogSettingsRetrieveQueryKey = () => {
+    return [
+    `/catalog/settings`
+    ] as const;
+    }
+
+
+export const getCatalogSettingsRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof catalogSettingsRetrieve>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogSettingsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getCatalogSettingsRetrieveQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof catalogSettingsRetrieve>>> = ({ signal }) => catalogSettingsRetrieve({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof catalogSettingsRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type CatalogSettingsRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof catalogSettingsRetrieve>>>
+export type CatalogSettingsRetrieveQueryError = ErrorType<unknown>
+
+
+/** The online catalog's settings (Phase 4): on or off, prices, WhatsApp, TikTok. */
+export function useCatalogSettingsRetrieve<TData = Awaited<ReturnType<typeof catalogSettingsRetrieve>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogSettingsRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof catalogSettingsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof catalogSettingsRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** The online catalog's settings (Phase 4): on or off, prices, WhatsApp, TikTok. */
+export function useCatalogSettingsRetrieve<TData = Awaited<ReturnType<typeof catalogSettingsRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogSettingsRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof catalogSettingsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof catalogSettingsRetrieve>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** The online catalog's settings (Phase 4): on or off, prices, WhatsApp, TikTok. */
+export function useCatalogSettingsRetrieve<TData = Awaited<ReturnType<typeof catalogSettingsRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogSettingsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** The online catalog's settings (Phase 4): on or off, prices, WhatsApp, TikTok. */
+export function useCatalogSettingsRetrieve<TData = Awaited<ReturnType<typeof catalogSettingsRetrieve>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof catalogSettingsRetrieve>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getCatalogSettingsRetrieveQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCatalogSettingsUpdateUrl = () => {
+
+
+
+
+  return `/catalog/settings`
+}
+
+/**
+ * The online catalog's settings (Phase 4): on or off, prices, WhatsApp, TikTok.
+ */
+export const catalogSettingsUpdate = async (patchedCatalogSettingsUpdateRequest?: PatchedCatalogSettingsUpdateRequest, options?: Parameters<typeof apiFetch>[1]): Promise<CatalogSettings> => {
+
+  return apiFetch<CatalogSettings>(getCatalogSettingsUpdateUrl(),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(patchedCatalogSettingsUpdateRequest)
+  }
+);}
+
+
+
+
+
+export const getCatalogSettingsUpdateMutationKey = () => ['catalogSettingsUpdate'] as const;
+
+export const getCatalogSettingsUpdateMutationOptions = <TError = ErrorType<Problem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof catalogSettingsUpdate>>, TError,CatalogSettingsUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof catalogSettingsUpdate>>, TError,CatalogSettingsUpdateMutationVariables, TContext> => {
+
+const mutationKey = getCatalogSettingsUpdateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof catalogSettingsUpdate>>, CatalogSettingsUpdateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  catalogSettingsUpdate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CatalogSettingsUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof catalogSettingsUpdate>>>
+    export type CatalogSettingsUpdateMutationBody = PatchedCatalogSettingsUpdateRequest | undefined
+    export type CatalogSettingsUpdateMutationError = ErrorType<Problem>
+    export type CatalogSettingsUpdateMutationVariables = {data?: PatchedCatalogSettingsUpdateRequest}
+
+    /** The online catalog's settings (Phase 4): on or off, prices, WhatsApp, TikTok. */
+export const useCatalogSettingsUpdate = <TError = ErrorType<Problem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof catalogSettingsUpdate>>, TError,CatalogSettingsUpdateMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof catalogSettingsUpdate>>,
+        TError,
+        CatalogSettingsUpdateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCatalogSettingsUpdateMutationOptions(options), queryClient);
     }
 
 export const getCategoriesListUrl = () => {

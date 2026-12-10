@@ -16,6 +16,7 @@ class AuditLog(TenantModel):
         SHOP_UPDATED = "shop.updated"
         SHOP_LOGO_CHANGED = "shop.logo_changed"
         SHOP_LOGO_REMOVED = "shop.logo_removed"
+        CATALOG_SETTINGS_UPDATED = "catalog.settings_updated"
         SALE_CANCELLED = "sale.cancelled"
         SALE_RETURNED = "sale.returned"
         DAY_CLOSED = "cash.day_closed"

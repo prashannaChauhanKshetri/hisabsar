@@ -12,6 +12,8 @@ export type ProductsListParams = {
   category?: string;
   cursor?: string;
   limit?: number;
+  /** true: only products chosen for the online catalog; false: the others */
+  online?: boolean;
   /** Name, code, fabric or barcode */
   search?: string;
 };

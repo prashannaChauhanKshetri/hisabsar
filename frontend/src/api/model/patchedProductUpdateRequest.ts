@@ -21,4 +21,6 @@ export interface PatchedProductUpdateRequest {
   fabric?: string;
   isActive?: boolean;
   showOnline?: boolean;
+  /** @maxLength 300 */
+  tiktokUrl?: string;
 }

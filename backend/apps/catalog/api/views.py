@@ -1,5 +1,6 @@
 """Catalog endpoints. Views only translate HTTP: rules live in services and selectors (plan §11)."""
 
+from dataclasses import asdict
 from typing import Any
 
 from drf_spectacular.utils import OpenApiParameter, extend_schema
@@ -23,8 +24,11 @@ from apps.tenancy.models import Tenant
 
 from .. import selectors, services
 from ..models import Category, Product
+from ..online import CatalogSettings, catalog_settings
 from ..services import ProductInput, VariantInput
 from .serializers import (
+    CatalogSettingsSerializer,
+    CatalogSettingsUpdateSerializer,
     CategorySerializer,
     MovementPageSerializer,
     MovementSerializer,
@@ -53,6 +57,11 @@ def _tenant(request: Request) -> Tenant:
 
 def _context(request: Request) -> dict[str, Any]:
     return {"show_cost": has_perm(request, COST_PRICE_VIEW)}
+
+
+def _flag(value: str | None) -> bool | None:
+    """A yes/no filter: "true" or "false", anything else (or nothing) means no filter."""
+    return {"true": True, "false": False}.get((value or "").lower())
 
 
 def _category(request: Request, category_id: Any) -> Category | None:
@@ -155,6 +164,12 @@ class ProductsView(APIView):
                 required=False,
                 description="false: only products switched off (not on sale). Default true.",
             ),
+            OpenApiParameter(
+                "online",
+                bool,
+                required=False,
+                description="true: only products chosen for the online catalog; false: the others",
+            ),
             OpenApiParameter("cursor", str, required=False),
             OpenApiParameter("limit", int, required=False),
         ],
@@ -166,6 +181,7 @@ class ProductsView(APIView):
             search=request.query_params.get("search", "").strip(),
             category_id=request.query_params.get("category") or None,
             active=request.query_params.get("active", "true").lower() != "false",
+            online=_flag(request.query_params.get("online")),
         )
         paginator = HisabsarCursorPagination()
         page = paginator.paginate_queryset(qs, request, view=self) or []
@@ -241,6 +257,7 @@ class ProductDetailView(APIView):
             "fabric": "fabric",
             "isActive": "is_active",
             "showOnline": "show_online",
+            "tiktokUrl": "tiktok_url",
         }
         changes = {names[k]: v for k, v in data.validated_data.items() if k in names}
         if "categoryId" in data.validated_data:
@@ -408,3 +425,40 @@ class PhotoDetailView(APIView):
             raise NOT_FOUND
         services.delete_photo(tenant=tenant, photo=photo)
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class CatalogSettingsView(APIView):
+    """The online catalog's settings (Phase 4): on or off, prices, WhatsApp, TikTok."""
+
+    permission_classes = (PermsByMethod({"GET": CATALOG_VIEW, "PATCH": CATALOG_EDIT}),)
+
+    def _body(self, tenant: Tenant, found: CatalogSettings) -> dict[str, Any]:
+        return CatalogSettingsSerializer(
+            {**asdict(found), "shownCount": selectors.online_count(tenant)}
+        ).data
+
+    @extend_schema(
+        operation_id="catalogSettingsRetrieve",
+        tags=["catalog"],
+        responses={200: CatalogSettingsSerializer},
+    )
+    def get(self, request: Request) -> Response:
+        tenant = _tenant(request)
+        return Response(self._body(tenant, catalog_settings(tenant)))
+
+    @extend_schema(
+        operation_id="catalogSettingsUpdate",
+        tags=["catalog"],
+        request=CatalogSettingsUpdateSerializer,
+        responses={200: CatalogSettingsSerializer, **problems(400)},
+    )
+    def patch(self, request: Request) -> Response:
+        data = CatalogSettingsUpdateSerializer(data=request.data, partial=True)
+        data.is_valid(raise_exception=True)
+        tenant = _tenant(request)
+        saved = services.update_catalog_settings(
+            tenant=tenant,
+            user=request.user,  # type: ignore[arg-type]
+            changes=dict(data.validated_data),
+        )
+        return Response(self._body(tenant, saved))

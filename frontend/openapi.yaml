@@ -465,6 +465,48 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
           description: Problem
+  /catalog/settings:
+    get:
+      operationId: catalogSettingsRetrieve
+      description: 'The online catalog''s settings (Phase 4): on or off, prices, WhatsApp,
+        TikTok.'
+      tags:
+      - catalog
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogSettings'
+          description: ''
+    patch:
+      operationId: catalogSettingsUpdate
+      description: 'The online catalog''s settings (Phase 4): on or off, prices, WhatsApp,
+        TikTok.'
+      tags:
+      - catalog
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedCatalogSettingsUpdateRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogSettings'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Problem
   /categories:
     get:
       operationId: categoriesList
@@ -1173,6 +1215,12 @@ paths:
         name: limit
         schema:
           type: integer
+      - in: query
+        name: online
+        schema:
+          type: boolean
+        description: 'true: only products chosen for the online catalog; false: the
+          others'
       - in: query
         name: search
         schema:
@@ -4217,6 +4265,37 @@ components:
         * `CASH_IN` - CASH_IN
         * `CASH_OUT` - CASH_OUT
         * `EXPENSE` - EXPENSE
+    CatalogSettings:
+      type: object
+      description: The online catalog's settings (Phase 4), with how many products
+        it shows.
+      properties:
+        'on':
+          type: boolean
+          description: The public page answers; off, it is not found
+        prices:
+          allOf:
+          - $ref: '#/components/schemas/PricesEnum'
+          description: |-
+            show: prices on the page; ask: "Ask for price" (Q32)
+
+            * `show` - show
+            * `ask` - ask
+        whatsapp:
+          type: string
+          description: 'Ten digits customers write to; empty: the shop''s phone (Q35)'
+        tiktok:
+          type: string
+          description: The shop's TikTok profile link; empty if none
+        shownCount:
+          type: integer
+          description: Products chosen and still on sale
+      required:
+      - 'on'
+      - prices
+      - shownCount
+      - tiktok
+      - whatsapp
     Category:
       type: object
       properties:
@@ -5794,6 +5873,19 @@ components:
       required:
       - kind
       - value
+    PatchedCatalogSettingsUpdateRequest:
+      type: object
+      properties:
+        'on':
+          type: boolean
+        prices:
+          $ref: '#/components/schemas/PricesEnum'
+        whatsapp:
+          type: string
+          maxLength: 20
+        tiktok:
+          type: string
+          maxLength: 300
     PatchedCustomerInRequest:
       type: object
       description: New customer, or (PATCH) only what changed.
@@ -5839,6 +5931,9 @@ components:
           type: boolean
         showOnline:
           type: boolean
+        tiktokUrl:
+          type: string
+          maxLength: 300
     PatchedShopUpdateRequest:
       type: object
       description: Send only what changed. Text is trimmed; the prefix is upper-cased.
@@ -6094,6 +6189,14 @@ components:
       - next
       - previous
       - results
+    PricesEnum:
+      enum:
+      - show
+      - ask
+      type: string
+      description: |-
+        * `show` - show
+        * `ask` - ask
     Problem:
       type: object
       description: RFC 9457 problem details with a stable `code` the frontend translates.
@@ -6223,6 +6326,9 @@ components:
           type: boolean
         showOnline:
           type: boolean
+        tiktokUrl:
+          type: string
+          description: A TikTok video of this design; empty if none
         variants:
           type: array
           items:
@@ -6242,6 +6348,7 @@ components:
       - nameNe
       - photos
       - showOnline
+      - tiktokUrl
       - variants
     ProductCreateRequest:
       type: object

@@ -6,6 +6,7 @@ queries, something is fetched once per row (an "N+1"). A new GET endpoint must b
 or the first test fails: that is how every read gets a query-count check.
 """
 
+from datetime import timedelta
 from typing import Any
 from uuid import uuid4
 
@@ -32,6 +33,7 @@ READS: dict[str, str | None] = {
     "api/v1/products/import/template": None,
     "api/v1/auth/me": "/auth/me",
     "api/v1/options": "/options",
+    "api/v1/catalog/settings": "/catalog/settings",
     "api/v1/categories": "/categories",
     "api/v1/products": "/products",
     "api/v1/products/<uuid:product_id>": "/products/{product}",
@@ -123,7 +125,11 @@ def _more(browser: Browser, shop: Tenant, ids: dict[str, str], round_: int) -> N
     assert browser.post("/stock/counts", body).status_code == 200
 
 
-def test_reads_do_not_grow_with_the_data(shops: Any) -> None:
+def test_reads_do_not_grow_with_the_data(shops: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    # The counter's pull leaves out the last 5 s of changes. Off here, so both measurements see the
+    # same kinds of rows: otherwise a product too new for the first one skips its photo query, and
+    # the second one, slower, finds an extra query that is not growth (seen 2026-12-10).
+    monkeypatch.setattr("apps.sales.selectors.PULL_LAG", timedelta(0))
     femina, _ = shops
     browser = owner()
     day, _ = two_days(browser, femina)  # makes product A-12, sizes M and L

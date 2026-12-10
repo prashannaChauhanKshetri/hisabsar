@@ -32,6 +32,7 @@ from .models import (
     ProductPhoto,
     Variant,
 )
+from .online import CatalogSettings, catalog_settings
 from .photos import prepare_photo
 
 # Internal barcode range: Code 128, digits only (owner's answer A4). Digits because barcode scanners
@@ -275,6 +276,7 @@ PRODUCT_EDITABLE = {
     "fabric",
     "is_active",
     "show_online",
+    "tiktok_url",
 }
 
 
@@ -829,3 +831,40 @@ def _create_names(tenant: Tenant, user: User, plan: ImportPlan) -> None:
         )
         for i, value in enumerate(values)
     )
+
+
+# --- The online catalog's settings (Phase 4) ---
+
+CATALOG_SETTING_KEYS = {
+    "on": "catalog_on",
+    "prices": "catalog_prices",
+    "whatsapp": "catalog_whatsapp",
+    "tiktok": "catalog_tiktok",
+}
+
+
+@transaction.atomic
+def update_catalog_settings(
+    *, tenant: Tenant, user: User, changes: dict[str, Any]
+) -> CatalogSettings:
+    """Change the online catalog's settings. `changes` holds only what was sent, already checked
+    (on, prices, whatsapp as ten digits or "", tiktok as an https TikTok link or "")."""
+    unknown = set(changes) - set(CATALOG_SETTING_KEYS)
+    assert not unknown, unknown  # noqa: S101 (the serializer only passes known fields)
+    shop: Tenant = Tenant.objects.select_for_update().get(pk=tenant.pk)
+    current = catalog_settings(shop)
+    changed = sorted(k for k, v in changes.items() if v != getattr(current, k))
+    if not changed:
+        return current
+    shop.settings = {
+        **(shop.settings or {}),
+        **{CATALOG_SETTING_KEYS[k]: changes[k] for k in changed},
+    }
+    shop.save(update_fields=["settings", "updated_at"])
+    record(
+        tenant=shop,
+        actor=user,
+        action=AuditLog.Action.CATALOG_SETTINGS_UPDATED,
+        fields=changed,
+    )
+    return catalog_settings(shop)
