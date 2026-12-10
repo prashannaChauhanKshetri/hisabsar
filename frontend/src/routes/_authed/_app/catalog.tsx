@@ -1,7 +1,12 @@
 import { createFileRoute } from '@tanstack/react-router';
 
-import { ModulePlaceholder } from '@/app/shell/ModulePlaceholder';
+import { hasPermission, useSession } from '@/features/auth/session';
+import { OnlineCatalogScreen } from '@/features/online-catalog/OnlineCatalogScreen';
+
+function CatalogRoute() {
+  return <OnlineCatalogScreen canEdit={hasPermission(useSession(), 'catalog.edit')} />;
+}
 
 export const Route = createFileRoute('/_authed/_app/catalog')({
-  component: () => <ModulePlaceholder module="catalog" />,
+  component: CatalogRoute,
 });

@@ -45,14 +45,6 @@ describe('app shell', () => {
     expect(within(nav).getByRole('link', { name: 'Home' })).not.toHaveAttribute('aria-current');
   });
 
-  it('shows an honest placeholder naming the phase that builds the module', async () => {
-    await renderAt('/catalog');
-    expect(
-      screen.getByRole('heading', { name: 'Online catalog is not built yet' }),
-    ).toBeInTheDocument();
-    expect(screen.getByText(/arrives in phase 4/)).toBeInTheDocument();
-  });
-
   it('navigates when a sidebar link is clicked', async () => {
     const router = await renderAt('/');
     await userEvent.click(within(sidebar()).getByRole('link', { name: 'Stock' }));

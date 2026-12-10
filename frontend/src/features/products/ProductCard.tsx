@@ -1,5 +1,5 @@
 import { Badge, Card, ColorSwatch, Group, Image, Stack, Text, ThemeIcon } from '@mantine/core';
-import { IconShirt } from '@tabler/icons-react';
+import { IconShirt, IconWorldWww } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 
 import type { Option, Product } from '@/api/model';
@@ -74,6 +74,16 @@ export function ProductCard({ product, categoryName, options }: ProductCardProps
                   styles={{ root: { color: hs('text2'), borderColor: hs('controlBorder') } }}
                 >
                   {t('products.notOnSale')}
+                </Badge>
+              )}
+              {product.showOnline && product.isActive && (
+                <Badge
+                  variant="outline"
+                  color="teal"
+                  tt="none"
+                  leftSection={<IconWorldWww size={12} stroke={1.75} aria-hidden />}
+                >
+                  {t('products.online')}
                 </Badge>
               )}
               {categoryName && (

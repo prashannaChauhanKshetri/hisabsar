@@ -1,6 +1,7 @@
 import {
   Button,
   Card,
+  Chip,
   Group,
   Kbd,
   SegmentedControl,
@@ -10,7 +11,14 @@ import {
   TextInput,
 } from '@mantine/core';
 import { useDebouncedValue, useHotkeys } from '@mantine/hooks';
-import { IconCloudOff, IconFileImport, IconPlus, IconSearch, IconShirt } from '@tabler/icons-react';
+import {
+  IconCloudOff,
+  IconFileImport,
+  IconPlus,
+  IconSearch,
+  IconShirt,
+  IconWorldWww,
+} from '@tabler/icons-react';
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -36,15 +44,18 @@ export function ProductsScreen() {
   const [category, setCategory] = useRememberedState<string | null>('products.category', null);
   // Products switched off ("not on sale") are kept, never deleted; they are listed on their own.
   const [onSale, setOnSale] = useRememberedState<'yes' | 'no'>('products.onSale', 'yes');
+  // Only the products chosen for the online catalog (Phase 4).
+  const [onlineOnly, setOnlineOnly] = useRememberedState('products.onlineOnly', false);
   const categories = useCategoriesList();
   const options = useOptionsList();
   const pages = useProductPages({
     ...(debounced ? { search: debounced } : {}),
     ...(category ? { category } : {}),
     ...(onSale === 'no' ? { active: false } : {}),
+    ...(onlineOnly ? { online: true } : {}),
   });
   const products = pages.data?.pages.flatMap((p) => p.results) ?? [];
-  const filtered = Boolean(debounced || category);
+  const filtered = Boolean(debounced) || category !== null || onlineOnly;
   const categoryName = (id: string | null) => categories.data?.find((c) => c.id === id)?.name;
 
   return (
@@ -99,6 +110,16 @@ export function ProductsScreen() {
             setOnSale(v === 'no' ? 'no' : 'yes');
           }}
         />
+        <Chip
+          checked={onlineOnly}
+          onChange={setOnlineOnly}
+          variant="outline"
+          color="teal"
+          size={touch ? 'lg' : 'md'}
+          icon={<IconWorldWww size={16} stroke={1.75} />}
+        >
+          {t('products.onlineOnly')}
+        </Chip>
       </Group>
 
       {pages.isPending ? (

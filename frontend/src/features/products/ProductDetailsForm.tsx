@@ -1,4 +1,4 @@
-import { Button, Card, Group, SimpleGrid, Stack, Switch, TextInput } from '@mantine/core';
+import { Button, Card, Group, SimpleGrid, Stack, Switch, Textarea, TextInput } from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { notifications } from '@mantine/notifications';
 import { useQueryClient } from '@tanstack/react-query';
@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { useProductsUpdate } from '@/api/hisabsar';
 import type { Product } from '@/api/model';
 import { ErrorAlert } from '@/components/ui/ErrorAlert';
+import { isTikTokUrl } from '@/lib/tiktok';
 
 import { productSaved } from './api';
 import { CategorySelect } from './CategorySelect';
@@ -17,7 +18,10 @@ interface ProductDetailsFormProps {
   canEdit: boolean;
 }
 
-/** Name, Nepali name, category, fabric and "on sale". The design code is shown but fixed. */
+/**
+ * Name, Nepali name, category, fabric, description, "on sale", and the online catalog (shown or
+ * not, a TikTok video). The design code is shown but fixed.
+ */
 export function ProductDetailsForm({ product, canEdit }: ProductDetailsFormProps) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -28,9 +32,15 @@ export function ProductDetailsForm({ product, canEdit }: ProductDetailsFormProps
       nameNe: product.nameNe,
       categoryId: product.categoryId,
       fabric: product.fabric,
+      description: product.description,
       isActive: product.isActive,
+      showOnline: product.showOnline,
+      tiktokUrl: product.tiktokUrl,
     },
-    validate: { name: (v) => (v.trim() ? null : t('products.nameRequired')) },
+    validate: {
+      name: (v) => (v.trim() ? null : t('products.nameRequired')),
+      tiktokUrl: (v) => (!v.trim() || isTikTokUrl(v) ? null : t('products.tiktokInvalid')),
+    },
   });
 
   const submit = form.onSubmit((values) => {
@@ -39,6 +49,8 @@ export function ProductDetailsForm({ product, canEdit }: ProductDetailsFormProps
       name: values.name.trim(),
       nameNe: values.nameNe.trim(),
       fabric: values.fabric.trim(),
+      description: values.description.trim(),
+      tiktokUrl: values.tiktokUrl.trim(),
     };
     update.mutate(
       { productId: product.id, data },
@@ -93,11 +105,38 @@ export function ProductDetailsForm({ product, canEdit }: ProductDetailsFormProps
             }}
           />
         </SimpleGrid>
+        <Textarea
+          label={t('products.description')}
+          description={t('products.descriptionHelp')}
+          autosize
+          minRows={2}
+          maxRows={6}
+          maxLength={1000}
+          readOnly={!canEdit}
+          {...form.getInputProps('description')}
+        />
         <Switch
           label={t('products.active')}
           description={t('products.activeHelp')}
           disabled={!canEdit}
           {...form.getInputProps('isActive', { type: 'checkbox' })}
+        />
+        <Switch
+          label={t('products.showOnline')}
+          description={t('products.showOnlineHelp')}
+          disabled={!canEdit}
+          {...form.getInputProps('showOnline', { type: 'checkbox' })}
+        />
+        <TextInput
+          type="url"
+          inputMode="url"
+          label={t('products.tiktokVideo')}
+          description={t('products.tiktokVideoHelp')}
+          placeholder="https://www.tiktok.com/@…/video/…"
+          maxLength={300}
+          readOnly={!canEdit}
+          translate="no"
+          {...form.getInputProps('tiktokUrl')}
         />
         {update.error && <ErrorAlert>{t(`errors.${update.error.code}`)}</ErrorAlert>}
         {canEdit && (
