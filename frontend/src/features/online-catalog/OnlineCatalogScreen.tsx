@@ -1,6 +1,6 @@
 import { Button, Card, Group, Skeleton, Stack, Text, Title } from '@mantine/core';
 import { useClipboard } from '@mantine/hooks';
-import { IconCheck, IconCloudOff, IconCopy } from '@tabler/icons-react';
+import { IconCheck, IconCloudOff, IconCopy, IconExternalLink } from '@tabler/icons-react';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -83,21 +83,33 @@ function CatalogLink() {
             {url}
           </Text>
         </Stack>
-        <Button
-          variant="default"
-          leftSection={
-            clipboard.copied ? (
-              <IconCheck size={18} stroke={1.75} />
-            ) : (
-              <IconCopy size={18} stroke={1.75} />
-            )
-          }
-          onClick={() => {
-            clipboard.copy(url);
-          }}
-        >
-          {clipboard.copied ? t('onlineCatalog.copied') : t('onlineCatalog.copy')}
-        </Button>
+        <Group gap="sm">
+          <Button
+            variant="default"
+            leftSection={
+              clipboard.copied ? (
+                <IconCheck size={18} stroke={1.75} />
+              ) : (
+                <IconCopy size={18} stroke={1.75} />
+              )
+            }
+            onClick={() => {
+              clipboard.copy(url);
+            }}
+          >
+            {clipboard.copied ? t('onlineCatalog.copied') : t('onlineCatalog.copy')}
+          </Button>
+          <Button
+            component="a"
+            href={url}
+            target="_blank"
+            rel="noopener"
+            variant="default"
+            leftSection={<IconExternalLink size={18} stroke={1.75} />}
+          >
+            {t('onlineCatalog.open')}
+          </Button>
+        </Group>
       </Group>
     </Card>
   );

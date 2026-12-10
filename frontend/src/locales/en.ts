@@ -255,6 +255,7 @@ export const en = {
       'A page customers open on their phone: the kurthas you choose, the sizes in stock, and a button to ask you on WhatsApp.',
     link: 'Catalog link',
     copy: 'Copy link',
+    open: 'Open the catalog',
     copied: 'Link copied',
     settings: 'Settings',
     on: 'Catalog is on',
