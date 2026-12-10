@@ -1,0 +1,54 @@
+{% extends "shop/base.html" %}
+{% block title %}{{ item.name }} · {{ shop.name }}{% endblock %}
+{% block meta %}
+<meta name="description" content="{{ item.name }} · {{ item.price }}{% if item.fabric %} · {{ item.fabric }}{% endif %}">
+<meta property="og:type" content="product">
+<meta property="og:title" content="{{ item.name }} · {{ item.price }}">
+<meta property="og:site_name" content="{{ shop.name }}">
+<meta property="og:url" content="{{ page_url }}">
+{% if og_image %}<meta property="og:image" content="{{ og_image }}">{% endif %}
+{% endblock %}
+{% block body %}
+<header class="top">
+  <div class="wrap bar">
+    <a class="back" href="{{ back }}"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg>{{ t.back }} · {{ shop.name }}</a>
+    <a class="lang" href="{{ other_lang }}" lang="{% if lang == 'en' %}ne{% else %}en{% endif %}">{{ t.other_lang }}</a>
+  </div>
+</header>
+<main class="wrap item">
+  {% if item.photos %}
+  <ul class="photos">
+    {% for photo in item.photos %}<li><img class="shot" src="{{ photo }}" alt="{% if forloop.first %}{{ item.name }}{% endif %}" width="600" height="800"{% if not forloop.first %} loading="lazy"{% endif %}></li>{% endfor %}
+  </ul>
+  {% else %}
+  <div class="shot none" aria-hidden="true"><svg class="i"><use href="#i-shirt"/></svg></div>
+  {% endif %}
+  <div>
+    <h2>{{ item.name }}</h2>
+    <p class="price">{{ item.price }}</p>
+    {% if item.sold_out %}<span class="badge">{{ t.sold_out }}</span>{% endif %}
+    <dl class="facts">
+      <dt>{{ t.code }}</dt><dd>{{ item.code }}</dd>
+      {% if item.fabric %}<dt>{{ t.fabric }}</dt><dd>{{ item.fabric }}</dd>{% endif %}
+    </dl>
+    {% if item.description %}<p class="desc">{{ item.description }}</p>{% endif %}
+    {% if item.colours %}
+    <h3>{{ t.colours }}</h3>
+    <ul class="opts">
+      {% for o in item.colours %}<li>{% if o.href %}<a class="opt" href="{{ o.href }}"{% if o.selected %} aria-current="true"{% endif %}>{% if o.swatch %}<span class="dot" style="background:{{ o.swatch }}" aria-hidden="true"></span>{% endif %}{{ o.label }}</a>{% else %}<span class="opt out">{% if o.swatch %}<span class="dot" style="background:{{ o.swatch }}" aria-hidden="true"></span>{% endif %}{{ o.label }}<span class="sr">, {{ t.not_in_stock }}</span></span>{% endif %}</li>{% endfor %}
+    </ul>
+    {% endif %}
+    {% if item.sizes %}
+    <h3>{{ t.sizes }}</h3>
+    <ul class="opts">
+      {% for o in item.sizes %}<li>{% if o.href %}<a class="opt" href="{{ o.href }}"{% if o.selected %} aria-current="true"{% endif %}>{{ o.label }}</a>{% else %}<span class="opt out">{{ o.label }}<span class="sr">, {{ t.not_in_stock }}</span></span>{% endif %}</li>{% endfor %}
+    </ul>
+    {% endif %}
+    {% if not item.chosen and not item.sold_out and item.ask_href %}<p class="hint">{{ t.choose }}</p>{% endif %}
+    <div class="actions">
+      {% if item.ask_href %}<a class="btn main" href="{{ item.ask_href }}"><svg class="i" aria-hidden="true"><use href="#i-wa"/></svg>{{ t.ask }}</a>{% elif shop.phone %}<a class="btn main" href="tel:{{ shop.phone }}"><svg class="i" aria-hidden="true"><use href="#i-phone"/></svg>{{ t.call }}</a>{% endif %}
+      {% if item.tiktok %}<a class="btn" href="{{ item.tiktok }}" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-tt"/></svg>{{ t.tiktok }}</a>{% endif %}
+    </div>
+  </div>
+</main>
+{% endblock %}

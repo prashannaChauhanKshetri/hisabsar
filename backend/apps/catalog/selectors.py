@@ -79,6 +79,30 @@ def online_count(tenant: Tenant) -> int:
     return Product.objects.for_tenant(tenant).filter(show_online=True, is_active=True).count()
 
 
+def public_products(tenant: Tenant) -> QuerySet[Product]:
+    """What the public catalog may show: chosen, on sale, newest first, with the sizes and colours
+    still sold, their stock and photos (4 queries however many). The caller checks the catalog is
+    on, and passes on only public fields (catalog/shop.py)."""
+    return (
+        Product.objects.for_tenant(tenant)
+        .filter(show_online=True, is_active=True)
+        .select_related("category")
+        .prefetch_related(
+            Prefetch("variants", queryset=_variants_with_stock(tenant).filter(is_active=True)),
+            Prefetch("photos", queryset=ProductPhoto.objects.for_tenant(tenant)),
+        )
+        .order_by("-created_at", "-id")
+    )
+
+
+def option_order(tenant: Tenant) -> dict[tuple[str, str], tuple[int, str]]:
+    """(kind, value) → (sort order, colour hex), so sizes read S, M, L and colours get a swatch."""
+    return {
+        (o.kind, o.value): (o.sort_order, o.hex)
+        for o in OptionValue.objects.for_tenant(tenant).only("kind", "value", "sort_order", "hex")
+    }
+
+
 def product(tenant: Tenant, product_id: str) -> Product | None:
     """One product (active or not) with its variants and stock, or None if not in this shop."""
     found: Product | None = (

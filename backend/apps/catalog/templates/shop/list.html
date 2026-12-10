@@ -1,0 +1,52 @@
+{% extends "shop/base.html" %}
+{% block meta %}
+<meta name="description" content="{{ shop.name }}{% if shop.address %}, {{ shop.address }}{% endif %}">
+<meta property="og:type" content="website">
+<meta property="og:title" content="{{ shop.name }}">
+<meta property="og:url" content="{{ page_url }}">
+{% if og_image %}<meta property="og:image" content="{{ og_image }}">{% endif %}
+{% endblock %}
+{% block body %}
+<header class="top">
+  <div class="wrap">
+    <div class="bar">
+      <div class="brand">
+        {% if shop.logo %}<img class="logo" src="{{ shop.logo }}" alt="">{% else %}<span class="logo initial" aria-hidden="true">{{ shop.name|first|upper }}</span>{% endif %}
+        <div>
+          <h1>{{ shop.name }}</h1>
+          {% if shop.address %}<p class="meta">{{ shop.address }}</p>{% endif %}
+        </div>
+      </div>
+      <a class="lang" href="{{ other_lang }}" lang="{% if lang == 'en' %}ne{% else %}en{% endif %}">{{ t.other_lang }}</a>
+    </div>
+    <div class="actions">
+      {% if shop.whatsapp %}<a class="btn main" href="https://wa.me/{{ shop.whatsapp }}"><svg class="i" aria-hidden="true"><use href="#i-wa"/></svg>{{ t.whatsapp }}</a>{% endif %}
+      {% if shop.phone %}<a class="btn" href="tel:{{ shop.phone }}"><svg class="i" aria-hidden="true"><use href="#i-phone"/></svg>{{ t.call }}</a>{% endif %}
+      {% if shop.tiktok %}<a class="btn" href="{{ shop.tiktok }}" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-tt"/></svg>{{ t.shop_tiktok }}</a>{% endif %}
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  {% if chips %}
+  <nav aria-label="{{ t.all }}"><ul class="chips">
+    {% for chip in chips %}<li><a class="chip" href="{{ chip.href }}"{% if chip.selected %} aria-current="page"{% endif %}>{{ chip.label }}</a></li>{% endfor %}
+  </ul></nav>
+  {% endif %}
+  {% if tiles %}
+  <ul class="grid">
+    {% for tile in tiles %}
+    <li class="tile"><a href="{{ tile.href }}">
+      {% if tile.photo %}<img class="shot" src="{{ tile.photo }}" alt="" loading="{% if forloop.counter > 4 %}lazy{% else %}eager{% endif %}" width="300" height="400">{% else %}<div class="shot none" aria-hidden="true"><svg class="i"><use href="#i-shirt"/></svg></div>{% endif %}
+      <div class="body">
+        <p class="name">{{ tile.name }}</p>
+        <p class="price">{{ tile.price }}</p>
+        {% if tile.sold_out %}<span class="badge">{{ t.sold_out }}</span>{% endif %}
+      </div>
+    </a></li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="empty">{{ t.empty }}</p>
+  {% endif %}
+</main>
+{% endblock %}

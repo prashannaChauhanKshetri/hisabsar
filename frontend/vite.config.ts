@@ -47,7 +47,8 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,wasm,woff2}'],
         globIgnores: ['mockServiceWorker.js'],
-        navigateFallbackDenylist: [/^\/api\//, /^\/media\//],
+        // /shop is the public catalog, rendered by Django: never the app's offline page.
+        navigateFallbackDenylist: [/^\/api\//, /^\/media\//, /^\/shop(\/|$)/],
         // Photos and the bill's logo, once seen. Every upload has its own address, so a copy never
         // goes out of date.
         runtimeCaching: [
@@ -73,6 +74,8 @@ export default defineConfig({
     proxy: {
       '/api': { target: 'http://localhost:8000', changeOrigin: false },
       '/media': { target: 'http://localhost:8000', changeOrigin: false },
+      // The public online catalog (Phase 4.2), server-rendered by Django.
+      '/shop': { target: 'http://localhost:8000', changeOrigin: false },
     },
   },
   // Routes are code-split, so Vite's first scan from index.html misses libraries used only inside a
