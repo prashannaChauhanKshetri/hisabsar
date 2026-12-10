@@ -19,6 +19,7 @@ more codes, and every API view must declare which one it needs (a test enforces 
 ```mermaid
 flowchart LR
     Owner[Owner]
+    Customer[Customer, on their phone]
 
     subgraph Hisabsar
         direction TB
@@ -35,11 +36,15 @@ flowchart LR
             UC8([Print barcode labels])
             UC9([Correct and count stock])
             UC10([Record purchases, pay suppliers])
+            UC18([Online catalog: choose products, prices or ask, WhatsApp, TikTok])
         end
         subgraph Money[Customers and figures]
             UC11([Customers: statements, payments, reversals, print])
             UC12([View Home: sales, what sells, credit])
             UC17([Cash book and expenses: add, reverse, Excel])
+        end
+        subgraph Public[Online catalog, no login]
+            UC19([Browse chosen kurthas, sizes in stock; ask on WhatsApp])
         end
         subgraph Setup[Setup]
             UC13([Log in and out])
@@ -53,7 +58,7 @@ flowchart LR
     UC1 ~~~ UC2 ~~~ UC3
     UC4 ~~~ UC5 ~~~ UC6
     UC7 ~~~ UC8
-    UC9 ~~~ UC10
+    UC9 ~~~ UC10 ~~~ UC18
     UC11 ~~~ UC12 ~~~ UC17
     UC13 ~~~ UC14
     UC15 ~~~ UC16
@@ -61,6 +66,7 @@ flowchart LR
     Owner --- Counter
     Owner --- Goods
     Owner --- Money
+    Customer --- Public
     Owner --- Setup
 ```
 
@@ -112,6 +118,8 @@ come but nothing checks them yet: while the Owner is the only role, they change 
 | Cash book, expenses: add one paid outside the drawer, reverse it | `cash.close_session` | | built |
 | Products, prices, import | `catalog.view`, `catalog.edit`, `prices.edit`; costs `cost_price.view` | | built |
 | Print barcode labels | `catalog.view` | `labels.print` | built |
+| Online catalog: settings, choose products | `catalog.view`, `catalog.edit` | | built |
+| Browse the online catalog (customer) | none: public, read-only, chosen products only | | built |
 | Correct and count stock | `stock.adjust`, `stock.count` | | built |
 | Purchases, pay suppliers | `purchases.create`, `suppliers.pay` | | built |
 | Add and edit customers | `customers.manage` | | built |

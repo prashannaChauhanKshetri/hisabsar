@@ -27,7 +27,6 @@ It shows the two rules that protect the shop's money:
 flowchart LR
     Owner[Owner / staff]
     Customer[Customer]
-    Fonepay[Fonepay / bank]
     WhatsApp[WhatsApp]
     Visitor[Online catalog visitor]
 
@@ -37,10 +36,9 @@ flowchart LR
     System -- "bills, stock, ledgers, reports" --> Owner
     Customer -- "pays: cash / QR / credit" --> System
     System -- "printed bill" --> Customer
-    System -. "QR request (planned)" .-> Fonepay
-    Fonepay -. "payment confirmation (planned)" .-> System
-    System -. "reminders, owner bot (planned)" .-> WhatsApp
-    Visitor -. "browses products (planned)" .-> System
+    System -- "bill and catalog messages (wa.me links)" --> WhatsApp
+    Visitor -- "opens /shop" --> System
+    System -- "chosen kurthas, sizes in stock, prices or Ask for price" --> Visitor
 ```
 
 ## Level 1 — main processes

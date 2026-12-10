@@ -116,3 +116,27 @@ Each ends with lint, typecheck, tests and e2e on every device, as in Phase 3.
   off and on from the catalog screen, found by the filters) on all seven devices, with axe and the
   48 px check on touch. The query-budget test now pins `PULL_LAG` to zero: new products fell inside
   the lag on a fast run and skipped the photo prefetch, so the count moved by one.
+
+### 4.2 Public pages (2026-12-10)
+
+- `/shop` and `/shop/<code>` (`catalog/shop_views.py`, templates in `catalog/templates/shop/`),
+  public fields only through `catalog/shop.py`, `selectors.public_products` (4 queries).
+- The list: logo or initial, name, address, WhatsApp, Call, TikTok; category chips when there are
+  two or more; tiles with photo, name, price or "Ask for price", "Sold out". The product: photos
+  for the chosen colour, code, fabric, description, colours with swatches and sizes (crossed out
+  when not in stock), the price, Ask on WhatsApp with the size and colour typed in (Call when the
+  shop has no mobile number), Watch on TikTok.
+- English and Nepali (`?lang=ne`, Nepali digits), light and dark from the phone, Open Graph.
+  `Cache-Control: public, max-age=60`; 120 pages a minute per address, then 429.
+- Vite proxies `/shop` to Django; the offline app never answers `/shop`. "Open the catalog" next
+  to "Copy link" on the owner's screen.
+- **Not done here:** the Caddy route (0c, no Caddyfile yet); Lighthouse (the page is about 10 KB of
+  HTML with no scripts).
+- **Tests:** `test_shop.py` (10), `shop.spec.ts` on desktop and phone (dark), with axe. Only the
+  tests this milestone needs were run (the owner's request, to save time).
+
+### 4.3 Docs (2026-12-10)
+
+- ADR 0018; `docs/how-it-works/online-catalog.md` (row 21); diagrams: ER and class (the new
+  product fields), DFD level 0 (the visitor; the dynamic QR and owner bot removed), use cases
+  (Customer, the catalog), components (the public pages, Caddy `/shop`); the main plan's Phase 4.

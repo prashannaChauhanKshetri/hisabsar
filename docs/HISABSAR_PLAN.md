@@ -923,10 +923,11 @@ Weeks assume one developer full time. Each phase ends with a demo on Femina's da
 - [ ] Restore drill; runbook; Playwright suite on laptop, tablet and phone in both themes
 - [ ] 8 golden rules audit (section 12.5): list each rule, where it is met, fix gaps
 
-### Phase 4 — Growth (weeks 12–14)
-- [ ] Public online catalog with WhatsApp deep links and share previews (Open Graph)
-- [ ] Dynamic Fonepay QR (`PaymentProvider` implementation, webhook, fallback)
-- [ ] WhatsApp owner bot (read-only: sales today, low stock) via Meta Cloud API
+### Phase 4 — Online catalog (built 2026-12-10, `docs/plans/phase-4-catalog.md`)
+- [x] Public online catalog with WhatsApp deep links and share previews (Open Graph); the owner
+  chooses the products, prices shown or "Ask for price", TikTok links (ADR 0018)
+- The owner removed the dynamic Fonepay QR and the WhatsApp owner bot from the roadmap
+  (2026-12-10). The static QR with the transaction-ID check stays.
 
 ### Phase 5 — Later
 Customer AI agent · multiple outlets and transfers · IRD certification readiness · WAL-G · loyalty.

@@ -146,6 +146,9 @@ erDiagram
         string name
         string name_ne
         string fabric "e.g. Cotton; '' = not set"
+        text description "shown on the online catalog"
+        bool show_online "chosen for the online catalog"
+        string tiktok_url "https TikTok video; '' = none"
         uuid category_id FK "nullable"
         bool is_active "soft delete"
     }

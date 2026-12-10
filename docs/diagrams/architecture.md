@@ -30,6 +30,7 @@ flowchart LR
         Accounts[accounts: users, roles, memberships, login API]
         Audit[audit: append-only log]
         Catalog[catalog: products, variants, prices, options]
+        Shop[catalog/shop: public /shop pages, server-rendered]
         Inventory[inventory: stock ledger and levels]
         Core[core: BaseModel, problem+json, BS dates, RLS operation]
     end
@@ -42,7 +43,8 @@ flowchart LR
     Api --> Lib
     Mocks -. "answers in dev/tests" .-> Api
     Api -- "HTTPS /api/v1 (session cookie + CSRF)" --> TenantMW
-    TenantMW --> Accounts & Catalog
+    TenantMW --> Accounts & Catalog & Shop
+    Shop --> Catalog
     Accounts --> Audit
     Catalog --> Inventory & Audit
     Accounts & Audit & TenantMW & Catalog & Inventory --> Core
@@ -68,7 +70,7 @@ flowchart TB
     end
 
     User --> CF --> Caddy
-    Caddy -- "/api/*" --> API
+    Caddy -- "/api/*, /shop" --> API
     Caddy --> CK
     API --> PG
     Worker --> PG

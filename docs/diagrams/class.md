@@ -145,6 +145,9 @@ classDiagram
         +name
         +name_ne
         +fabric  «free text, may be blank»
+        +description
+        +show_online
+        +tiktok_url
         +is_active
     }
     class Variant {
