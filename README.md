@@ -6,7 +6,20 @@ Bikram Sambat dates.
 
 First shop: **Femina**, a women's clothing shop in Nepalgunj.
 
-> Status: Phase 1. Products, price tags, shop settings and the Sell screen work on the real backend.
+> Status: Phases 1–4 built, running locally; hosting on AWS Lightsail (Phase 0c) is next.
+
+## What works
+
+- **Counter:** billing that keeps working offline, barcode scanning, discounts, cash, QR or credit,
+  hold and recall, returns and exchanges, cancelling with the bill's number, bills on WhatsApp.
+- **Goods:** products with sizes and colours, import from a file, price tags, stock counts and
+  corrections, purchases and supplier payments.
+- **Money:** customer credit and statements, cash book and expenses, day close, Home and six
+  reports with Excel downloads.
+- **Online catalog:** the owner chooses which kurthas are shown; customers open
+  `<shop>.hisabsar.com/shop` and ask on WhatsApp. Locally: http://femina.localhost:5173/shop (turn
+  it on under Online catalog first).
+- English and Nepali, BS dates, light and dark, touch mode, phones.
 
 ## Run it
 
