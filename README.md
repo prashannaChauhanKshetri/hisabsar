@@ -21,6 +21,26 @@ First shop: **Femina**, a women's clothing shop in Nepalgunj.
   it on under Online catalog first).
 - English and Nepali, BS dates, light and dark, touch mode, phones.
 
+## Screens
+
+Taken from the app with a made-up shop, Kurtha Ghar (`frontend/tests/e2e/landing-shots.spec.ts`).
+
+| Home | Sell |
+| --- | --- |
+| ![Home: today's sales, bills, average bill, cash and QR, latest bills](site/img/home.jpg) | ![Sell: kurtha designs to tap and a cart](site/img/sell.jpg) |
+| **Cash and day close** | **Stock** |
+| ![Cash and day close: today's counters](site/img/cash.jpg) | ![Stock by design, size and colour](site/img/stock.jpg) |
+
+| Sell on a phone | Online catalog | One design |
+| --- | --- | --- |
+| ![Sell on a phone](site/img/sell-phone.jpg) | ![The public catalog on a phone](site/img/shop-phone.jpg) | ![One design with sizes and Ask on WhatsApp](site/img/shop-product-phone.jpg) |
+
+## The website
+
+`site/` is hisabsar.com: the landing page for other shops and a 404 page, plain HTML and CSS with
+these screenshots. Open `site/index.html` in a browser to see it. Caddy serves it on the bare domain
+(Phase 0c); each shop's app is on its own subdomain.
+
 ## Run it
 
 Needs Node 24 LTS or newer, pnpm (see [ADR 0005](docs/adr/0005-node-24-lts-pnpm.md)), Docker Desktop

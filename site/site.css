@@ -1,0 +1,151 @@
+/* hisabsar.com: the app's own colours (frontend/src/app/tokens.ts, ADR 0010). Gold only for the
+   main action; teal and cream carry the page. No scripts, no web fonts to download. */
+:root {
+  --bg: #f6f5f2;
+  --card: #ffffff;
+  --sage: #dbe2de;
+  --line: #cfd6d2;
+  --text: #172526;
+  --text2: #3f5553;
+  --gold: #b29041;
+  --gold-text: #715b26;
+  --ink: #1a1f29;
+  --teal: #1d3c3d;
+  --teal-text: #eae9e6;
+  --teal-text2: #a9bdb8;
+  --paper: #ffffff;
+  --focus: #8b7031;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f1a1a;
+    --card: #162424;
+    --sage: #1e3030;
+    --line: #2b4040;
+    --text: #eceae4;
+    --text2: #b5c6c2;
+    --gold-text: #d3c3aa;
+    --teal: #0b1515;
+    --paper: #f6f5f2;
+    --focus: #c3ac83;
+  }
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 17px/1.6 Inter, system-ui, -apple-system, "Segoe UI", Roboto, Mukta, "Noto Sans Devanagari", sans-serif;
+}
+:lang(ne) { font-family: Mukta, "Noto Sans Devanagari", system-ui, sans-serif; }
+a { color: inherit; }
+a:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 4px; }
+img { display: block; max-width: 100%; height: auto; }
+h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; margin: 0; }
+.wrap { max-width: 72rem; margin: 0 auto; padding: 0 1.25rem; }
+
+/* Header */
+.top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-top: 1.25rem; padding-bottom: 1.25rem; }
+.mark { display: inline-flex; align-items: baseline; gap: 0.5rem; text-decoration: none; }
+.mark-en { font-weight: 800; font-size: 1.25rem; }
+.mark-ne { color: var(--text2); font-size: 1.05rem; }
+.top nav { display: flex; align-items: center; gap: 1.25rem; font-size: 0.95rem; }
+.top nav a { text-decoration: none; }
+.top nav a:not(.pill) { display: none; }
+@media (min-width: 48rem) { .top nav a:not(.pill) { display: inline; } }
+.pill { padding: 0.5rem 1rem; border: 1px solid var(--text); border-radius: 999px; }
+
+/* Buttons */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 3rem;
+  padding: 0 1.4rem; border-radius: 999px; border: 1px solid var(--text);
+  font-weight: 650; text-decoration: none; overflow-wrap: anywhere;
+}
+.btn.main { background: var(--gold); border-color: var(--gold); color: var(--ink); }
+
+/* Hero: the words, and a printed bill */
+.hero { display: grid; gap: 3rem; align-items: center; padding-top: 2.5rem; padding-bottom: 4.5rem; }
+@media (min-width: 60rem) { .hero { grid-template-columns: 1.25fr 1fr; padding-top: 4rem; } }
+.eyebrow { margin: 0 0 1rem; color: var(--gold-text); font-weight: 650; letter-spacing: 0.04em; text-transform: uppercase; font-size: 0.85rem; }
+.hero h1 { font-size: clamp(2.3rem, 5.5vw, 4rem); font-weight: 800; }
+.lead { font-size: 1.15rem; color: var(--text2); max-width: 36rem; margin: 1.5rem 0 2rem; }
+.ctas { display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 0; }
+
+.bill { margin: 0; justify-self: center; width: min(100%, 22rem); }
+.paper {
+  background: var(--paper); color: #172526; padding: 1.75rem 1.5rem 2rem;
+  font: 0.9rem/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  transform: rotate(-2deg); border-radius: 4px;
+  box-shadow: 0 1px 2px rgba(23, 37, 38, 0.12), 0 12px 32px rgba(23, 37, 38, 0.14);
+  border-bottom: 2px dashed #c1c0be;
+}
+.bill-shop { margin: 0; text-align: center; font-weight: 700; letter-spacing: 0.2em; }
+.bill-meta { margin: 0.5rem 0 1rem; text-align: center; color: #3f5553; font-size: 0.8rem; }
+.paper table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.paper td { padding: 0.35rem 0; vertical-align: top; }
+.paper td:last-child { text-align: right; white-space: nowrap; }
+.paper small { color: #566664; }
+.paper tbody tr:first-child td { border-top: 1px dashed #c1c0be; }
+.paper tfoot tr:first-child td { border-top: 1px dashed #c1c0be; font-weight: 700; font-size: 1.05rem; padding-top: 0.6rem; }
+.paper .paid td { color: #3f5553; }
+.bill-thanks { margin: 1.25rem 0 0; text-align: center; }
+.bill figcaption { margin-top: 1.5rem; font-size: 0.85rem; color: var(--text2); text-align: center; }
+
+/* A day at the shop */
+.day { background: var(--teal); color: var(--teal-text); padding: 4.5rem 0; }
+.day h2, .catalog h2, .nepal h2, .small h2, .contact h2 { font-size: clamp(1.8rem, 3.5vw, 2.6rem); font-weight: 800; }
+.section-lead { color: var(--teal-text2); max-width: 40rem; margin: 1rem 0 3rem; font-size: 1.1rem; }
+.timeline { list-style: none; margin: 0; padding: 0; display: grid; gap: 4rem; }
+.step { display: grid; gap: 1.5rem; align-items: center; }
+@media (min-width: 60rem) {
+  .step { grid-template-columns: 1fr 1.6fr; gap: 3rem; }
+  .step:nth-child(even) .step-text { order: 2; }
+}
+.time { margin: 0 0 0.25rem; font: 700 2.6rem/1 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--gold); font-variant-numeric: tabular-nums; }
+.step h3 { font-size: 1.5rem; margin: 0.25rem 0 0.75rem; }
+.step-text p:last-child { color: var(--teal-text2); margin: 0; }
+.step img { border-radius: 0.75rem; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.3); }
+
+/* Online catalog */
+.catalog { display: grid; gap: 2.5rem; align-items: center; padding-top: 5rem; padding-bottom: 5rem; }
+@media (min-width: 60rem) { .catalog { grid-template-columns: 1fr 1fr; } }
+.catalog-text p { color: var(--text2); max-width: 34rem; }
+.phones { display: flex; gap: 1rem; justify-content: center; }
+.phones img { width: min(46%, 15rem); border-radius: 1.5rem; border: 6px solid var(--teal); }
+.phones img:last-child { margin-top: 2.5rem; }
+
+/* Made for Nepal: a ledger, not icons */
+.nepal { background: var(--sage); padding: 4.5rem 0; }
+.ledger { margin: 2rem 0 0; border-top: 2px solid var(--text); }
+.ledger div { display: grid; gap: 0.25rem; padding: 1rem 0; border-bottom: 1px solid var(--line); }
+@media (min-width: 48rem) { .ledger div { grid-template-columns: 12rem 1fr; gap: 2rem; } }
+.ledger dt { font-weight: 700; }
+.ledger dd { margin: 0; color: var(--text2); }
+
+/* Small print */
+.small { padding-top: 4.5rem; padding-bottom: 2rem; }
+.small ul { padding-left: 1.2rem; color: var(--text2); max-width: 44rem; }
+.small li { margin: 0.75rem 0; }
+
+/* Contact */
+.contact { padding: 3rem 0 5rem; text-align: center; }
+.contact p { color: var(--text2); }
+
+.foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; padding-top: 2rem; padding-bottom: 2.5rem; border-top: 1px solid var(--line); color: var(--text2); font-size: 0.9rem; }
+.foot p { margin: 0; }
+
+/* 404: the missing page as a cancelled bill. Cancelled bills keep their number (plan §1). */
+.lost-main { display: grid; gap: 3rem; align-items: center; min-height: 70vh; padding-top: 2rem; padding-bottom: 4rem; }
+@media (min-width: 60rem) { .lost-main { grid-template-columns: 1.2fr 1fr; } }
+.lost h1 { font-size: clamp(2.2rem, 5vw, 3.6rem); font-weight: 800; }
+.void { position: relative; transform: rotate(2deg); }
+.stamp {
+  position: absolute; top: 42%; left: 50%; margin: 0;
+  transform: translate(-50%, -50%) rotate(-14deg);
+  padding: 0.25rem 1rem; border: 4px solid #a12a1e; border-radius: 6px;
+  color: #a12a1e; font: 800 2.6rem/1 Inter, system-ui, sans-serif; letter-spacing: 0.2em;
+  opacity: 0.85;
+}
