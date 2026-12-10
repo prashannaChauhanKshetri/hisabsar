@@ -120,6 +120,8 @@ export const theme = createTheme({
       styles: { root: { background: 'var(--hs-surface-2)' } },
     },
     Paper: { defaultProps: { radius: 'lg' } },
+    // The top bar wears the sidebar's teal (owner's request, 2026-12-10): global.css `.hs-topbar`.
+    AppShell: { classNames: { header: 'hs-topbar' } },
     // Sage track with a white thumb, like the reference's soft panels (Mantine default is grey).
     SegmentedControl: { styles: { root: { background: 'var(--hs-surface-2)' } } },
     Modal: { defaultProps: { radius: 'xl' } },

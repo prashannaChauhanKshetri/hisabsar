@@ -22,18 +22,6 @@
   }
 }
 
-/* The signature notch (plan §12.1): a tab cut from the top-right corner, in the page colour. */
-.hero::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: rem(56px);
-  height: rem(20px);
-  background: var(--hs-bg);
-  border-bottom-left-radius: var(--mantine-radius-lg);
-}
-
 .heroBody {
   display: flex;
   flex-direction: column;

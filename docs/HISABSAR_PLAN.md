@@ -502,7 +502,7 @@ palette, our modules and Nepali shop workflows.
 **Colour palette images (attached).** Cream + slate blue + orange (#e8d8c9, #4b607f, #f3701e)
 and Burnt Peach + Deep Steel Blue on cream (#FE8254, #3F5A62). Also take the shape idea from the
 Burnt Peach card: large rounded panels with a small "notched" corner tab. Use this notch only as a
-signature detail on KPI cards and empty states, never everywhere.
+signature detail on KPI cards and empty states, never everywhere. (2026-12-10: the owner read the notch as a cut-off corner; it is removed.)
 
 **Typography sheet (attached).** Follow its rules: clear hierarchy, strong contrast,
 left alignment, readable line length, maximum 2–3 typefaces, consistency, enough whitespace.

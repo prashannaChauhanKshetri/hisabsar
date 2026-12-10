@@ -47,3 +47,23 @@ body {
 .mantine-Switch-input:focus-visible + .mantine-Switch-track {
   outline-color: var(--hs-focus-ring);
 }
+
+/* The top bar is teal like the sidebar (owner's request, 2026-12-10), so the two frame the page.
+   Inside it the text and status tokens take their on-teal values (the dark theme's, tokens.ts),
+   so every control adapts. */
+.hs-topbar {
+  background: var(--hs-sidebar-bg);
+  border-bottom-color: transparent;
+  color: var(--hs-sidebar-text);
+  --mantine-color-text: var(--hs-sidebar-text);
+  --hs-text: var(--hs-sidebar-text);
+  --hs-text-2: var(--hs-sidebar-text-2);
+  --hs-text-3: var(--hs-sidebar-text-2);
+  --hs-surface-2: var(--hs-sidebar-raised);
+  --hs-border: var(--hs-sidebar-raised);
+  --hs-success-text: #5bc08f;
+  --hs-warning-text: #f59e66;
+  --hs-danger-text: #f58a80;
+  --mantine-color-teal-light-color: var(--hs-sidebar-text);
+  --mantine-color-teal-light-hover: var(--hs-sidebar-raised);
+}

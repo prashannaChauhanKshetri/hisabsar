@@ -18,7 +18,7 @@ interface KpisProps {
   days: number;
 }
 
-/** The period's figures: sales as the hero (gold, notched), then bills, average, cash and QR, profit. */
+/** The period's figures: sales as the hero (gold), then bills, average, cash and QR, profit. */
 export function Kpis({ data, period, days }: KpisProps) {
   const { t } = useTranslation();
   const { nepaliDigits } = usePreferences();
