@@ -18,3 +18,8 @@ docs
 **/.env.*
 **/*.pem
 **/*.key
+# Tests never ship: backend test folders and fixtures (frontend tests are excluded above, and the
+# web image keeps only the built files anyway).
+backend/apps/*/tests
+backend/conftest.py
+backend/apps/core/testing.py
