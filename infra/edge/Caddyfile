@@ -1,7 +1,6 @@
 # Edge Caddy (Phase 0c, ADR 0019). TLS for both apps, then each domain to its own web container.
 {
 	admin off
-	email {$ACME_EMAIL}
 	servers {
 		# Cloudflare is in front: believe its visitor-address headers only from its own servers
 		# (https://www.cloudflare.com/ips/), so nobody else can choose their own address.
@@ -9,6 +8,9 @@
 		client_ip_headers CF-Connecting-IP X-Forwarded-For
 	}
 }
+
+# Both domains are proxied by Cloudflare (SSL mode Full (strict)) and use Cloudflare Origin
+# certificates, so this server never asks Let's Encrypt for anything.
 
 # Hisabsar: the landing page, every shop and the public catalogs. Cloudflare Origin certificate
 # (hisabsar.com and *.hisabsar.com, until 2041); the DNS records are proxied, SSL mode Full (strict).
@@ -19,9 +21,11 @@ hisabsar.com, *.hisabsar.com {
 	}
 }
 
-# ChhapaKhata, unchanged for its users: Let's Encrypt certificate as before.
-# CHHAPAKHATA_ADDRESS is its SITE_ADDRESS from ChhapaKhata's .env (e.g. "chhapakhata.tech, www.chhapakhata.tech").
+# ChhapaKhata: also proxied by Cloudflare, with its own Origin certificate (chhapakhata.tech and
+# *.chhapakhata.tech). CHHAPAKHATA_ADDRESS is SITE_ADDRESS from ChhapaKhata's .env
+# (e.g. "chhapakhata.tech, www.chhapakhata.tech").
 {$CHHAPAKHATA_ADDRESS} {
+	tls /certs/chhapakhata.pem /certs/chhapakhata.key
 	reverse_proxy chhapakhata-web:80 {
 		header_up X-Real-IP {client_ip}
 	}

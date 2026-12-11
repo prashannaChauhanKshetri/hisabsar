@@ -208,5 +208,7 @@ Built and checked on the Mac; **not deployed yet**. Go-live follows `docs/deploy
 - The runbook already existed. The new steps are in `docs/deploy.md`, and `docs/runbook.md` was
   updated for the server as built: EC2 snapshots, no worker, the Origin certificate, and restores
   that keep owners and grants.
+- chhapakhata.tech turned out to be proxied by Cloudflare in the same account, so it also uses an
+  Origin certificate instead of Let's Encrypt.
 - `DJANGO_CSRF_TRUSTED_ORIGINS` uses `https://*.hisabsar.com`, so a new shop needs no settings
   change.

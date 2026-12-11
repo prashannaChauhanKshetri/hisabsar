@@ -10,7 +10,6 @@ services:
       - "80:80"
       - "443:443"
     environment:
-      ACME_EMAIL: ${ACME_EMAIL:?}
       CHHAPAKHATA_ADDRESS: ${CHHAPAKHATA_ADDRESS:?}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro

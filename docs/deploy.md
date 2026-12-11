@@ -23,6 +23,11 @@ files on the server, which only the `ubuntu` user can read.
    - `img.hisabsar.com` connected to the `hisabsar-media` bucket (R2 → bucket → Settings → Custom
      Domains);
    - both R2 tokens' secrets **rolled**, if they were ever shown anywhere.
+   **Cloudflare** (chhapakhata.tech):
+   - SSL/TLS → Origin Server → **Create Certificate** for `chhapakhata.tech, *.chhapakhata.tech`
+     (RSA, 15 years). Save it with `pbpaste` straight into `~/hisabsar-secrets/chhapakhata.pem` and
+     `chhapakhata.key`, never into a chat;
+   - SSL/TLS mode **Full (strict)**.
 2. **On the Mac:** the release is tagged and pushed (`git tag v0.5.0 && git push origin v0.5.0`).
 3. **ChhapaKhata repository:** branch `deploy/behind-edge` merged into `main` and pulled on the
    server (it only adds two files; nothing changes until step 1.5).
@@ -37,7 +42,8 @@ AWS console → EC2 → Volumes → the server's volume → **Create snapshot**,
 ```bash
 ssh ubuntu@SERVER 'docker network create edge'      # once
 infra/scripts/ship.sh v0.5.0 ubuntu@SERVER
-scp ~/hisabsar-secrets/origin.pem ~/hisabsar-secrets/origin.key ubuntu@SERVER:edge/certs/
+scp ~/hisabsar-secrets/origin.pem ~/hisabsar-secrets/origin.key \
+    ~/hisabsar-secrets/chhapakhata.pem ~/hisabsar-secrets/chhapakhata.key ubuntu@SERVER:edge/certs/
 ```
 
 (Create `~/edge/certs` first: `ssh ubuntu@SERVER 'mkdir -p ~/edge/certs && chmod 700 ~/edge/certs'`.)
@@ -62,13 +68,13 @@ Shop users still cannot reach it: nothing is on ports 80/443 for Hisabsar yet.
 ```bash
 cd ~/edge
 cp env.example .env && chmod 600 .env
-nano .env    # ACME_EMAIL=..., CHHAPAKHATA_ADDRESS = SITE_ADDRESS from ~/chhapakhata/deploy/.env
+nano .env    # CHHAPAKHATA_ADDRESS = SITE_ADDRESS from ~/chhapakhata/deploy/.env
 
 cd ~/chhapakhata/deploy
 nano .env    # CADDYFILE=Caddyfile.edge
 docker compose -f docker-compose.yml -f docker-compose.edge.yml up -d web   # frees 80/443
 cd ~/edge && docker compose up -d
-docker compose logs --tail 30   # "certificate obtained" for chhapakhata.tech, no errors
+docker compose logs --tail 30   # no errors
 ```
 
 Check that `https://chhapakhata.tech` loads, signs in and shows today's orders.
@@ -132,9 +138,9 @@ Add this line to the crontab. The server's clock is UTC, so 20:15 UTC is 02:00 i
 
 ### 1.10 After a quiet day
 
-Delete the `before-hisabsar` snapshot once you trust the new setup. Optionally, in the EC2 security
-group, allow 80/443 **only from Cloudflare's addresses**. Do this only if chhapakhata.tech is also
-proxied by Cloudflare; otherwise its visitors would be blocked.
+Delete the `before-hisabsar` snapshot once you trust the new setup. In the EC2 security group,
+allow 80/443 **only from Cloudflare's addresses** (https://www.cloudflare.com/ips/): both domains
+are proxied, so nobody needs to reach the server directly.
 
 ---
 

@@ -26,7 +26,9 @@ and must not be put at risk to make room.
   - hisabsar.com and `*.hisabsar.com` use a **Cloudflare Origin certificate** (15 years), behind the
     Cloudflare proxy with SSL mode Full (strict). This means no Cloudflare API token on the server
     and no custom Caddy build.
-  - chhapakhata.tech keeps automatic Let's Encrypt.
+  - chhapakhata.tech is also proxied (it already was), so it gets its own Origin certificate. The
+    server never asks Let's Encrypt for anything, and the switch has no certificate to wait for.
+  - Both domains are proxied, so the security group can allow 80/443 only from Cloudflare.
 - **Visitor addresses:**
   - The edge trusts `CF-Connecting-IP` only from Cloudflare's address ranges, and passes the result
     on as `X-Real-IP`.
