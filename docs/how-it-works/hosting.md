@@ -42,7 +42,9 @@ ChhapaKhata already serves a shop every day. Hisabsar gets its **own** database 
 - either app can be restarted, or rolled back, alone;
 - the only shared piece is the edge Caddy. It's tiny, and it changes rarely.
 
-The cost is one extra PostgreSQL, about 300 MB, on a server with about 2.6 GB free.
+The cost is one extra PostgreSQL, about 40–100 MB with a small cache, on a 2 GB server where both
+apps together use about 0.9 GB at rest. If that ever gets tight, the server is resized to 4 GB in
+five minutes, and its address stays the same.
 
 ## Who is the visitor? (and why it matters)
 

@@ -12,12 +12,12 @@ a short break at cut-over.
 ## What changes from plan §15, and why
 
 Plan §15 assumed a new Lightsail 2 GB server with one shared Postgres. The owner has decided to use the
-**existing ChhapaKhata EC2 server** (Mumbai, about 4 GB RAM, `free -h` on 2026-12-11) instead. There
-is room on it, so the safest layout is chosen:
+**existing ChhapaKhata EC2 server** (t3.small, Mumbai, 1.86 GB RAM and 1 GB swap; `docker stats` on
+2026-12-11) instead. In steady state there is room on it, so the safest layout is chosen:
 
 | Decision | Choice | Why |
 | --- | --- | --- |
-| Server | Existing ChhapaKhata EC2 (x86) | No new bill; 2.6 GB of RAM still available |
+| Server | Existing ChhapaKhata EC2 t3.small (x86) | No new bill; ChhapaKhata's containers use about 285 MB |
 | Stacks | **Three separate Compose projects:** `edge`, `hisabsar`, `chhapakhata` (already there) | Deploying or restarting one app never touches the other |
 | Front door | A small `edge` Caddy owns ports 80/443 and routes by domain | Only one program can listen on 443 |
 | Databases | Hisabsar gets **its own Postgres 16** container; ChhapaKhata's Postgres 17 stays untouched | The live shop's data is not moved; costs about 300 MB, which the server has |
@@ -28,16 +28,21 @@ is room on it, so the safest layout is chosen:
 
 This is recorded as ADR 0019. Plan §15 and the deployment diagram are updated to match.
 
-## Memory budget (about 3.7 GB total)
+## Memory budget (1.86 GB total, plus swap grown to 2 GB)
 
 | Part | Limit |
 | --- | --- |
-| ChhapaKhata, as today | about 830 MB used |
+| ChhapaKhata, as today (`docker stats`) | about 285 MB |
 | edge Caddy | 64 MB |
 | hisabsar-web (Caddy: SPA, landing page) | 64 MB |
 | hisabsar-api (Gunicorn, 2 workers) | 400 MB |
-| hisabsar-db (Postgres 16, `shared_buffers=128MB`) | 400 MB |
-| **Hisabsar plus the edge, at most** | **about 0.9 GB**, leaving more than 1.5 GB free |
+| hisabsar-db (Postgres 16, `shared_buffers=64MB`) | 300 MB |
+| **Hisabsar plus the edge, measured at rest** | **about 200 MB** (limits add up to 0.8 GB) |
+
+Ubuntu and Docker take about 300–400 MB more, so steady state is about 0.9 GB of 1.86 GB. The
+risk is a peak, above all ChhapaKhata's `update.sh` building images on the server (swap was already
+49% used on 2026-12-11). Hence: swap grows to 2 GB, and resizing to t3.medium (4 GB, stop, change the
+type, start; the Elastic IP stays) is the plan if memory stays tight (`docs/deploy.md` §5).
 
 Hisabsar has no background worker yet; it gets one when it needs one.
 

@@ -15,7 +15,8 @@ x-api: &api
 services:
   db:
     image: postgres:16.16-alpine3.24
-    command: postgres -c shared_buffers=128MB -c max_connections=40 -c work_mem=4MB
+    # The server has 2 GB for both apps: a small cache is plenty for one shop's data.
+    command: postgres -c shared_buffers=64MB -c max_connections=30 -c work_mem=4MB
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
@@ -30,7 +31,7 @@ services:
       timeout: 5s
       retries: 20
     networks: [internal]
-    mem_limit: 400m
+    mem_limit: 300m
     restart: unless-stopped
 
   api:

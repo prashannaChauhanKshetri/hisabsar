@@ -37,6 +37,22 @@ files on the server, which only the `ubuntu` user can read.
 AWS console → EC2 → Volumes → the server's volume → **Create snapshot**, named
 `before-hisabsar-YYYY-MM-DD`. Wait until it says *Completed*.
 
+### 1.2b Updates, a reboot and more swap (on the server, right after the snapshot)
+
+The server reports "System restart required" and pending updates. Doing them now costs ChhapaKhata
+one or two minutes, inside the same quiet evening:
+
+```bash
+sudo apt-get update && sudo apt-get -y upgrade
+swapon --show                   # the swap file's name and size (1 GB today)
+sudo swapoff /swapfile && sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile \
+  && sudo mkswap /swapfile && sudo swapon /swapfile      # use the name swapon showed
+sudo reboot
+```
+
+After a minute, reconnect and check that `docker ps` shows ChhapaKhata's four containers "Up".
+`free -h` should show 2.0Gi of swap.
+
 ### 1.3 Send the release (on the Mac)
 
 ```bash
@@ -191,3 +207,11 @@ Photos are in R2 and were never on the server, so nothing else needs restoring.
 | Memory, per container | `docker stats --no-stream` |
 | Last backups | `tail backup.log` and `restic snapshots` |
 | Disk space | `df -h /` |
+
+**When to move to 4 GB.** If `free -h` shows under 300 MB *available* most of the day, or swap stays
+above 1 GB: snapshot, then EC2 → Instance state → Stop → Actions → Instance settings → Change
+instance type → **t3.medium** → Start. It takes about five minutes, and the Elastic IP, disk and data
+stay as they are.
+
+**ChhapaKhata updates on the shared server.** Its `update.sh` builds images on the server, which is
+the biggest memory peak. Run it after shop hours, and watch `free -h` while it builds.

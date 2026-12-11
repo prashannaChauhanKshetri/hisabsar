@@ -786,8 +786,8 @@ Bottle Green, Peach, Navy, Off-white. Prices Rs 950–6,500. Customers with Nepa
 
 ## 15. Deployment and operations (AWS Lightsail Small-2GB, Mumbai, $12/month)
 
-> **As built (Phase 0c, ADR 0019):** the owner chose the existing ChhapaKhata EC2 server (Mumbai,
-> about 4 GB) instead of a new Lightsail one. Hisabsar runs as its own Compose project with its own
+> **As built (Phase 0c, ADR 0019):** the owner chose the existing ChhapaKhata EC2 server (t3.small,
+> Mumbai, 2 GB) instead of a new Lightsail one. Hisabsar runs as its own Compose project with its own
 > PostgreSQL 16, behind a shared edge Caddy; photos are in R2 at the shop's own `/media/` address;
 > images are built on the Mac until CI is unblocked. See `docs/deploy.md` and
 > `docs/how-it-works/hosting.md`. The sketch below is the original plan.

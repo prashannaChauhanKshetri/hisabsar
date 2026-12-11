@@ -60,12 +60,12 @@ flowchart TB
     CF[Cloudflare: DNS, TLS proxy, cache for app files, photos and /shop]
     R2[(Cloudflare R2<br/>hisabsar-media: photos<br/>hisabasar-backups: encrypted dumps)]
 
-    subgraph EC2["AWS EC2, Mumbai, about 4 GB (Docker Compose, three projects)"]
+    subgraph EC2["AWS EC2 t3.small, Mumbai, 2 GB + 2 GB swap (Docker Compose, three projects)"]
         Edge[edge: caddy 64 MB<br/>ports 80/443, Origin certificate for *.hisabsar.com,<br/>Let's Encrypt for chhapakhata.tech]
         subgraph H["project hisabsar"]
             Web[web: caddy 64 MB<br/>landing page, SPA, headers]
             API[api 400 MB<br/>Django + Gunicorn, 2 workers]
-            PG[(db 400 MB<br/>PostgreSQL 16, RLS)]
+            PG[(db 300 MB<br/>PostgreSQL 16, RLS)]
         end
         subgraph C["project chhapakhata (unchanged)"]
             CKWeb[web: caddy] --> CKAPI[api + worker] --> CKPG[(PostgreSQL 17)]

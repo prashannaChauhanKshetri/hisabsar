@@ -6,8 +6,9 @@
 
 ## Context
 Plan §15 assumed a new 2 GB Lightsail server running both apps with one shared PostgreSQL.
-ChhapaKhata, though, is already live on an EC2 server in Mumbai. `free -h` there shows about 4 GB,
-with 2.6 GB available. The owner wants one server for both apps, at the lowest cost.
+ChhapaKhata, though, is already live on an EC2 t3.small in Mumbai: 1.86 GB of RAM and 1 GB of swap,
+with its four containers using about 285 MB (`docker stats`, 2026-12-11). The owner wants one server
+for both apps, at the lowest cost.
 
 Only one program can listen on ports 80 and 443. ChhapaKhata's database holds a live shop's money
 and must not be put at risk to make room.
@@ -47,9 +48,10 @@ and must not be put at risk to make room.
   keeps a copy only if the dump succeeded.
 
 ## Consequences
-- **About 0.9 GB more RAM at most** (limits: db 400 MB, api 400 MB, two Caddy servers at 64 MB
-  each). Two PostgreSQL servers cost about 300 MB more than one shared server would. The server has
-  that to spare.
+- **About 200 MB more RAM at rest** (limits: db 300 MB, api 400 MB, two Caddy servers at 64 MB each),
+  so steady state is about 0.9 GB of 1.86 GB. A second PostgreSQL costs about 40–100 MB more than
+  one shared server would. Peaks, such as ChhapaKhata building images on the server, are the risk:
+  swap goes to 2 GB, and the server moves to a t3.medium (4 GB) if memory stays tight.
 - ChhapaKhata needs a two-file change (`Caddyfile.edge`, `docker-compose.edge.yml`) and about one
   to two minutes of downtime at cut-over. Rolling back takes one command.
 - **One server is one point of failure for both shops.** Mitigations:
