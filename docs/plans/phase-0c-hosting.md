@@ -1,6 +1,6 @@
 # Phase 0c: Hisabsar goes live, on the ChhapaKhata server
 
-Status: **draft, waiting for approval** (2026-12-11).
+Status: **approved and built, not yet deployed** (2026-12-11). See "As built" at the end.
 
 ## Goal
 
@@ -149,3 +149,64 @@ read.
 3. Should `create_shop --starter` give Femina the same sizes (S–XXL, Free size), colours and three
    kurtha categories as the demo? (Recommended: yes; the owner can edit them.)
 4. The output of the instance-type and `docker stats` commands, to confirm x86 and current memory use.
+
+## As built (2026-12-11)
+
+Built and checked on the Mac; **not deployed yet**. Go-live follows `docs/deploy.md` §1.
+
+**Backend**
+- `gunicorn` and `django-storages[s3]` added; boto3 is pinned a week back (supply-chain policy).
+- `prod.py` sends uploads to R2. `MediaStorage` keeps the links at `/media/<name>` on the shop's
+  own address, so the offline photo cache and the CSP are unchanged; the web container fetches
+  `/media/*` from `img.hisabsar.com`.
+- `RealIpMiddleware` (production only): Django sees the visitor's real address, not the proxy's.
+  Without it, the login lockout would lock out everyone at once.
+- `create_shop`:
+  - prints a random password (like `k7mq-4hxt-9wpz`) once;
+  - refuses a reserved or invalid address, an existing shop or an existing email.
+- `seed_demo` now uses the same `set_up_shop` service, so the two cannot drift apart.
+
+**Images and stacks**
+- `infra/api.Dockerfile` and `infra/web.Dockerfile`, and `infra/docker-compose.prod.yml`
+  (`db`, `api`, `web`, plus a `manage` tool that runs as the table owner for `migrate` and
+  `create_shop`).
+- `infra/edge/`: the edge Caddy.
+- ChhapaKhata branch `deploy/behind-edge`: `Caddyfile.edge` and `docker-compose.edge.yml`, with
+  ports reset and the edge network joined.
+
+**Scripts**
+- `infra/scripts/ship.sh`: build on the Mac from a clean release tag, then send.
+- `install.sh`: makes `.env` with fresh secrets.
+- `infra/backup/backup.sh` and `restore-check.sh`.
+
+**Checked locally, with the production images and settings:**
+- migrations ran on a fresh database created by the production init script;
+- `check --deploy` gave three warnings, all already handled by Caddy and Cloudflare (silenced with
+  the reason);
+- `create_shop` worked;
+- through the web container:
+
+  | Address | Result |
+  | --- | --- |
+  | app, `/api/v1/ready` | 200 |
+  | `/shop` (catalog off) | 404 |
+  | landing page, and its 404 | as expected |
+  | `www` | 301 to `hisabsar.com` |
+  | security headers | present |
+
+- a **sign-in through the proxy** worked (CSRF over the forwarded HTTPS), and the audit log recorded
+  the visitor's address;
+- memory at rest: api about 120 MB, db about 40 MB.
+
+**Not checked until the server:**
+- the edge's certificates;
+- R2 uploads with real keys;
+- the backup to R2 and the restore drill;
+- ChhapaKhata behind the edge.
+
+**Changed from the draft**
+- The runbook already existed. The new steps are in `docs/deploy.md`, and `docs/runbook.md` was
+  updated for the server as built: EC2 snapshots, no worker, the Origin certificate, and restores
+  that keep owners and grants.
+- `DJANGO_CSRF_TRUSTED_ORIGINS` uses `https://*.hisabsar.com`, so a new shop needs no settings
+  change.

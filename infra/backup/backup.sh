@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Nightly, from cron (docs/runbook.md): the Hisabsar database, encrypted by restic, to Cloudflare R2.
+# Nightly, from cron (docs/deploy.md §1.9): the Hisabsar database, encrypted by restic, to Cloudflare R2.
 # Keeps 30 daily and 12 monthly copies. Settings and passwords: ~/hisabsar/backup.env (chmod 600).
 set -euo pipefail
 cd "$(dirname "$0")/.."

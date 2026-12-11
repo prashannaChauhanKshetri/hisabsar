@@ -20,4 +20,4 @@ docker save "hisabsar-api:$TAG" "hisabsar-web:$TAG" | gzip | ssh "$HOST" 'gunzip
 ssh "$HOST" 'mkdir -p ~/hisabsar ~/edge'
 rsync -a infra/docker-compose.prod.yml infra/env.example infra/postgres infra/backup infra/scripts "$HOST:hisabsar/"
 rsync -a infra/edge/docker-compose.yml infra/edge/Caddyfile infra/edge/env.example "$HOST:edge/"
-echo "Done. On the server: cd ~/hisabsar, set TAG=$TAG in .env, then follow docs/runbook.md (Update)."
+echo "Done. On the server: cd ~/hisabsar, set TAG=$TAG in .env, then follow docs/deploy.md (§2)."

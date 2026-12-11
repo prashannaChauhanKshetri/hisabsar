@@ -29,6 +29,7 @@ Read them in this order the first time. Each page stands on its own after that.
 | 19 | [Recovery](recovery.md) | The restore drill that proves a backup restores the same shop, and the tests that failed only on a busy machine. |
 | 20 | [The 8 golden rules](golden-rules.md) | Undo, the + and − keys, Recent, the scan beep, WhatsApp after a sale, typing a bill's number to cancel it, and lists that remember their filters. |
 | 21 | [The online catalog](online-catalog.md) | The kurthas the owner chooses, on a public page rendered by the server: sizes in stock, Ask on WhatsApp, and why no cost or count can leak. |
+| 22 | [Hosting](hosting.md) | How a request travels from a phone to the database, why Hisabsar has its own stack on ChhapaKhata's server, real visitor addresses, photos in R2, and backups that are restored to be trusted. |
 
 ## The shape of the system in one picture
 

@@ -1,5 +1,5 @@
 # Hisabsar in production (Phase 0c, ADR 0019), on the same server as ChhapaKhata.
-# On the server this folder is ~/hisabsar; see docs/runbook.md. Images come from the Mac or CI,
+# On the server this folder is ~/hisabsar; see docs/deploy.md. Images come from the Mac or CI,
 # never built here. Nothing publishes a port: the edge Caddy (infra/edge) is the only way in.
 name: hisabsar
 

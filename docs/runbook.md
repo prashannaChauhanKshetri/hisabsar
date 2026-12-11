@@ -1,9 +1,9 @@
 # Runbook
 
 What to do when something goes wrong. Each entry says how to recognise the problem, what to do, and
-how to check it is fixed. Steps on the production server are marked **(with 0c)**: they are written
-now and checked when the server is built in Phase 0c. Until then they are the plan, not a tested
-procedure.
+how to check it is fixed. Steps on the production server are marked **(with 0c)**. The server itself,
+going live and updates are in [deploy.md](deploy.md). On the server, `docker compose` means
+`docker compose -f docker-compose.prod.yml`, run in `~/hisabsar`.
 
 Contents: [1. Restore the database](#1-restore-the-database) ·
 [2. Bills stuck on a counter](#2-bills-stuck-on-a-counter) ·
@@ -38,18 +38,19 @@ makes it fail, as it should. Run it monthly (plan §15), and after any change to
 **In production (with 0c).** Backups are `pg_dump -Fc` each night, encrypted by restic, kept in
 Cloudflare R2 (30 daily, 12 monthly). To restore:
 
-1. Stop writes: put the site in maintenance (`docker compose stop api worker`). Counters keep
+1. Stop writes: put the site in maintenance (`docker compose stop api`). Counters keep
    selling offline; their bills wait on the device and are sent once the API is back.
-2. Take a Lightsail snapshot of the server as it is, so the restore can itself be undone.
+2. Take an EC2 snapshot of the server's volume as it is, so the restore can itself be undone.
 3. List and fetch the backup: `restic snapshots`, then `restic restore <id> --target /tmp/restore`
-   (`infra/backup/restore.sh` will wrap this, written in 0c).
+   (or stream it: `restic dump <id> hisabsar.dump`). `backup/restore-check.sh` does exactly this
+   into a scratch database and compares row counts: it is the nightly backup's own drill.
 4. Restore into a new database first, never over the live one: `createdb -O hisabsar_owner
    hisabsar_restored`, then `pg_restore -U postgres --exit-on-error -d hisabsar_restored <file>`.
    Restore as the superuser and without `--no-owner` or `--no-acl`, so owners and grants come back.
 5. Check it with the drill's comparisons (`scripts/restore-drill.sh` steps 3 and 4, pointed at the
    server's compose file), and look at the latest bill in it.
 6. Swap: rename the live database aside (`ALTER DATABASE hisabsar RENAME TO hisabsar_broken`), rename
-   the restored one to `hisabsar`, start `api` and `worker`.
+   the restored one to `hisabsar`, start `api`.
 7. Bills sold after the backup and still on the counters arrive on their own. Bills that reached
    the server after the backup and before the failure are lost from the server, but each counter
    still has them printed. Ask the shop for those bills and enter them again.
@@ -116,7 +117,7 @@ git.
 | `DJANGO_SECRET_KEY` | server `.env` | Signs logins. **Every device is logged out**, counters included. Their waiting bills stay on the device and are sent after the next login. Do it after closing time |
 | Database passwords (`hisabsar_owner`, `hisabsar_app`) | server `.env`, PostgreSQL | Nothing visible if done in the order below |
 | R2 keys (photos, backups) | server `.env`, restic's env, Cloudflare | Photos and the nightly backup stop until the new key is in place |
-| Cloudflare DNS token | Caddy's env | Only certificate renewal needs it |
+| Cloudflare Origin certificate | `~/edge/certs` | Valid until 2041. Revoke and re-create in Cloudflare, copy both files, `docker compose restart` in `~/edge` |
 | Sentry DSN | server `.env` | Errors are not reported until it is set again |
 | A user's password | Settings → Account | Their sessions elsewhere stay until **Log out all devices** |
 
@@ -127,7 +128,7 @@ git.
 2. Database password: `ALTER ROLE hisabsar_app PASSWORD '…'` as the superuser, then put it in
    `.env` straight away, as the next step restarts the app.
 3. Put the new value in `.env` (and in the CI's secrets if CI uses it), then
-   `docker compose up -d api worker` to restart with it.
+   `docker compose up -d api` to restart with it.
 4. Revoke the old one where it was issued. For R2, revoke after the next nightly backup has
    succeeded with the new key.
 5. Note the date and which secret was changed, never the secret itself.

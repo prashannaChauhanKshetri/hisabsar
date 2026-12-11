@@ -2,8 +2,8 @@
 
 ## What it shows
 - **Component diagram (built):** the frontend and backend modules and what depends on what.
-- **Deployment diagram (planned, Phase 0c):** containers on the AWS Lightsail server, with their
-  memory limits (plan §15).
+- **Deployment diagram (built, Phase 0c; ADR 0019):** the containers on the EC2 server Hisabsar
+  shares with ChhapaKhata, with their memory limits.
 
 ## Why it matters
 - **Modular monolith.** One API, one app, clear modules (plan §3): simple to run on one small server,
@@ -52,30 +52,32 @@ flowchart LR
     Django -. "make schema → openapi.yaml → make client" .-> Api
 ```
 
-## Deployment (planned, Phase 0c; plan §15)
+## Deployment (built, Phase 0c; ADR 0019)
 
 ```mermaid
 flowchart TB
-    User[Shop devices and phones]
-    CF[Cloudflare: DNS, TLS proxy, catalog cache]
-    R2[(Cloudflare R2:<br/>photos, encrypted backups)]
-    Sentry[Sentry: errors]
+    User[Shop devices, phones, catalog visitors]
+    CF[Cloudflare: DNS, TLS proxy, cache for app files, photos and /shop]
+    R2[(Cloudflare R2<br/>hisabsar-media: photos<br/>hisabasar-backups: encrypted dumps)]
 
-    subgraph Lightsail["AWS Lightsail Small-2GB, Mumbai (Docker Compose)"]
-        Caddy[caddy 64 MB<br/>HTTPS *.hisabsar.com, SPA files, headers]
-        API[hisabsar-api 400 MB<br/>Django + Gunicorn, 2 workers]
-        Worker[hisabsar-worker 200 MB<br/>Procrastinate jobs, from Phase 1]
-        CK[chhapakhata-app 400 MB]
-        PG[(postgres 500 MB<br/>databases: hisabsar, chhapakhata)]
+    subgraph EC2["AWS EC2, Mumbai, about 4 GB (Docker Compose, three projects)"]
+        Edge[edge: caddy 64 MB<br/>ports 80/443, Origin certificate for *.hisabsar.com,<br/>Let's Encrypt for chhapakhata.tech]
+        subgraph H["project hisabsar"]
+            Web[web: caddy 64 MB<br/>landing page, SPA, headers]
+            API[api 400 MB<br/>Django + Gunicorn, 2 workers]
+            PG[(db 400 MB<br/>PostgreSQL 16, RLS)]
+        end
+        subgraph C["project chhapakhata (unchanged)"]
+            CKWeb[web: caddy] --> CKAPI[api + worker] --> CKPG[(PostgreSQL 17)]
+        end
+        Cron[host cron 02:00 NPT<br/>backup.sh: pg_dump to restic]
     end
 
-    User --> CF --> Caddy
-    Caddy -- "/api/*, /shop" --> API
-    Caddy --> CK
-    API --> PG
-    Worker --> PG
-    CK --> PG
-    API -. "photos" .-> R2
-    PG -. "nightly pg_dump via restic" .-> R2
-    API -. "errors (no personal data)" .-> Sentry
+    User --> CF --> Edge
+    Edge -- "hisabsar.com, *.hisabsar.com" --> Web
+    Edge -- "chhapakhata.tech" --> CKWeb
+    Web -- "/api/*, /shop" --> API --> PG
+    Web -- "/media/*" --> R2
+    API -. "uploads" .-> R2
+    Cron -. "encrypted, 30 daily + 12 monthly" .-> R2
 ```
