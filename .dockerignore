@@ -1,0 +1,20 @@
+# Only what the images need goes to the Docker build (infra/*.Dockerfile).
+.git
+**/node_modules
+**/.venv
+**/__pycache__
+**/.mypy_cache
+**/.pytest_cache
+**/.ruff_cache
+backend/media
+frontend/dist
+frontend/coverage
+frontend/playwright-report
+frontend/test-results
+frontend/tests
+frontend/storybook-static
+docs
+**/.env
+**/.env.*
+**/*.pem
+**/*.key

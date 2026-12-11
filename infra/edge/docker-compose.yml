@@ -1,0 +1,30 @@
+# The edge (Phase 0c, ADR 0019): the only container with ports 80/443 on the server. It holds the
+# certificates and sends each domain to its app's own web container over the shared `edge` network.
+# On the server this folder is ~/edge, with certs/origin.pem and certs/origin.key (chmod 600).
+name: edge
+
+services:
+  caddy:
+    image: caddy:2.10-alpine
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      ACME_EMAIL: ${ACME_EMAIL:?}
+      CHHAPAKHATA_ADDRESS: ${CHHAPAKHATA_ADDRESS:?}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./certs:/certs:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks: [edge]
+    mem_limit: 64m
+    restart: unless-stopped
+
+networks:
+  edge:
+    external: true
+
+volumes:
+  caddy_data:
+  caddy_config:

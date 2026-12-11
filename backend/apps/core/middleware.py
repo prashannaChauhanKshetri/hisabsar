@@ -17,3 +17,23 @@ class NoStoreMiddleware:
         if request.path.startswith("/api/"):
             patch_cache_control(response, no_store=True)
         return response
+
+
+class RealIpMiddleware:
+    """Production only: the visitor's address, as Hisabsar's own Caddy found it (Phase 0c).
+
+    Behind Cloudflare and two Caddy servers, REMOTE_ADDR is the web container. Caddy always replaces
+    X-Real-IP with the address it worked out from Cloudflare's header (it trusts that header only
+    from Cloudflare's own servers), and the API port is not reachable from outside, so a visitor
+    cannot choose their own address. The login lockout, the audit log and the /shop rate limit read
+    REMOTE_ADDR, so they see the real visitor.
+    """
+
+    def __init__(self, get_response: Callable[[HttpRequest], HttpResponse]) -> None:
+        self.get_response = get_response
+
+    def __call__(self, request: HttpRequest) -> HttpResponse:
+        real_ip = request.META.get("HTTP_X_REAL_IP", "").strip()
+        if real_ip:
+            request.META["REMOTE_ADDR"] = real_ip
+        return self.get_response(request)

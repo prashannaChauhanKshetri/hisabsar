@@ -1,0 +1,78 @@
+# Hisabsar in production (Phase 0c, ADR 0019), on the same server as ChhapaKhata.
+# On the server this folder is ~/hisabsar; see docs/runbook.md. Images come from the Mac or CI,
+# never built here. Nothing publishes a port: the edge Caddy (infra/edge) is the only way in.
+name: hisabsar
+
+x-api: &api
+  image: hisabsar-api:${TAG:?set TAG in .env}
+  env_file: .env
+  depends_on:
+    db:
+      condition: service_healthy
+  networks: [internal]
+  restart: unless-stopped
+
+services:
+  db:
+    image: postgres:16.16-alpine3.24
+    command: postgres -c shared_buffers=128MB -c max_connections=40 -c work_mem=4MB
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      HISABSAR_OWNER_PASSWORD: ${HISABSAR_OWNER_PASSWORD:?}
+      HISABSAR_APP_PASSWORD: ${HISABSAR_APP_PASSWORD:?}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./postgres/prod-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d hisabsar"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks: [internal]
+    mem_limit: 400m
+    restart: unless-stopped
+
+  api:
+    <<: *api
+    environment:
+      # The runtime role: row-level security applies to every query it makes.
+      DATABASE_URL: postgres://hisabsar_app:${HISABSAR_APP_PASSWORD}@db:5432/hisabsar
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen(u.Request('http://localhost:8000/api/v1/ready', headers={'Host': 'hisabsar.com'}), timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    mem_limit: 400m
+
+  # One-off jobs as the table owner: migrate, create_shop.
+  #   docker compose run --rm manage migrate
+  manage:
+    <<: *api
+    entrypoint: ["python", "manage.py"]
+    command: ["help"]
+    environment:
+      DATABASE_URL: postgres://hisabsar_owner:${HISABSAR_OWNER_PASSWORD}@db:5432/hisabsar
+    profiles: [tools]
+    restart: "no"
+
+  web:
+    image: hisabsar-web:${TAG}
+    environment:
+      MEDIA_ORIGIN: ${MEDIA_ORIGIN:?}
+    depends_on: [api]
+    networks:
+      internal: {}
+      edge:
+        aliases: [hisabsar-web]
+    mem_limit: 64m
+    restart: unless-stopped
+
+networks:
+  internal: {}
+  edge:
+    external: true
+
+volumes:
+  pgdata:

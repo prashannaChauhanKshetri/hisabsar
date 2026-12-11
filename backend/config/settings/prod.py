@@ -5,7 +5,7 @@ Caddy terminates TLS and sets the security headers; every setting below comes fr
 """
 
 from .base import *  # noqa: F403
-from .base import env
+from .base import MIDDLEWARE, env
 
 SECRET_KEY = env("DJANGO_SECRET_KEY")  # required: no default in production
 ALLOWED_HOSTS = env.list("DJANGO_ALLOWED_HOSTS")
@@ -15,6 +15,11 @@ DATABASES = {"default": {**env.db("DATABASE_URL"), "ATOMIC_REQUESTS": True, "CON
 SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+MIDDLEWARE = ["apps.core.middleware.RealIpMiddleware", *MIDDLEWARE]
+# `check --deploy` asks for these in Django; Caddy and Cloudflare already do them for every answer:
+# W002 frame-ancestors 'none' in the CSP, W004 Strict-Transport-Security (infra/caddy), W008 the
+# HTTP → HTTPS redirect (Cloudflare "Always Use HTTPS", and the edge Caddy).
+SILENCED_SYSTEM_CHECKS = ["security.W002", "security.W004", "security.W008"]
 
 # Product photos and the shop logo in Cloudflare R2 (apps/core/storage.py explains the addresses).
 STORAGES = {
