@@ -3,6 +3,7 @@
 
 from datetime import timedelta
 from pathlib import Path
+from typing import Any
 
 import environ
 
@@ -115,7 +116,9 @@ USE_I18N = False  # UI text is translated in the frontend; the API returns stabl
 # through `default_storage`.
 MEDIA_ROOT = env.path("MEDIA_ROOT", default=BASE_DIR / "media")
 MEDIA_URL = "/media/"
-STORAGES = {"default": {"BACKEND": "django.core.files.storage.FileSystemStorage"}}
+STORAGES: dict[str, dict[str, Any]] = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"}
+}
 
 REST_FRAMEWORK = {
     # JSON only: no browsable API (smaller attack surface, no static files to serve).

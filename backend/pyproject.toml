@@ -17,6 +17,9 @@ dependencies = [
     "pillow==13.0.0",                # product photos: check, rotate, resize to WebP (P5)
     "openpyxl>=3.1.5",
     "defusedxml>=0.7.1",
+    "gunicorn==27.0.1",               # production server (Phase 0c)
+    "django-storages[s3]==1.14.6",    # photos in Cloudflare R2 (Phase 0c)
+    "boto3==1.44.17",                 # S3 client for R2; pinned a week back (supply-chain policy)
 ]
 
 [dependency-groups]
