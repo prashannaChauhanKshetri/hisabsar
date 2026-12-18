@@ -9,6 +9,7 @@ import type { Shop, SyncProduct, SyncVariant } from '@/api/model';
 import { hs } from '@/app/tokens';
 import { BillPaper } from '@/components/ui/BillPrint';
 import { Label } from '@/components/ui/labels/Label';
+import { OrientationSelect } from '@/components/ui/labels/OrientationSelect';
 import { useLabelPresets, usePresets } from '@/components/ui/labels/presets';
 import { SAMPLE_LABEL, useLabelPrint } from '@/components/ui/labels/use-label-print';
 import { ScanDialog, type ScanResult } from '@/components/ui/scan/ScanDialog';
@@ -238,6 +239,7 @@ function LabelTest({ shopName }: { shopName: string }) {
             <Label item={SAMPLE_LABEL} preset={selected} shopName={shopName} />
           </div>
         </div>
+        <OrientationSelect />
         <Text size="sm" c={hs('text2')}>
           {t('labels.printerHelp')}
         </Text>

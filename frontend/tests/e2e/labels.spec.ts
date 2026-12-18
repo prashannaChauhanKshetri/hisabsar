@@ -72,6 +72,22 @@ test.describe('labels', () => {
     await expect(page.locator('[data-print-root]')).toHaveCount(0);
   });
 
+  test('supports 70 × 30 mm preset and print orientation selection', async ({ page }) => {
+    await page.goto('/labels');
+    await page.getByRole('combobox', { name: 'Label size' }).click();
+    await page.getByRole('option', { name: '70 × 30 mm' }).click();
+    await expect(page.getByRole('combobox', { name: 'Label size' })).toHaveValue('70 × 30 mm');
+
+    const orientation = page.getByRole('combobox', { name: 'Print orientation' });
+    await expect(orientation).toHaveValue('Horizontal (match printer paper size)');
+    await orientation.click();
+    await page.getByRole('option', { name: 'Rotated 90° (vertical / narrow roll)' }).click();
+    await expect(orientation).toHaveValue('Rotated 90° (vertical / narrow roll)');
+
+    await page.getByRole('button', { name: 'Print a test label' }).click();
+    expect(await printed(page)).toEqual([1]);
+  });
+
   test('a scanned barcode and Enter adds that variant straight away', async ({ page }) => {
     const { name } = await createAndOpen(page);
     // The new variant's barcode, as the product page shows it (8 digits, plan 1A).

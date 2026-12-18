@@ -306,7 +306,8 @@ export const en = {
     newTitle: 'New product',
     details: 'Details',
     code: 'Design code',
-    codeHelp: 'Your own code, e.g. A-12, or leave it empty and Hisabsar numbers it. Cannot be changed later.',
+    codeHelp:
+      'Your own code, e.g. A-12, or leave it empty and Hisabsar numbers it. Cannot be changed later.',
     codeAuto: 'Empty: D-0001, D-0002…',
     name: 'Name',
     nameRequired: 'Enter a name',
@@ -441,8 +442,11 @@ export const en = {
     print_one: 'Print {{count}} label',
     print_other: 'Print {{count}} labels',
     printTest: 'Print a test label',
+    orientation: 'Print orientation',
+    orientationNormal: 'Horizontal (match printer paper size)',
+    orientationRotate90: 'Rotated 90° (vertical / narrow roll)',
     printerHelp:
-      'In the print window, choose the label printer, set margins to "None" and scale to 100%.',
+      'In the print window, choose the label printer, match the paper size to your label, and set margins to "None" and scale to 100%.',
     presetName: 'Name',
     width: 'Width (mm)',
     height: 'Height (mm)',

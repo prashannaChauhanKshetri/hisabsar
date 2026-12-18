@@ -438,7 +438,11 @@ export const ne: Messages<typeof en> = {
     print_one: '{{count}} लेबल छाप्नुहोस्',
     print_other: '{{count}} लेबल छाप्नुहोस्',
     printTest: 'परीक्षण लेबल छाप्नुहोस्',
-    printerHelp: 'प्रिन्ट विन्डोमा लेबल प्रिन्टर छान्नुहोस्, margin "None" र scale 100% राख्नुहोस्।',
+    orientation: 'छाप्ने दिशा',
+    orientationNormal: 'तेर्सो (प्रिन्टरको पेपर साइज अनुसार)',
+    orientationRotate90: '९०° घुमाएको (ठाडो / साँघुरो रोल)',
+    printerHelp:
+      'प्रिन्ट विन्डोमा लेबल प्रिन्टर र मिल्ने पेपर साइज छान्नुहोस्, margin "None" र scale 100% राख्नुहोस्।',
     presetName: 'नाम',
     width: 'चौडाइ (mm)',
     height: 'उचाइ (mm)',

@@ -27,6 +27,7 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { ItemPicker, type PickedItem } from './ItemPicker';
 import { Label } from '@/components/ui/labels/Label';
 import classes from '@/components/ui/labels/labels.module.css';
+import { OrientationSelect } from '@/components/ui/labels/OrientationSelect';
 import {
   BUILT_IN_PRESETS,
   type LabelPreset,
@@ -186,6 +187,7 @@ export function LabelsScreen({ shopName, start }: LabelsScreenProps) {
                   </div>
                 </div>
 
+                <OrientationSelect />
                 <Text size="sm" c={hs('text2')}>
                   {t('labels.printerHelp')}
                 </Text>

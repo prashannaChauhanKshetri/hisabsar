@@ -23,7 +23,7 @@ variants, set how many labels of each, pick a label size, check the preview at r
 - **Sizes are saved on the device, not the server.** A label printer is plugged into one computer;
   its roll size belongs to that computer, like the calendar choice (ADR 0008). It also means the
   screen needs nothing from the server except the product search. Two sizes are built in
-  (38 × 25 and 50 × 25 mm, the usual rolls) and cannot be changed or deleted; custom sizes can.
+  (38 × 25, 50 × 25, and 70 × 30 mm, the usual rolls) and cannot be changed or deleted; custom sizes can.
 - **Our own Code 128 encoder.** The barcode is 8 digits, so the encoder uses code set C (two
   digits per symbol), which gives the shortest, widest-barred code for a small label. About 60
   lines, no runtime library. A unit test compares every bar with JsBarcode (a dev dependency only).
@@ -34,9 +34,10 @@ variants, set how many labels of each, pick a label size, check the preview at r
   (a 25 mm label gives 0.22 mm).
 - **A new line starts at the stock on hand** (one tag per piece on the shelf), at least 1. The owner
   can change it. A variant is listed once; adding it again does nothing.
-- **Printing uses the browser's print window,** with `@page` set to the size of one row of labels
-  and every other part of the app hidden. This works with any label printer that has a driver; no
-  printer-specific code. "Print a test label" prints one, to check alignment before a full roll.
+- **Printing uses the browser's print window,** with `@page { margin: 0; }` (without locking `@page size`,
+  so Chrome does not force `width > height` labels into Landscape on thermal printers) and every other
+  part of the app hidden. A **Print orientation** option lets drivers that only accept vertical
+  paper rotate the sheet 90°. "Print a test label" prints one, to check alignment before a full roll.
 - **A scanned barcode plus Enter adds that variant** straight to the list, so damaged tags can be
   reprinted by scanning a good one.
 - **Variants that are not on sale are not offered:** tags are for things on the shelf.
@@ -47,7 +48,7 @@ variants, set how many labels of each, pick a label size, check the preview at r
 2. Change the counts in "To print" if needed.
 3. Pick the label size, or "+" to make one (name, width, height, labels across, gap, fields).
 4. Check the preview, then "Print a test label" once per new roll, then "Print N labels".
-5. In the print window choose the label printer, margins "None", scale 100%.
+5. In the print window choose the label printer, match the paper size to your label, margins "None", scale 100%.
 
 Shortcuts (desktop): `/` goes to the search; Ctrl+P / ⌘P prints the list instead of the page.
 

@@ -21,7 +21,8 @@
 }
 
 .bill {
-  width: 72mm;
+  width: 100%;
+  max-width: 72mm;
   color: black;
   font-family: var(--mantine-font-family);
   font-size: 9pt;

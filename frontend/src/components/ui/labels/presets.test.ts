@@ -10,18 +10,19 @@ import {
   type LabelPreset,
 } from './presets';
 
-const [small, wide] = BUILT_IN_PRESETS as [LabelPreset, LabelPreset];
+const [small, wide, large] = BUILT_IN_PRESETS as [LabelPreset, LabelPreset, LabelPreset];
 const twoUp: LabelPreset = { ...small, id: 'two-up', name: '2-up', columns: 2, gapMm: 2 };
 
 describe('label presets', () => {
   afterEach(() => {
     act(() => {
-      useLabelPresets.setState({ custom: [], selectedId: small.id });
+      useLabelPresets.setState({ custom: [], selectedId: small.id, printOrientation: 'normal' });
     });
   });
 
   it('a printed page is one row of labels across the roll', () => {
     expect(pageSizeMm(small)).toEqual({ width: 38, height: 25 });
+    expect(pageSizeMm(large)).toEqual({ width: 70, height: 30 });
     expect(pageSizeMm(twoUp)).toEqual({ width: 78, height: 25 }); // 38 + 2 + 38
   });
 
@@ -53,5 +54,13 @@ describe('label presets', () => {
       remove('two-up');
     });
     expect(useLabelPresets.getState()).toMatchObject({ custom: [], selectedId: small.id });
+  });
+
+  it('saves the print orientation on the device', () => {
+    expect(useLabelPresets.getState().printOrientation).toBe('normal');
+    act(() => {
+      useLabelPresets.getState().setPrintOrientation('rotate90');
+    });
+    expect(useLabelPresets.getState().printOrientation).toBe('rotate90');
   });
 });
